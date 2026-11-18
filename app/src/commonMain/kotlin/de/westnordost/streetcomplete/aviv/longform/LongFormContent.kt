@@ -23,9 +23,14 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import de.westnordost.streetcomplete.resources.Res
+import de.westnordost.streetcomplete.resources.aviv_long_form_invalid_number
+import de.westnordost.streetcomplete.resources.aviv_long_form_value_at_least
+import de.westnordost.streetcomplete.resources.aviv_long_form_value_at_most
 import de.westnordost.streetcomplete.ui.common.CheckboxGroup
 import de.westnordost.streetcomplete.ui.common.RadioGroup
 import de.westnordost.streetcomplete.ui.common.TextField2
+import org.jetbrains.compose.resources.stringResource
 
 /** The questions of a long form, one below the other. Only questions whose dependencies are
  *  satisfied by [answers] are shown.
@@ -111,12 +116,14 @@ private fun LongFormQuestionItem(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 if (error != null) {
-                    // TODO port: move to composeResources strings (F14)
                     Text(
                         text = when (error) {
-                            NumericError.NotANumber -> "Invalid number"
-                            NumericError.TooSmall -> "Value should be at least ${question.validation?.min ?: 0}"
-                            NumericError.TooLarge -> "Value should be at most ${question.validation?.max}"
+                            NumericError.NotANumber ->
+                                stringResource(Res.string.aviv_long_form_invalid_number)
+                            NumericError.TooSmall ->
+                                stringResource(Res.string.aviv_long_form_value_at_least, "${question.validation?.min ?: 0}")
+                            NumericError.TooLarge ->
+                                stringResource(Res.string.aviv_long_form_value_at_most, "${question.validation?.max}")
                         },
                         color = MaterialTheme.colors.error,
                         style = MaterialTheme.typography.caption,

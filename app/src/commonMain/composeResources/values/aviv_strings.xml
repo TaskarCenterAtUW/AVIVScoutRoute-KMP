@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AVIV ScoutRoute strings. Our own file (upstream's strings.xml stays untouched) and an "aviv_"
+     prefix on every key, so that upstream adding a key of the same name never breaks the build.
+     Ported from the old app (English only: it had no translations of its own strings).
+     Some are not used yet: they belong to features that get ported later (see .claude/PROGRESS.md). -->
+<resources>
+    <!-- app -->
+    <string name="aviv_app_name" translatable="false">AVIV ScoutRoute</string>
+
+    <!-- long form (F5) -->
+    <string name="aviv_quest_kerb_title">Is there a curb here?</string>
+    <string name="aviv_long_form_invalid_number">Invalid number</string>
+    <string name="aviv_long_form_value_at_least">Value should be at least %1$s</string>
+    <string name="aviv_long_form_value_at_most">Value should be at most %1$s</string>
+    <string name="aviv_enter_value">Enter value</string>
+    <string name="aviv_enter_text">Enter text</string>
+    <string name="aviv_quest_already_answered">This element has already been answered by another user.</string>
+    <string name="aviv_quest_check_fetching_details">Fetching latest details…</string>
+    <string name="aviv_quest_choice_image">Quest choice image</string>
+    <string name="aviv_quest_image">Quest image</string>
+    <string name="aviv_image">Image</string>
+    <string name="aviv_close_image">Close image</string>
+    <string name="aviv_upload_a_picture">Upload a picture</string>
+    <string name="aviv_image_link">Image link</string>
+    <string name="aviv_photo_makes_it_more_useful">Adding a photo will make it much more useful.</string>
+    <string name="aviv_hide_quest">Hide quest</string>
+    <string name="aviv_confirmation_hide_quest">Are you sure you want to hide this quest?</string>
+    <string name="aviv_confirmation_hide_quest_yes">Yes</string>
+    <string name="aviv_compose_note">Compose note</string>
+    <string name="aviv_quest_multi_select">Select %1$s: %2$d %3$s selected</string>
+    <string name="aviv_manage_quests">Manage quests</string>
+    <string name="aviv_filter_options">Filter options</string>
+
+    <!-- workspaces, login (F3, F4) -->
+    <string name="aviv_workspace">Workspace</string>
+    <string name="aviv_action_switch_workspace">Switch workspace</string>
+    <string name="aviv_confirmation_switch_workspace_title">Switch workspace?</string>
+    <string name="aviv_confirmation_switch_workspace_message">You are currently in “%1$s”. Do you want to switch to a different workspace?</string>
+    <string name="aviv_confirmation_switch_workspace_confirm">Switch workspace</string>
+    <string name="aviv_email">Email</string>
+    <string name="aviv_password">Password</string>
+    <string name="aviv_submit">Submit</string>
+    <string name="aviv_save_credentials">Save credentials?</string>
+    <string name="aviv_save_credentials_message">Would you like to securely save your credentials on this device? Your information will be protected using your device’s security features.</string>
+    <string name="aviv_biometric_title">Enable biometric authentication</string>
+    <string name="aviv_biometric_disable_message">Disabling this will delete all saved credentials for this environment</string>
+    <string name="aviv_profile_icon">Navigate to profile screen</string>
+
+    <!-- main screen, sync (F9) -->
+    <string name="aviv_fetch_map_data">Fetch map data</string>
+    <string name="aviv_sync_changes">Sync changes</string>
+    <string name="aviv_no_pending_changes_to_sync">No pending changes to sync</string>
+    <string name="aviv_action_close">Close</string>
+    <string name="aviv_map_quests_overlay">Accessibility overlay</string>
+    <string name="aviv_accessibility_action_long_press">Long press</string>
+
+    <!-- imagery (F8) -->
+    <string name="aviv_change_map_layer">Change map layer</string>
+    <string name="aviv_action_imagery_list">Imagery list</string>
+    <string name="aviv_select_imagery_source">Select imagery source</string>
+    <string name="aviv_default_imagery">Default imagery</string>
+    <string name="aviv_failed_to_load_imagery_list">Failed to load imagery list</string>
+    <string name="aviv_selected">Selected: %1$s</string>
+
+    <!-- create feature (F11) -->
+    <string name="aviv_add_new_feature">Add new feature</string>
+    <string name="aviv_create_feature_new_title">New feature: %1$s</string>
+    <string name="aviv_create_feature_confirm">Add feature</string>
+    <string name="aviv_add_feature_notes_hint">Add a note (optional)</string>
+
+    <!-- follow mode (F10) -->
+    <string name="aviv_follow_mode">Screen reader mode</string>
+    <string name="aviv_enable_follow_mode">Open screen reader mode</string>
+
+    <!-- settings (F12) -->
+    <string name="aviv_low_bandwidth">Low bandwidth mode</string>
+    <string name="aviv_low_bandwidth_message">Disable quest images to save data</string>
+    <string name="aviv_zoom_buttons_message">Show + and − buttons on the map for zooming</string>
+    <string name="aviv_keep_screen_on_message">Stop the screen from turning off while the app is open</string>
+</resources>

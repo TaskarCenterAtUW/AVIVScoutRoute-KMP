@@ -69,10 +69,11 @@ class AddLongForm(
             }
         }
 
-    // TODO port (F14): our own title strings; the kerb one doesn't exist upstream
+    // like the old app: two element types have an upstream title, all others the curb title
     override val title: StringResource = when (schema.elementType?.lowercase()) {
+        "sidewalks" -> Res.string.quest_sidewalk_title
         "crossings" -> Res.string.quest_crossing_title2
-        else -> Res.string.quest_sidewalk_title
+        else -> Res.string.aviv_quest_kerb_title
     }
 
     override fun getApplicableElements(mapData: MapDataWithGeometry): Iterable<Element> =

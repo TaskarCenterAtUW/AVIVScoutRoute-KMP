@@ -147,7 +147,7 @@ class VisibleQuestsSource(
             osmQuestSource.getAllInBBox(bbox, visibleQuestTypeNames) +
             osmNoteQuestSource.getAllInBBox(bbox)
 
-        return quests.filter { isVisible(it.key) && isVisibleInTeamMode(it) }
+        return quests.filter { isVisible(it.key) && isVisibleInTeamMode(it) && !isHiddenNoteQuest(it) }
     }
 
     fun get(questKey: QuestKey): Quest? {
@@ -159,7 +159,11 @@ class VisibleQuestsSource(
     }
 
     private fun isVisible(quest: Quest): Boolean =
-        isVisible(quest.key) && isVisibleInTeamMode(quest) && isVisible(quest.type)
+        isVisible(quest.key) && isVisibleInTeamMode(quest) && isVisible(quest.type) && !isHiddenNoteQuest(quest)
+
+    /** AVIV: like the old app, no note quests (notes are still downloaded, e.g. for "leave note") */
+    private fun isHiddenNoteQuest(quest: Quest): Boolean =
+        quest is OsmNoteQuest && de.westnordost.streetcomplete.aviv.AvivFeatures.hideUpstreamFeatures
 
     private fun isVisible(questType: QuestType): Boolean =
         visibleEditTypeSource.isVisible(questType) &&

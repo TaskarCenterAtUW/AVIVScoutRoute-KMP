@@ -146,7 +146,24 @@ New package `aviv/icons/`:
   types per workspace (registry built at startup from the current workspace's schema, which needs to be stored
   per workspace), and what "no workspace" shows (Phase 2: login / workspace list instead of the map).
   The old app's in-DB workspace tables (`WorkSpaceTable`/`WorkspaceDao`) are probably not needed: check in Phase 2.
-- F19 clean start, F14 strings: not started.
+- **F19 clean start: DONE** (`2c0bef9a42`). `aviv/AvivCleanStart` (androidMain), called first in
+  `StreetCompleteApplication.onCreate` (before Koin). Deletes once (marker `aviv_app.xml` / `clean_start_done_version`):
+  `aviv.db`, `aviv_v2.db`, default prefs file (same name upstream uses!), `secure_prefs` + Keystore alias
+  `my_app_secure_key`, `files/custom_icons`, the cache dir, `no_backup/androidx.work.workdb*`. Keeps Firebase's files
+  (same project later, F13). Verified with the REAL old APK 1.2.12 (`GoInfoGame-Android/app/build/outputs/apk/debug/
+  app-debug.apk`, Nov 10): installed the new app over it (temporary no-suffix build), exactly those were deleted,
+  fresh start, second start deletes nothing. iOS (replacing GoInfoGame-iOS, same bundle id): own clean start in Phase 6.
+  Found + fixed: the old DEBUG build hard-coded FileProvider authority `net.opentoall.aviv.scoutroute.debug.fileprovider`
+  = our debug build's `${applicationId}.fileprovider` → INSTALL_FAILED_CONFLICTING_PROVIDER for testers with the old
+  debug build. Ours is now `${applicationId}.files`.
+- **F14 strings: DONE** (`f8477fa52e`). `composeResources/values/aviv_strings.xml`, all keys `aviv_`-prefixed (no clash
+  with future upstream keys), the old app's ~60 added strings (English only; it had none translated). Long-form errors
+  and titles use them (titles like the old app: sidewalks/crossings upstream titles, else "Is there a curb here?").
+  Not done: hard-coded English inside the old Kotlin code gets moved into this file as each feature is ported.
+  Visible upstream text still saying "StreetComplete": crash dialog ("Oh no, StreetComplete crashed last time!") →
+  decide with Crashlytics in F13.
+- F16 addition (`f8477fa52e`): note quests ("?" pins) hidden in `VisibleQuestsSource` (they bypass the registry).
+- **Phase 1 DONE** (2026-11-18), apart from the items noted above as later-phase.
 
 ## Commits on `kmp-port`
 - `753b3b3aed` Phase 0a (long form spike). Backup bundles: `~/work-vindago/backups/streetcomplete-kmp-port-*.bundle`
@@ -155,4 +172,6 @@ New package `aviv/icons/`:
 - `7e405e57dc` Phase 1 F1 part 1, `93763673dc` Phase 1 F16.
 
 ## Next step
-F19 (clean start: delete the old app's `aviv.db`/`aviv_v2.db` + prefs on first launch), F14 (strings), then Phase 2.
+Phase 2 (F3 TDEI auth, F4 workspace list / app shell, F13 Firebase facade). Exit: log in, pick a workspace, download
+data on the map. Includes the rest of F2 (per-workspace OSM API URL / X-Workspace header / token, workspace schema →
+quest types). Before coding: read the old repo's `.claude/PROGRESS.md` + project memory for the 7 Session Expired fixes.

@@ -92,3 +92,22 @@ if (keystorePropertiesFile.exists()) {
     releaseSigningConfig.keyAlias = props.getProperty("keyAlias")
     releaseSigningConfig.keyPassword = props.getProperty("keyPassword")
 }
+
+// ---- AVIV ScoutRoute -----------------------------------------------------------------------------
+// Kept at the end of the file and overriding upstream's values, so that upstream changes to the
+// lines above (e.g. their versionCode bumps) merge without conflicts.
+android {
+    defaultConfig {
+        // same id as the old app, so the new app updates it in the Play Store
+        applicationId = "net.opentoall.aviv.scoutroute"
+        // the old app's last version is 1.2.12 (versionCode 21); leave room for its hotfixes
+        versionCode = 100
+        versionName = "2.0.0"
+    }
+    buildTypes {
+        getByName("debug") {
+            // like the old app: the debug build (distributed to testers) installs over production
+            applicationIdSuffix = null
+        }
+    }
+}

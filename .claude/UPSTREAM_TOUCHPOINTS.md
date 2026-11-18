@@ -14,3 +14,5 @@ Keep this list short and up to date: these are the places to check during each u
 | `app/src/commonMain/.../screens/main/map/layers/PinsLayers.kt` | `CustomPinIconsEffect(...)` call; `iconImage = coalesce(custom, default)` | custom quest pin icons | yes |
 | `app/src/commonMain/.../screens/main/map/MapImages.kt` | `add` generic over the key; `addCustomPins`; `createPin` extracted | custom quest pin icons | yes |
 | `app/src/commonMain/.../screens/main/map/sources/MapQuestPinsSource.kt` | `toPins` passes `HasCustomPinIcon.customPinIconUrl` | custom quest pin icons | yes |
+| `androidApp/build.gradle.kts` | AVIV block **appended at the end**: applicationId `net.opentoall.aviv.scoutroute`, versionCode 100 / 2.0.0, no `.debug` suffix | F1 branding; appended so upstream's own lines merge cleanly | yes |
+| `androidApp/src/main/AndroidManifest.xml` | `icon`/`roundIcon`/`label` → `@mipmap/aviv_launcher_icon(_round)`, `@string/aviv_app_name` (our new res files) | F1 branding | yes |

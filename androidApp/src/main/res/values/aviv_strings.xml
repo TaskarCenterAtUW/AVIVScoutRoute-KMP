@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- AVIV: launcher name (the old app showed this only in debug builds; now in all builds) -->
+    <string name="aviv_app_name" translatable="false">AVIV ScoutRoute</string>
+</resources>

@@ -115,12 +115,30 @@ New package `aviv/icons/`:
   Not hidden yet (decide in F9/F12): settings screen entries (quest selection, overlays, …), upstream deep links
   (`streetcomplete.app`, `streetcomplete://`; the old app also kept them), the upload-without-login dialog
   (Phase 2 maps "logged in" to TDEI).
-- **F2 workspace data layer: NOT STARTED, needs a decision first.** The old app threads `workspace_id` through 56
-  commonMain files (quests, hidden, edits, notes, statistics, conflicts, photos, QuestKey) so that several
-  workspaces' data live side by side and each edit uploads to its own workspace's OSM API URL.
-  Simpler alternative: one workspace's data at a time: switching workspace requires that everything is uploaded,
-  then clears map data/quests; the OSM API URL is always the current workspace's. That needs almost no upstream DAO
-  changes. Asked the user (2026-11-18).
+- **F2 workspace data layer: DECIDED "side by side, like the old app" (user, 2026-11-18). Design notes, not coded yet:**
+  How the old app does it (read from `aviv-dev-latest`):
+  - `Preferences.workspaceId` = the current workspace. DAOs read it implicitly at query time
+    (`OsmQuestDao(db, preferences)`: put/get/delete/bbox all add `AND workspace_id = <current>`).
+    `OsmQuestKey` got `var workspaceId`. 56 commonMain files mention workspace_id.
+  - Network: `WorkspaceConfigProvider { osmBaseUrl, workspaceToken, workspaceId, userId }`; MapDataApiClient,
+    ChangesetApiClient, NotesApiClient use `osmBaseUrl` + header `X-Workspace: <id>`, always the CURRENT workspace.
+  - Quest types: the registry is mutable (`questTypeRegistry.addItem(...)` in MainActivity.doLongForm), plus
+    `allEditTypes.unknownTypeFallback` (edits of element types no longer in the schema still load) and
+    `visibleQuestsSource.clearAllCaches()` after switching. WorkSpaceActivity empties the registry when no workspace is open.
+  Problems found, to fix rather than copy:
+  1. `osm_quests` PRIMARY KEY doesn't include `workspace_id`: the same element+quest type in two workspaces
+     overwrite each other. Include it in the PK (and in the hidden-quests PK).
+  2. Map data tables (nodes/ways/relations/geometry) are NOT scoped by workspace, and nothing clears them on a
+     switch. If element ids are not unique across TDEI workspaces, workspace B can show/edit workspace A's
+     elements with the same id. OPEN QUESTION for the user/team: are ids unique across workspaces?
+     If not: scope map data too, or clear map data on switch (pending edits keep their own element copies).
+  3. Implicit global in DAOs makes tests and reasoning hard; prefer a `CurrentWorkspace` source injected
+     where needed (same behaviour).
+  Port approach: our schema additions via an AVIV-owned idempotent migration (check `PRAGMA table_info`,
+  `ALTER TABLE ADD COLUMN`, `CREATE TABLE IF NOT EXISTS`), run after upstream's DatabaseInitializer, so we never
+  claim upstream DB version numbers (their next release may add version 23 with other contents).
+  Order: CurrentWorkspace source + prefs → osm_quests/hidden → edits (+ uploader filter) → notes → statistics.
+  Conflicts / discarded notices / photos belong to F6/F7 and get their workspace_id then.
 - F19 clean start, F14 strings: not started.
 
 ## Commits on `kmp-port`

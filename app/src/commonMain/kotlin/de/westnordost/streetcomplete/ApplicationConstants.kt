@@ -5,13 +5,15 @@ import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
 
 object ApplicationConstants {
-    const val NAME = "StreetComplete"
+    // AVIV: same as the old app. Part of the user agent and of changeset tags (created_by,
+    // "<NAME>:quest_type"), so the TDEI backend can tell the app apart
+    const val NAME = "AVIV ScoutRoute Android"
     val USER_AGENT = NAME + " " + BuildConfig.VERSION_NAME
     const val QUESTTYPE_TAG_KEY = NAME + ":quest_type"
 
     const val DATABASE_NAME = "streetcomplete_v2.db"
 
-    const val MAX_DOWNLOADABLE_AREA_IN_SQKM = 12.0
+    const val MAX_DOWNLOADABLE_AREA_IN_SQKM = 3.0 // AVIV: like the old app (upstream: 12)
     const val MIN_DOWNLOADABLE_AREA_IN_SQKM = 0.1
 
     /** Android notification channel name and id */
@@ -78,7 +80,7 @@ object ApplicationConstants {
     const val ATTACH_PHOTO_MAX_SIZE = 1920 // Full HD
 
     // where to send the error reports to
-    const val ERROR_REPORTS_EMAIL = "streetcomplete_errors@westnordost.de"
+    const val ERROR_REPORTS_EMAIL = "helpdesk@tdei.us" // AVIV
 
     // ~distance of city center to outer suburbs / about 1 hour drive
     const val CALENDAR_EVENT_MAX_DISTANCE = 35000 // m

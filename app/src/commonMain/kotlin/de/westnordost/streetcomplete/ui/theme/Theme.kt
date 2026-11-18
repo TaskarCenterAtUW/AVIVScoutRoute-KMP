@@ -26,7 +26,9 @@ fun AppTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit
 ) {
-    val colors = if (darkTheme) DarkColors else LightColors
+    // AVIV: our brand colors
+    val colors = if (darkTheme) de.westnordost.streetcomplete.aviv.theme.AvivDarkColors
+        else de.westnordost.streetcomplete.aviv.theme.AvivLightColors
     MaterialTheme(
         colors = colors,
         typography = Typography,

@@ -25,3 +25,6 @@ captures
 **/xcshareddata/WorkspaceSettings.xcsettings
 xcuserdata
 /androidApp/release
+
+# AVIV: local secrets (see secrets.properties.example)
+/secrets.properties

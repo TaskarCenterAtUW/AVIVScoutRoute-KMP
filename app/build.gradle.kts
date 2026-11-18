@@ -498,3 +498,28 @@ tasks.register<JavaExec>("openingHoursParsingStatistics") {
 
     mainClass.set("de.westnordost.streetcomplete.OpeningHoursParsingStatisticsKt")
 }
+
+// ---- AVIV ScoutRoute -----------------------------------------------------------------------------
+// Kept at the end of the file, so that upstream changes above merge without conflicts.
+
+/** A secret from the environment variable [envName], else from the git-ignored secrets.properties
+ *  in the project root (see secrets.properties.example), else empty: the build succeeds, but the
+ *  feature fails to authenticate at runtime. Never commit secrets. */
+fun avivSecret(envName: String, propertyName: String): String =
+    System.getenv(envName)
+        ?: rootProject.file("secrets.properties").takeIf { it.exists() }
+            ?.readLines()
+            ?.firstOrNull { it.trim().startsWith("$propertyName=") }
+            ?.substringAfter("=")?.trim()
+        ?: ""
+
+buildkonfig {
+    defaultConfigs {
+        // our version instead of upstream's (it is part of the user agent)
+        buildConfigField(STRING, "VERSION_NAME", providers.gradleProperty("aviv.versionName").get())
+        // Bearer tokens for photo uploads to Panoramax, per environment
+        buildConfigField(STRING, "PANORAMAX_DEV_ACCESS_TOKEN", avivSecret("PANORAMAX_DEV_ACCESS_TOKEN", "panoramaxDevAccessToken"))
+        buildConfigField(STRING, "PANORAMAX_STAGE_ACCESS_TOKEN", avivSecret("PANORAMAX_STAGE_ACCESS_TOKEN", "panoramaxStageAccessToken"))
+        buildConfigField(STRING, "PANORAMAX_PROD_ACCESS_TOKEN", avivSecret("PANORAMAX_PROD_ACCESS_TOKEN", "panoramaxProdAccessToken"))
+    }
+}

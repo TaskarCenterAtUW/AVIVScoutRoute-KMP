@@ -98,16 +98,10 @@ if (keystorePropertiesFile.exists()) {
 // lines above (e.g. their versionCode bumps) merge without conflicts.
 android {
     defaultConfig {
-        // same id as the old app, so the new app updates it in the Play Store
+        // same id as the old app, so the new app updates it in the Play Store. Debug builds keep
+        // upstream's ".debug" suffix, so they install next to the production app
         applicationId = "net.opentoall.aviv.scoutroute"
-        // the old app's last version is 1.2.12 (versionCode 21); leave room for its hotfixes
-        versionCode = 100
-        versionName = "2.0.0"
-    }
-    buildTypes {
-        getByName("debug") {
-            // like the old app: the debug build (distributed to testers) installs over production
-            applicationIdSuffix = null
-        }
+        versionCode = providers.gradleProperty("aviv.versionCode").get().toInt()
+        versionName = providers.gradleProperty("aviv.versionName").get()
     }
 }

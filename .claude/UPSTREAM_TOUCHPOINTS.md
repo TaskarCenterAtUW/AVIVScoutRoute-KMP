@@ -13,9 +13,14 @@ Keep this list short and up to date: these are the places to check during each u
 | `app/src/commonMain/.../screens/main/map/layers/PinsLayers.kt` | `CustomPinIconsEffect(...)` call; `iconImage = coalesce(custom, default)` | custom quest pin icons | yes |
 | `app/src/commonMain/.../screens/main/map/MapImages.kt` | `add` generic over the key; `addCustomPins`; `createPin` extracted | custom quest pin icons | yes |
 | `app/src/commonMain/.../screens/main/map/sources/MapQuestPinsSource.kt` | `toPins` passes `HasCustomPinIcon.customPinIconUrl` | custom quest pin icons | yes |
-| `androidApp/build.gradle.kts` | AVIV block **appended at the end**: applicationId `net.opentoall.aviv.scoutroute`, versionCode 100 / 2.0.0, no `.debug` suffix | F1 branding; appended so upstream's own lines merge cleanly | yes |
+| `androidApp/build.gradle.kts` | AVIV block **appended at the end**: applicationId `net.opentoall.aviv.scoutroute` (debug keeps upstream's `.debug` suffix), versionCode/Name from `gradle.properties` | F1 branding; appended so upstream's own lines merge cleanly | yes |
 | `androidApp/src/main/AndroidManifest.xml` | `icon`/`roundIcon`/`label` → `@mipmap/aviv_launcher_icon(_round)`, `@string/aviv_app_name` (our new res files) | F1 branding | yes |
 | `app/src/commonMain/.../screens/MainNavViewModel.kt` | `shouldShowIntroTutorial` false when `hideUpstreamFeatures` | F16: no tutorial | yes |
 | `app/src/commonMain/.../screens/main/MainViewModelImpl.kt` | `ensureLoggedIn` skipped when `hideUpstreamFeatures` | F16: no automatic OSM login prompt (TDEI login in Phase 2) | until Phase 2 decides |
 | `app/src/commonMain/.../screens/main/MainMenuDialog.kt` | profile/login, about, team mode entries hidden when `hideUpstreamFeatures` | F16: menu = Settings + Download, like the old app | yes |
 | `app/src/commonMain/.../screens/main/controls/MainScreenControls.kt` | stars counter and messages button hidden when `hideUpstreamFeatures` | F16 (the main screen gets reworked in F9, Phase 4) | yes |
+| `gradle.properties` | `aviv.versionName` / `aviv.versionCode` appended | F1: one source for our version | yes |
+| `app/build.gradle.kts` | AVIV block **appended at the end**: `avivSecret()`, BuildKonfig `VERSION_NAME` override (our version → user agent), `PANORAMAX_{DEV,STAGE,PROD}_ACCESS_TOKEN` | F1 version + secrets (git-ignored `secrets.properties`, see `secrets.properties.example`) | yes |
+| `.gitignore` | `/secrets.properties` | F1 secrets | yes |
+| `app/src/commonMain/.../ApplicationConstants.kt` | `NAME = "AVIV ScoutRoute Android"`, `MAX_DOWNLOADABLE_AREA_IN_SQKM = 3.0`, `ERROR_REPORTS_EMAIL = "helpdesk@tdei.us"` (old app's values) | F1: user agent / changeset tags / behaviour like the old app | yes |
+| `app/src/commonMain/.../ui/theme/Theme.kt` | colors → `AvivLightColors` / `AvivDarkColors` (`aviv/theme/AvivColors.kt`) | F1 brand colors (upstream is Material 2; the old app was Material 3) | yes |

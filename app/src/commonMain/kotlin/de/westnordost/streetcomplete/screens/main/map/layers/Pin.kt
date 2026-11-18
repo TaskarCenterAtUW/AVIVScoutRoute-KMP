@@ -1,5 +1,6 @@
 package de.westnordost.streetcomplete.screens.main.map.layers
 
+import de.westnordost.streetcomplete.aviv.icons.customPinImageName
 import de.westnordost.streetcomplete.data.osm.mapdata.LatLon
 import de.westnordost.streetcomplete.screens.main.map.toGeometry
 import de.westnordost.streetcomplete.ui.ktx.id
@@ -15,6 +16,8 @@ data class Pin(
     val icon: DrawableResource,
     val properties: List<Pair<String, JsonPrimitive>> = emptyList(),
     val order: Int = 0,
+    /** AVIV: URL of a custom (downloaded) icon, shown instead of [icon] once it is loaded */
+    val customIconUrl: String? = null,
 )
 
 fun Pin.toGeoJsonFeature() =
@@ -25,6 +28,7 @@ fun Pin.toGeoJsonFeature() =
                 (listOf(
                     "icon-image" to JsonPrimitive("pin_" + icon.id),
                     "icon-order" to JsonPrimitive(order + 50),
-                ) + properties).toMap()
+                ) + listOfNotNull(customIconUrl?.let { "icon-image-custom" to JsonPrimitive(customPinImageName(it)) })
+                  + properties).toMap()
             )
     )

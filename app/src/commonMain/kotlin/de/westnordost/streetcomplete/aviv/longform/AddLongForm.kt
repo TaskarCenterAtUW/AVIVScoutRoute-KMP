@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import de.westnordost.streetcomplete.aviv.icons.HasCustomPinIcon
 import de.westnordost.streetcomplete.data.elementfilter.toElementFilterExpression
 import de.westnordost.streetcomplete.data.meta.CountryInfo
 import de.westnordost.streetcomplete.data.osm.geometry.ElementGeometry
@@ -29,12 +30,13 @@ private const val MILLIS_PER_DAY = 24L * 60 * 60 * 1000
  *  old app's `AddGenericLong` + `AddGenericLongForm` + `ALongForm` + `LongFormAdapter`.
  *
  *  PHASE 0 SPIKE: not yet done here: photos / choice follow-ups, remote images
- *  (`quest_image_url`, choice `image_url`), custom icons, multi-select, analytics, translated
- *  error strings. */
+ *  (`quest_image_url`, choice `image_url`), custom icons outside of map pins, multi-select,
+ *  analytics, translated error strings. */
 class AddLongForm(
     private val schema: LongFormElement,
     private val recencyPeriodInDays: Int,
-) : OsmElementQuestType<LongFormAnswer> {
+    customIcons: List<CustomIcon> = emptyList(),
+) : OsmElementQuestType<LongFormAnswer>, HasCustomPinIcon {
 
     private val questions = schema.questions
     private val filter by lazy { schema.questQuery!!.toElementFilterExpression() }
@@ -44,13 +46,28 @@ class AddLongForm(
     override val wikiLink = "Key:${schema.elementType?.lowercase()}"
     override val achievements = listOf(PEDESTRIAN)
 
-    // TODO port (F8): custom workspace icons (element_type_icon / custom-icons)
-    override val icon: DrawableResource = when (schema.elementType?.lowercase()) {
+    /* Same order as the old app: element_type_icon names a built-in "quest_<name>" drawable, or
+       else a workspace custom icon of type "quest". Without element_type_icon, a few known
+       element types have a built-in icon. */
+    private val builtInIcon: DrawableResource? =
+        schema.elementTypeIcon?.let { Res.allDrawableResources["quest_$it"] }
+
+    override val icon: DrawableResource = builtInIcon ?: when (schema.elementType?.lowercase()) {
         "kerb" -> Res.drawable.quest_kerb_type
         "crossings" -> Res.drawable.quest_pedestrian_crossing
         "sidewalks" -> Res.drawable.quest_sidewalk
         else -> Res.drawable.quest_notes
     }
+
+    // TODO port (F8): also show the custom icon in the form header, edit history, statistics
+    override val customPinIconUrl: String? =
+        if (builtInIcon != null) {
+            null
+        } else {
+            schema.elementTypeIcon?.let { name ->
+                customIcons.firstOrNull { it.name == name && it.type == "quest" }?.url
+            }
+        }
 
     // TODO port (F14): our own title strings; the kerb one doesn't exist upstream
     override val title: StringResource = when (schema.elementType?.lowercase()) {

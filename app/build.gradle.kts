@@ -267,6 +267,9 @@ kotlin {
                 // map
                 implementation(libs.maplibre.runtime.android)
 
+                // AVIV: SVG custom icons
+                implementation(libs.androidsvg)
+
                 // required to @Preview composables in Android Studio
                 runtimeOnly(libs.androidx.compose.uiTooling)
             }

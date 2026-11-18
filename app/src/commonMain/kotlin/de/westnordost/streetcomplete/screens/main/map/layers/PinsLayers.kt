@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import de.westnordost.streetcomplete.aviv.icons.CustomPinIconsEffect
 import de.westnordost.streetcomplete.resources.Res
 import de.westnordost.streetcomplete.resources.pin_circle
 import de.westnordost.streetcomplete.screens.main.map.MapImages
@@ -21,6 +22,7 @@ import kotlinx.serialization.json.JsonObject
 import org.jetbrains.compose.resources.painterResource
 import org.maplibre.compose.expressions.dsl.all
 import org.maplibre.compose.expressions.dsl.any
+import org.maplibre.compose.expressions.dsl.coalesce
 import org.maplibre.compose.expressions.dsl.const
 import org.maplibre.compose.expressions.dsl.convertToNumber
 import org.maplibre.compose.expressions.dsl.convertToString
@@ -66,6 +68,9 @@ fun PinsLayers(
     val pinIcons = remember(pins) { pins.mapTo(LinkedHashSet()) { it.icon } }
     val pinPainters = pinIcons.associateWith { painterResource(it) }
     LaunchedEffect(mapImages, pinPainters) { mapImages.addPins(pinPainters) }
+    // AVIV: download and add custom pin icons (pins show their built-in icon until then)
+    val customIconUrls = remember(pins) { pins.mapNotNullTo(LinkedHashSet()) { it.customIconUrl } }
+    CustomPinIconsEffect(customIconUrls, mapImages)
 
     val features by produceState<List<Feature<Point, JsonObject>>>(emptyList(), pins) {
         value = withContext(Dispatchers.Default) { pins.map { it.toGeoJsonFeature() } }
@@ -134,7 +139,11 @@ fun PinsLayers(
         source = source,
         filter = zoom().gt(const(CLUSTER_MAX_ZOOM)),
         sortKey = feature["icon-order"].convertToNumber(),
-        iconImage = image(feature["icon-image"].convertToString()),
+        // AVIV: custom pin image if it is in the style already, otherwise the built-in one
+        iconImage = coalesce(
+            image(feature["icon-image-custom"].convertToString()),
+            image(feature["icon-image"].convertToString()),
+        ),
         // constant icon size because click area would become a bit too small and more
         // importantly, dynamic size per zoom + collision doesn't work together well, it
         // results in a lot of flickering.

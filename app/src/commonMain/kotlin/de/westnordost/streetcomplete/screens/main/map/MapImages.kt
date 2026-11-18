@@ -55,12 +55,18 @@ class MapImages internal constructor(
 
     /** Adds quest pins with the given icons, named "pin_" + icon id */
     suspend fun addPins(icons: Map<DrawableResource, Painter>) =
-        add(icons, { "pin_" + it.id }) { _, painter ->
-            val pinPainter = PinPainter(painter, pin, pinShadow)
-            ResolvedStyleImage.fromPainter(
-                pinPainter, density, layoutDirection, size = pinPainter.sizeAtMost(PIN_SIZE)
-            )
-        }
+        add(icons, { "pin_" + it.id }) { _, painter -> createPin(painter) }
+
+    /** AVIV: adds quest pins with icons loaded at runtime, keyed by their style image name */
+    suspend fun addCustomPins(icons: Map<String, Painter>) =
+        add(icons, { it }) { _, painter -> createPin(painter) }
+
+    private suspend fun createPin(icon: Painter): ResolvedStyleImage {
+        val pinPainter = PinPainter(icon, pin, pinShadow)
+        return ResolvedStyleImage.fromPainter(
+            pinPainter, density, layoutDirection, size = pinPainter.sizeAtMost(PIN_SIZE)
+        )
+    }
 
     /** Adds the given icons with a halo in [haloColor], named [iconNamePrefix] + icon id.
      *  Monochrome preset icons are drawn in [color]. */
@@ -77,10 +83,10 @@ class MapImages internal constructor(
         }
     }
 
-    private suspend fun add(
-        icons: Map<DrawableResource, Painter>,
-        getId: (DrawableResource) -> String?,
-        create: suspend (DrawableResource, Painter) -> ResolvedStyleImage,
+    private suspend fun <K> add(
+        icons: Map<K, Painter>,
+        getId: (K) -> String?,
+        create: suspend (K, Painter) -> ResolvedStyleImage,
     ) {
         snapshotFlow { map.style.loadState }.first { it == StyleLoadState.Ready }
         mutex.withLock {

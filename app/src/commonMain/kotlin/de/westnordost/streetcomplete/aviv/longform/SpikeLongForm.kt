@@ -14,7 +14,7 @@ val SPIKE_LONG_FORM: LongFormResponse = longFormJson.decodeFromString(
       "elements": [
         {
           "element_type": "Sidewalks",
-          "element_type_icon": null,
+          "element_type_icon": "aviv_spike_sidewalk",
           "quest_query": "ways with highway = footway and footway = sidewalk",
           "quests": [
             {
@@ -85,6 +85,9 @@ val SPIKE_LONG_FORM: LongFormResponse = longFormJson.decodeFromString(
             }
           ]
         }
+      ],
+      "custom-icons": [
+        { "name": "aviv_spike_sidewalk", "url": "https://pinhead.ink/v25/lantern_lamppost.svg", "type": "quest" }
       ]
     }
     """

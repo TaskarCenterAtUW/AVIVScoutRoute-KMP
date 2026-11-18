@@ -74,6 +74,8 @@ buildkonfig = { id = "com.codingfeline.buildkonfig", version.ref = "buildkonfig"
 mokkery = { id = "dev.mokkery", version.ref = "mokkery" }
 
 [libraries]
+# AVIV: SVG custom icons on Android (Skia targets decode SVG via compose-resources)
+androidsvg = { module = "com.caverock:androidsvg-aar", version = "1.4" }
 
 # Kotlin
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinxCoroutines" }

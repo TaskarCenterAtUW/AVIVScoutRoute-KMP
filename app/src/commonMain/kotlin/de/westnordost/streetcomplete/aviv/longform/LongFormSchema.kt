@@ -25,6 +25,16 @@ data class LongFormResponse(
     val version: String? = null,
     @SerialName("recency_period") val recencyPeriodInDays: Int? = null,
     val elements: List<LongFormElement> = emptyList(),
+    @SerialName("custom-icons") val customIcons: List<CustomIcon> = emptyList(),
+)
+
+/** A workspace-defined icon downloaded from [url]. [type] is "quest" (for an element's
+ *  `element_type_icon`) or "feature-preset". */
+@Serializable
+data class CustomIcon(
+    val name: String,
+    val url: String,
+    val type: String? = null,
 )
 
 @Serializable

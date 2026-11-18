@@ -1,5 +1,6 @@
 package de.westnordost.streetcomplete.screens.main.map.sources
 
+import de.westnordost.streetcomplete.aviv.icons.HasCustomPinIcon
 import de.westnordost.streetcomplete.data.download.tiles.TilesRect
 import de.westnordost.streetcomplete.data.download.tiles.enclosingTilesRect
 import de.westnordost.streetcomplete.data.osm.mapdata.BoundingBox
@@ -141,8 +142,11 @@ class MapQuestPinsSource(
     }
 }
 
-private fun Quest.toPins(orders: Map<QuestType, Int>): List<Pin> =
-    markerLocations.map { Pin(it, type.icon, key.toProperties(), orders[type] ?: 0) }
+private fun Quest.toPins(orders: Map<QuestType, Int>): List<Pin> {
+    // AVIV: workspace quest types may have a downloaded pin icon
+    val customIconUrl = (type as? HasCustomPinIcon)?.customPinIconUrl
+    return markerLocations.map { Pin(it, type.icon, key.toProperties(), orders[type] ?: 0, customIconUrl) }
+}
 
 private const val MARKER_QUEST_GROUP = "quest_group"
 

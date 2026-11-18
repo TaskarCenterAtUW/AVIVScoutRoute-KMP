@@ -55,20 +55,32 @@ Device verification status:
   - Seen once, not reproduced: the sheet closed right after a checkbox tap. Most likely the tap landed while the
     sheet was still animating open (coordinates shifted). Watch for it.
   - Known: the title is the upstream sidewalk title as a placeholder (TODO F14).
-- **Spike (a) is DONE.** Next: spike (b).
+- **Spike (a) is DONE.**
 
-### (b) Custom-icon quest pins in maplibre-compose: NOT STARTED (research done)
-Findings:
-- Upstream pins: `screens/main/map/layers/Pin.kt` (icon = `DrawableResource`, image name `"pin_" + icon.id`),
-  `MapImages.addPins(Map<DrawableResource, Painter>)` draws a `PinPainter` → `ResolvedStyleImage` →
-  `map.style.images`. `PinsLayers.kt` uses `iconImage = image(feature["icon-image"])`.
-  `MapQuestPinsSource.toPins` uses `type.icon`.
-- The old app's `CustomIconCache` (androidMain, java.io + BitmapFactory) downloads workspace "custom-icons" URLs
-  and caches them by URL hash. Needs a KMP rewrite (Ktor + kotlinx-io or okio).
-- Plan: let a Pin carry an image name (or a custom-icon key) as well as a DrawableResource; quest types with a
-  custom icon URL expose it; download bytes → `decodeToImageBitmap()` / `decodeToSvgPainter()` (compose
-  resources, commonMain) → `PinPainter` → register as `"pin_custom_<hash>"`. Keep the upstream touchpoints
-  minimal (Pin, MapQuestPinsSource.toPins, PinsLayers/MapImages).
+### (b) Custom-icon quest pins in maplibre-compose: DONE (verified on the emulator 2026-11-18)
+New package `aviv/icons/`:
+- `CustomIconCache.kt`: KMP rewrite of the old cache (Ktor + kotlinx-io). The file name is a SHA-256 key of the URL
+  (`customIconKey`). Concurrent requests share one download, non-images (HTML from an expired link) are never stored,
+  temp file + atomicMove. Folder: `<platform cache dir>/aviv_custom_icons` (parent of `AvatarsCacheDirectory`,
+  so no platform module changes). NOTE: the old app used filesDir (never evicted); the cache dir may be evicted
+  by the OS, in which case icons are downloaded again. Revisit if offline-first matters here.
+- `HasCustomPinIcon.kt`: quest types with `customPinIconUrl`. `AddLongForm` implements it: `element_type_icon` →
+  built-in `quest_<name>` drawable first (via `Res.allDrawableResources`), else `custom-icons` entry with
+  `type == "quest"` (same order as the old app). Schema: `LongFormResponse.customIcons` / `CustomIcon`.
+- `CustomPinIcons.kt`: `CustomPinIconsEffect(urls, mapImages)` downloads, decodes (SVG or raster) and calls
+  `MapImages.addCustomPins`. Retries missing icons after 30 s, 60 s, … (capped at 5 min).
+- `SvgDecoder.kt` expect/actual: `nonAndroidMain` = compose-resources `decodeToSvgPainter` (Skia only);
+  `androidMain` = AndroidSVG 1.4 rendered to a bitmap (new dependency `libs.androidsvg`).
+- `aviv/AvivModule.kt`: our Koin module, included from `commonModule`.
+- Map: `Pin.customIconUrl` → feature property `icon-image-custom`; the pins layer uses
+  `coalesce(image(custom), image(default))`, so the built-in icon shows until the custom image is in the style.
+- Tests: `CustomIconCacheTest` 7/7 (desktop JVM).
+- Verified: custom SVG (pinhead lantern) pins render; offline with an empty cache → built-in icon; network back →
+  pins switch to the custom icon without a restart (MapLibre does redraw when an image is added later); tapping a
+  custom pin opens the form.
+- Not done (F8): custom icon in the form header, edit history, statistics, quest settings list,
+  "quest solved" animation. Those use `EditType.icon: DrawableResource` everywhere; needs a small
+  `@Composable questIconPainter(type)` helper used in those places.
 
 ### (c) Opening the old DB: dropped (clean start decided).
 
@@ -88,9 +100,11 @@ Findings:
   check UI on a device.
 - Kotlin test names in commonTest: no commas in backticked names (illegal on some targets).
 
-## Uncommitted state on `kmp-port` (nothing committed yet)
-- `settings.gradle.kts`: foojay toolchain-resolver plugin (added by Android Studio)
-- the new `aviv/longform/*` files + test
-- `data/ObjectTypeRegistry.kt` fix
-- `quests/QuestTypesRegistry.kt`: temporary spike registration
-- this file and `UPSTREAM_TOUCHPOINTS.md`
+## Commits on `kmp-port`
+- `753b3b3aed` Phase 0a (long form spike). Backup bundles: `~/work-vindago/backups/streetcomplete-kmp-port-*.bundle`
+  (`git bundle create <file> v64.1..kmp-port`).
+- Phase 0b (custom pin icons): uncommitted as of 2026-11-18 17:00.
+
+## Next step
+Phase 0 is done once 0b is committed. Next is Phase 1 of the plan (workspace login/selection + the workspace-driven
+quest registry that replaces the `1000 to AddLongForm(SPIKE…)` line). Re-read the plan's Phase 1 section first.

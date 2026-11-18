@@ -29,6 +29,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import de.westnordost.streetcomplete.ApplicationConstants
+import de.westnordost.streetcomplete.aviv.AvivFeatures.hideUpstreamFeatures
 import de.westnordost.streetcomplete.resources.*
 import de.westnordost.streetcomplete.screens.main.controls.NotificationBox
 import de.westnordost.streetcomplete.screens.main.teammode.TeamModeColorCircle
@@ -70,7 +71,9 @@ fun MainMenuDialog(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.Center
                 ) {
-                    if (isLoggedIn) {
+                    if (hideUpstreamFeatures) {
+                        // AVIV: no OSM profile / login
+                    } else if (isLoggedIn) {
                         BigMenuButton(
                             onClick = { onDismissRequest(); onClickProfile() },
                             icon = { Icon(painterResource(Res.drawable.ic_profile_48), null) },
@@ -88,7 +91,7 @@ fun MainMenuDialog(
                         icon = { Icon(painterResource(Res.drawable.ic_settings_48), null) },
                         text = stringResource(Res.string.action_settings),
                     )
-                    BigMenuButton(
+                    if (!hideUpstreamFeatures) BigMenuButton( // AVIV: no about screen
                         onClick = { onDismissRequest(); onClickAbout() },
                         icon = { Icon(painterResource(Res.drawable.ic_info_outline_48), null) },
                         text = stringResource(Res.string.action_about2, ApplicationConstants.NAME),
@@ -115,7 +118,9 @@ fun MainMenuDialog(
                         enabled = !isUploadingOrDownloading,
                     )
                 }
-                if (indexInTeam == null) {
+                if (hideUpstreamFeatures) {
+                    // AVIV: no team mode
+                } else if (indexInTeam == null) {
                     CompactMenuButton(
                         onClick = { onDismissRequest(); onClickEnterTeamMode() },
                         icon = { TeamModeIcon() },

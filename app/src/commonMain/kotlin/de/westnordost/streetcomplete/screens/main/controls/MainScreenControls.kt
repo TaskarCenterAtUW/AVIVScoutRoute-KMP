@@ -1,5 +1,6 @@
 package de.westnordost.streetcomplete.screens.main.controls
 
+import de.westnordost.streetcomplete.aviv.AvivFeatures.hideUpstreamFeatures
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -112,7 +113,7 @@ fun MainScreenControls(
             ) {
 
                 // top-start controls
-                Box(Modifier.align(Alignment.TopStart)) {
+                if (!hideUpstreamFeatures) Box(Modifier.align(Alignment.TopStart)) { // AVIV: no stars
                     // stars counter
                     StarsCounter(
                         count = starsCount,
@@ -131,7 +132,7 @@ fun MainScreenControls(
                         .padding(4.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    AnimatedVisibility(messagesCount > 0) {
+                    AnimatedVisibility(messagesCount > 0 && !hideUpstreamFeatures) { // AVIV: no messages
                         MessagesButton(
                             onClick = onClickMessages,
                             messagesCount = messagesCount

@@ -405,6 +405,8 @@ val commonModule = module {
     //region quests
 
     single<QuestTypeRegistry> {
+        // AVIV: our own quest types instead of upstream's
+        if (de.westnordost.streetcomplete.aviv.AvivFeatures.hideUpstreamFeatures) return@single de.westnordost.streetcomplete.aviv.avivQuestTypeRegistry()
         val countryInfos = get<CountryInfos>()
         val countryBoundariesLazy = get<Lazy<CountryBoundaries>>(named("CountryBoundariesLazy"))
         val featureDictionaryLazy = get<Lazy<FeatureDictionary>>(named("FeatureDictionaryLazy"))
@@ -474,6 +476,8 @@ val commonModule = module {
     //region overlays
 
     single<OverlayRegistry> {
+        // AVIV: no overlays (this also hides the overlay button)
+        if (de.westnordost.streetcomplete.aviv.AvivFeatures.hideUpstreamFeatures) return@single OverlayRegistry(emptyList())
         overlaysRegistry(
             { location ->
                 val countryInfos = get<CountryInfos>()

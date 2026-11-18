@@ -16,7 +16,8 @@ open class ObjectTypeRegistry<T>(ordinalsAndEntries: List<Pair<Int, T & Any>>) :
 
     init {
         val byNameMap = mutableMapOf<String, T>()
-        val highestOrdinal = ordinalsAndEntries.maxBy { it.first }.first
+        // AVIV: allow an empty registry (e.g. before a workspace is selected, or no overlays)
+        val highestOrdinal = ordinalsAndEntries.maxOfOrNull { it.first } ?: 0
         val byOrdinalMap = HashMap<Int, T>(highestOrdinal + 1)
         for ((ordinal, objectType) in ordinalsAndEntries) {
             // AVIV: EditType.name (defaults to the class name) so that several instances of one

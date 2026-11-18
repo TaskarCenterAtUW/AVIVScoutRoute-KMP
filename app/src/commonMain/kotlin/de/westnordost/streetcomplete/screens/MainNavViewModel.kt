@@ -44,7 +44,7 @@ class MainNavViewModelImpl(
 ) : MainNavViewModel() {
 
     override val shouldShowIntroTutorial: Boolean
-        get() = !prefs.hasShownTutorial
+        get() = !de.westnordost.streetcomplete.aviv.AvivFeatures.hideUpstreamFeatures && !prefs.hasShownTutorial // AVIV: no tutorial
 
     override suspend fun setUri(uri: String): Boolean {
         val config = parseShownUrlConfig(uri)

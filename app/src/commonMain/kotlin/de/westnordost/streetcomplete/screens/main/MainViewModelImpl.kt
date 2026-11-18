@@ -310,6 +310,7 @@ class MainViewModelImpl(
 
     private suspend fun ensureLoggedIn() {
         if (
+            !de.westnordost.streetcomplete.aviv.AvivFeatures.hideUpstreamFeatures && // AVIV: no OSM login prompt
             isConnected &&
             !userLoginSource.isLoggedIn &&
             prefs.autosync != Autosync.OFF &&

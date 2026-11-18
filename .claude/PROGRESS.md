@@ -140,7 +140,7 @@ New package `aviv/icons/`:
   - Verified on the emulator: fresh start → `aviv_no_workspace.db`; store DEV:42 → `aviv_ws_dev_42.db` with its own
     downloaded data, the other DB untouched; switchTo(DEV:7) (temporary menu hook, reverted) → process restarted
     (pid 12065 → 12208), MainActivity back on top, `aviv_ws_dev_7.db` created; switching to the same workspace is a
-    no-op. Tests `WorkspaceRefTest` 4/4; full suite 2502/0. iOS not compiled yet.
+    no-op. Tests `WorkspaceRefTest` 4/4; full suite 2502/0. iOS simulator target compiles (`:app:compileKotlinIosSimulatorArm64`).
   Still to do for F2 (with Phase 2, where workspaces get selected): per-workspace OSM API URL + `X-Workspace` header +
   token for MapDataApiClient / ChangesetApiClient / NotesApiClient (old `WorkspaceConfigProvider`), the long-form quest
   types per workspace (registry built at startup from the current workspace's schema, which needs to be stored

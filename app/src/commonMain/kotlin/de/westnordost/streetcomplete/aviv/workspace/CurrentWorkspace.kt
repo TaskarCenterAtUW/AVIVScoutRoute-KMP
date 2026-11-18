@@ -1,0 +1,47 @@
+package de.westnordost.streetcomplete.aviv.workspace
+
+import com.russhwolf.settings.Settings
+import org.koin.core.scope.Scope
+
+/** Which workspace is open. Read when the database is opened, so it decides which workspace's
+ *  data the whole app works with; change it only through [WorkspaceSwitcher]. */
+class CurrentWorkspaceStore(private val settings: Settings) {
+    val current: WorkspaceRef?
+        get() = parseWorkspaceRef(settings.getStringOrNull(KEY))
+
+    internal fun set(workspace: WorkspaceRef?) {
+        if (workspace == null) settings.remove(KEY) else settings.putString(KEY, workspace.toString())
+    }
+
+    private companion object {
+        const val KEY = "aviv.current_workspace"
+    }
+}
+
+/** Settings for [CurrentWorkspaceStore]. They must be written to disk synchronously, because the
+ *  app restarts right after the workspace changed. */
+expect fun Scope.createCurrentWorkspaceSettings(): Settings
+
+/** Restarts the app, so that everything (database, caches, view models) starts anew with the
+ *  current workspace. */
+fun interface AppRestarter {
+    fun restart()
+}
+
+expect fun Scope.createAppRestarter(): AppRestarter
+
+/** Opens another workspace. Each workspace has its own database (see [workspaceDatabaseName]),
+ *  so this restarts the app; data of the previous workspace (incl. unsynced edits) stays in its
+ *  database until that workspace is opened again. */
+class WorkspaceSwitcher(
+    private val store: CurrentWorkspaceStore,
+    private val restarter: AppRestarter,
+) {
+    val current: WorkspaceRef? get() = store.current
+
+    fun switchTo(workspace: WorkspaceRef?) {
+        if (workspace == store.current) return
+        store.set(workspace)
+        restarter.restart()
+    }
+}

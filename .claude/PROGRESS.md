@@ -101,44 +101,51 @@ New package `aviv/icons/`:
 - Kotlin test names in commonTest: no commas in backticked names (illegal on some targets).
 
 ## Phase 1: Foundation (started 2026-11-18)
-- **F1 branding, part 1: DONE** (`7e405e57dc`). applicationId `net.opentoall.aviv.scoutroute`, versionCode 100 / 2.0.0
-  (old app: 1.2.12 / 21), debug build without `.debug` suffix (like the old app), launcher icon + "AVIV ScoutRoute"
-  (the old app had that name only in debug; release said "StreetComplete"). All in an AVIV block appended at the end
-  of `androidApp/build.gradle.kts`, plus new res files. Verified on the emulator.
-  Still open in F1: compose theme/colours (reskin), BuildKonfig secrets (Panoramax tokens; needed in Phase 4),
-  google-services/Firebase (F13, Phase 2), release signing (keystore.properties mechanism exists upstream),
-  `avivscr://` login deep link (Phase 2, F3), app name in composeResources (`app_name`, F14).
-- **F16 hide upstream features: DONE** (`93763673dc`). `aviv/AvivFeatures.hideUpstreamFeatures` (one flag, nothing
-  deleted). Our registry `aviv/AvivQuestTypeRegistry.kt` (spike long form only); upstream `QuestTypesRegistry.kt`
-  is unmodified again. Verified: fresh start → map directly, menu = Settings + Download, no stars/messages/overlays,
-  pins open the form. Full desktop suite 2498/0.
-  Not hidden yet (decide in F9/F12): settings screen entries (quest selection, overlays, …), upstream deep links
-  (`streetcomplete.app`, `streetcomplete://`; the old app also kept them), the upload-without-login dialog
-  (Phase 2 maps "logged in" to TDEI).
-- **F2 workspace data layer: DECIDED "side by side, like the old app" (user, 2026-11-18). Design notes, not coded yet:**
-  How the old app does it (read from `aviv-dev-latest`):
-  - `Preferences.workspaceId` = the current workspace. DAOs read it implicitly at query time
-    (`OsmQuestDao(db, preferences)`: put/get/delete/bbox all add `AND workspace_id = <current>`).
-    `OsmQuestKey` got `var workspaceId`. 56 commonMain files mention workspace_id.
-  - Network: `WorkspaceConfigProvider { osmBaseUrl, workspaceToken, workspaceId, userId }`; MapDataApiClient,
-    ChangesetApiClient, NotesApiClient use `osmBaseUrl` + header `X-Workspace: <id>`, always the CURRENT workspace.
-  - Quest types: the registry is mutable (`questTypeRegistry.addItem(...)` in MainActivity.doLongForm), plus
-    `allEditTypes.unknownTypeFallback` (edits of element types no longer in the schema still load) and
-    `visibleQuestsSource.clearAllCaches()` after switching. WorkSpaceActivity empties the registry when no workspace is open.
-  Problems found, to fix rather than copy:
-  1. `osm_quests` PRIMARY KEY doesn't include `workspace_id`: the same element+quest type in two workspaces
-     overwrite each other. Include it in the PK (and in the hidden-quests PK).
-  2. Map data tables (nodes/ways/relations/geometry) are NOT scoped by workspace, and nothing clears them on a
-     switch. If element ids are not unique across TDEI workspaces, workspace B can show/edit workspace A's
-     elements with the same id. OPEN QUESTION for the user/team: are ids unique across workspaces?
-     If not: scope map data too, or clear map data on switch (pending edits keep their own element copies).
-  3. Implicit global in DAOs makes tests and reasoning hard; prefer a `CurrentWorkspace` source injected
-     where needed (same behaviour).
-  Port approach: our schema additions via an AVIV-owned idempotent migration (check `PRAGMA table_info`,
-  `ALTER TABLE ADD COLUMN`, `CREATE TABLE IF NOT EXISTS`), run after upstream's DatabaseInitializer, so we never
-  claim upstream DB version numbers (their next release may add version 23 with other contents).
-  Order: CurrentWorkspace source + prefs → osm_quests/hidden → edits (+ uploader filter) → notes → statistics.
-  Conflicts / discarded notices / photos belong to F6/F7 and get their workspace_id then.
+- **F1 branding: DONE** (`7e405e57dc`, `3775582d76`). applicationId `net.opentoall.aviv.scoutroute`; debug builds KEEP
+  upstream's `.debug` suffix (user decision 2026-11-18: install next to production; the plan's "debug installs over
+  production" no longer applies). Version 2.0.0 / 100 in `gradle.properties` (`aviv.versionName/Code`), also used for
+  `BuildConfig.VERSION_NAME` (user agent). Launcher icon + "AVIV ScoutRoute". Constants like the old app
+  (`NAME = "AVIV ScoutRoute Android"` → user agent, changeset `created_by` and `<NAME>:quest_type`; 3 km² max download;
+  helpdesk@tdei.us). Brand colors `aviv/theme/AvivColors.kt` (Material 2 versions of the old M3 scheme).
+  Panoramax tokens in BuildConfig from env vars or git-ignored `secrets.properties` (copied the three Panoramax lines
+  from the old repo's file; see `secrets.properties.example`).
+  Left for later: Firebase/google-services (F13, Phase 2; note: a google-services.json must then also contain the
+  `.debug` package), `avivscr://` login deep link (F3), release signing (upstream's keystore.properties mechanism,
+  file not copied), composeResources `app_name` (F14).
+- **F16 hide upstream features: DONE** (`93763673dc`, `0e3a580813`). `aviv/AvivFeatures.hideUpstreamFeatures` (one flag,
+  nothing deleted). Hidden: upstream quests (our registry `aviv/AvivQuestTypeRegistry.kt`) and overlays, tutorial,
+  automatic OSM login prompt, menu profile/about/team mode (menu = Settings + Download), stars counter, messages
+  button, settings Quests category/language/messages/restore hidden (settings = auto upload; theme, zoom buttons,
+  keep screen on; delete cache — same as the old app), the banned-versions request to streetcomplete.app.
+  Kept like the old app: upstream deep links (`streetcomplete.app`, `streetcomplete://`).
+  Open: statistics from streetcomplete.app (only after OSM login, which is hidden; decide with TDEI login in Phase 2),
+  note photos via streetcomplete.app (only from "leave note", decide in F5), map tiles = upstream's JawgMaps setup
+  (check whether we may use it / need our own key).
+- **F2 workspace data layer: DESIGN = ONE DATABASE PER WORKSPACE (user, 2026-11-18). Foundation DONE.**
+  Why: element ids may NOT be unique across workspaces (user), so map data must be separated too. The old app's
+  `workspace_id`-in-every-query approach would have to cover nodes/ways/relations/geometry/tiles/notes/changesets as
+  well (most upstream DAOs, and any missed filter leaks data). Old app behaviour kept: each workspace's data
+  (incl. unsynced edits) stays; only the CURRENT workspace's edits are shown/uploaded (old app filtered every query
+  by the current workspace_id, same result).
+  Code (`aviv/workspace/`):
+  - `Environment` (ported enum: DEV/STAGE/PROD URLs, Panoramax base URL + token), `WorkspaceRef(environment, id)`
+    stored as "DEV:42" (`parseWorkspaceRef`), `workspaceDatabaseName` → `aviv_ws_dev_42.db`, no workspace →
+    `aviv_no_workspace.db` (never the old app's `aviv.db` / `aviv_v2.db`).
+  - `CurrentWorkspaceStore`: Android uses its own SharedPreferences file `aviv_workspace` with commit=true (upstream's
+    settings use apply(), which could be lost when the process ends right after).
+  - `WorkspaceSwitcher.switchTo(ws)`: store + `AppRestarter.restart()`. Android: start launcher activity with
+    NEW_TASK|CLEAR_TASK, then `Runtime.exit(0)` (in-process Koin reload rejected: Application fields, `Log.instances`
+    (DatabaseLogger), AutoSyncer etc. would keep the old DB). Desktop: quits. iOS: TODO Phase 6 (Koin reload + root UI).
+  - The 3 platform modules open `workspaceDatabaseName(store.current)`.
+  - Verified on the emulator: fresh start → `aviv_no_workspace.db`; store DEV:42 → `aviv_ws_dev_42.db` with its own
+    downloaded data, the other DB untouched; switchTo(DEV:7) (temporary menu hook, reverted) → process restarted
+    (pid 12065 → 12208), MainActivity back on top, `aviv_ws_dev_7.db` created; switching to the same workspace is a
+    no-op. Tests `WorkspaceRefTest` 4/4; full suite 2502/0. iOS not compiled yet.
+  Still to do for F2 (with Phase 2, where workspaces get selected): per-workspace OSM API URL + `X-Workspace` header +
+  token for MapDataApiClient / ChangesetApiClient / NotesApiClient (old `WorkspaceConfigProvider`), the long-form quest
+  types per workspace (registry built at startup from the current workspace's schema, which needs to be stored
+  per workspace), and what "no workspace" shows (Phase 2: login / workspace list instead of the map).
+  The old app's in-DB workspace tables (`WorkSpaceTable`/`WorkspaceDao`) are probably not needed: check in Phase 2.
 - F19 clean start, F14 strings: not started.
 
 ## Commits on `kmp-port`
@@ -148,4 +155,4 @@ New package `aviv/icons/`:
 - `7e405e57dc` Phase 1 F1 part 1, `93763673dc` Phase 1 F16.
 
 ## Next step
-Get the user's answer on the F2 design (see Phase 1 above), then F2, F19, F14, and the rest of F1.
+F19 (clean start: delete the old app's `aviv.db`/`aviv_v2.db` + prefs on first launch), F14 (strings), then Phase 2.

@@ -1,6 +1,10 @@
 package de.westnordost.streetcomplete.aviv
 
 import de.westnordost.streetcomplete.aviv.icons.CustomIconCache
+import de.westnordost.streetcomplete.aviv.workspace.CurrentWorkspaceStore
+import de.westnordost.streetcomplete.aviv.workspace.WorkspaceSwitcher
+import de.westnordost.streetcomplete.aviv.workspace.createAppRestarter
+import de.westnordost.streetcomplete.aviv.workspace.createCurrentWorkspaceSettings
 import kotlinx.io.files.Path
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
@@ -12,4 +16,8 @@ val avivModule = module {
         val avatarsDir = get<Path>(named("AvatarsCacheDirectory"))
         CustomIconCache(get(), get(), Path(avatarsDir.parent ?: avatarsDir, "aviv_custom_icons"))
     }
+
+    // workspaces: one database per workspace, see workspaceDatabaseName
+    single { CurrentWorkspaceStore(createCurrentWorkspaceSettings()) }
+    single { WorkspaceSwitcher(get(), createAppRestarter()) }
 }

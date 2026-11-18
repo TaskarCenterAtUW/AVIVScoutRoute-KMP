@@ -56,7 +56,12 @@ class Uploader(
             listeners.forEach { it.onStarted() }
 
             if (bannedInfo == null) {
-                bannedInfo = versionIsBannedChecker.get()
+                // AVIV: don't ask StreetComplete's server (the old app has its own force-update check)
+                bannedInfo = if (de.westnordost.streetcomplete.aviv.AvivFeatures.hideUpstreamFeatures) {
+                    BannedInfo.IsNotBanned
+                } else {
+                    versionIsBannedChecker.get()
+                }
             }
             val banned = bannedInfo
             if (banned is BannedInfo.IsBanned) {

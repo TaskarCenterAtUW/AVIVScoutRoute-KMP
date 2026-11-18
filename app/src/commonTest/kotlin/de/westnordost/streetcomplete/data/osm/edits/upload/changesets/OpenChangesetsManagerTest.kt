@@ -91,7 +91,7 @@ class OpenChangesetsManagerTest {
                 "created_by" to ApplicationConstants.USER_AGENT,
                 "comment" to "test me",
                 "locale" to Locale.current.toLanguageTag(),
-                "StreetComplete:quest_type" to questType.name
+                ApplicationConstants.QUESTTYPE_TAG_KEY to questType.name // AVIV: was "StreetComplete:quest_type"
             ))
         }
         verify { openChangesetsDB.put(any()) }

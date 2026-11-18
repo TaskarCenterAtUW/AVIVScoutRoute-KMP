@@ -1,5 +1,6 @@
 package de.westnordost.streetcomplete.screens.settings
 
+import de.westnordost.streetcomplete.aviv.AvivFeatures.hideUpstreamFeatures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -90,7 +91,8 @@ fun SettingsScreen(
                 WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom
             ))
         ) {
-            PreferenceCategory(stringResource(Res.string.pref_category_quests)) {
+            // AVIV: no quest category (quest types come from the workspace)
+            if (!hideUpstreamFeatures) PreferenceCategory(stringResource(Res.string.pref_category_quests)) {
 
                 Preference(
                     name = stringResource(Res.string.action_manage_presets),
@@ -170,7 +172,7 @@ fun SettingsScreen(
 
             PreferenceCategory(stringResource(Res.string.pref_category_display)) {
 
-                Preference(
+                if (!hideUpstreamFeatures) Preference( // AVIV: no language selection, like the old app
                     name = stringResource(Res.string.pref_title_language_select2),
                     onClick = onClickLocaleSelection,
                 ) {
@@ -195,7 +197,7 @@ fun SettingsScreen(
                     ) { Text(stringResource(it.title)) }
                 }
 
-                Preference(
+                if (!hideUpstreamFeatures) Preference( // AVIV: no in-app messages
                     name = stringResource(Res.string.pref_title_messages),
                     onClick = onClickMessagesSelection,
                 ) { NextScreenIcon() }
@@ -223,7 +225,7 @@ fun SettingsScreen(
                     description = stringResource(Res.string.pref_title_delete_cache_summary)
                 )
 
-                Preference(
+                if (!hideUpstreamFeatures) Preference( // AVIV: like the old app
                     name = stringResource(Res.string.pref_title_quests_restore_hidden),
                     onClick = { showRestoreHiddenQuestsConfirmation = true },
                     description = stringResource(Res.string.pref_title_quests_restore_hidden_summary, hiddenQuestCount)

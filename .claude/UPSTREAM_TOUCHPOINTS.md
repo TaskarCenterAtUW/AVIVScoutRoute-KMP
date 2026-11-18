@@ -24,3 +24,6 @@ Keep this list short and up to date: these are the places to check during each u
 | `.gitignore` | `/secrets.properties` | F1 secrets | yes |
 | `app/src/commonMain/.../ApplicationConstants.kt` | `NAME = "AVIV ScoutRoute Android"`, `MAX_DOWNLOADABLE_AREA_IN_SQKM = 3.0`, `ERROR_REPORTS_EMAIL = "helpdesk@tdei.us"` (old app's values) | F1: user agent / changeset tags / behaviour like the old app | yes |
 | `app/src/commonMain/.../ui/theme/Theme.kt` | colors → `AvivLightColors` / `AvivDarkColors` (`aviv/theme/AvivColors.kt`) | F1 brand colors (upstream is Material 2; the old app was Material 3) | yes |
+| `app/src/commonMain/.../screens/settings/SettingsScreen.kt` | Quests category, language, messages, restore hidden quests hidden when `hideUpstreamFeatures` | F16: settings like the old app (sync; theme, zoom buttons, keep screen on; delete cache) | yes |
+| `app/src/commonMain/.../data/upload/Uploader.kt` | skip `VersionIsBannedChecker` (StreetComplete's server) when `hideUpstreamFeatures` | F16: no requests to streetcomplete.app; force update comes with F4 | yes |
+| `app/src/commonTest/.../OpenChangesetsManagerTest.kt` | expects `QUESTTYPE_TAG_KEY` instead of the literal `"StreetComplete:quest_type"` | F1 changed `ApplicationConstants.NAME` | yes |

@@ -243,6 +243,11 @@ fun questTypeRegistry(
     element is based on wrong data while the note is not resolved */
     0 to OsmNoteQuestType,
 
+    // TODO PHASE 0 SPIKE ONLY - remove: shows the long form on the map for manual verification
+    1000 to de.westnordost.streetcomplete.aviv.longform.AddLongForm(
+        de.westnordost.streetcomplete.aviv.longform.SPIKE_LONG_FORM.elements.single(), 365
+    ),
+
     /* ↓ 1. solvable from a distance or while passing by -----------------------------------  */
 
     // bus stop quests

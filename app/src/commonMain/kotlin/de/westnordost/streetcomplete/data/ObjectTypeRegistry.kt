@@ -1,5 +1,7 @@
 package de.westnordost.streetcomplete.data
 
+import de.westnordost.streetcomplete.data.osm.edits.EditType
+
 /** A class where objects of a certain type are
  *  1. registered and can be recalled by class name
  *  2. or recalled by ordinal
@@ -17,7 +19,9 @@ open class ObjectTypeRegistry<T>(ordinalsAndEntries: List<Pair<Int, T & Any>>) :
         val highestOrdinal = ordinalsAndEntries.maxBy { it.first }.first
         val byOrdinalMap = HashMap<Int, T>(highestOrdinal + 1)
         for ((ordinal, objectType) in ordinalsAndEntries) {
-            val typeName = objectType::class.simpleName!!
+            // AVIV: EditType.name (defaults to the class name) so that several instances of one
+            // class can be registered, e.g. one workspace long-form quest type per element type
+            val typeName = (objectType as? EditType)?.name ?: objectType::class.simpleName!!
             require(!byNameMap.containsKey(typeName)) {
                 "A object type's name must be unique! \"$typeName\" is defined twice!"
             }

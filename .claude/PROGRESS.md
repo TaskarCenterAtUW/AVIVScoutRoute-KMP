@@ -100,11 +100,34 @@ New package `aviv/icons/`:
   check UI on a device.
 - Kotlin test names in commonTest: no commas in backticked names (illegal on some targets).
 
+## Phase 1: Foundation (started 2026-11-18)
+- **F1 branding, part 1: DONE** (`7e405e57dc`). applicationId `net.opentoall.aviv.scoutroute`, versionCode 100 / 2.0.0
+  (old app: 1.2.12 / 21), debug build without `.debug` suffix (like the old app), launcher icon + "AVIV ScoutRoute"
+  (the old app had that name only in debug; release said "StreetComplete"). All in an AVIV block appended at the end
+  of `androidApp/build.gradle.kts`, plus new res files. Verified on the emulator.
+  Still open in F1: compose theme/colours (reskin), BuildKonfig secrets (Panoramax tokens; needed in Phase 4),
+  google-services/Firebase (F13, Phase 2), release signing (keystore.properties mechanism exists upstream),
+  `avivscr://` login deep link (Phase 2, F3), app name in composeResources (`app_name`, F14).
+- **F16 hide upstream features: DONE** (`93763673dc`). `aviv/AvivFeatures.hideUpstreamFeatures` (one flag, nothing
+  deleted). Our registry `aviv/AvivQuestTypeRegistry.kt` (spike long form only); upstream `QuestTypesRegistry.kt`
+  is unmodified again. Verified: fresh start → map directly, menu = Settings + Download, no stars/messages/overlays,
+  pins open the form. Full desktop suite 2498/0.
+  Not hidden yet (decide in F9/F12): settings screen entries (quest selection, overlays, …), upstream deep links
+  (`streetcomplete.app`, `streetcomplete://`; the old app also kept them), the upload-without-login dialog
+  (Phase 2 maps "logged in" to TDEI).
+- **F2 workspace data layer: NOT STARTED, needs a decision first.** The old app threads `workspace_id` through 56
+  commonMain files (quests, hidden, edits, notes, statistics, conflicts, photos, QuestKey) so that several
+  workspaces' data live side by side and each edit uploads to its own workspace's OSM API URL.
+  Simpler alternative: one workspace's data at a time: switching workspace requires that everything is uploaded,
+  then clears map data/quests; the OSM API URL is always the current workspace's. That needs almost no upstream DAO
+  changes. Asked the user (2026-11-18).
+- F19 clean start, F14 strings: not started.
+
 ## Commits on `kmp-port`
 - `753b3b3aed` Phase 0a (long form spike). Backup bundles: `~/work-vindago/backups/streetcomplete-kmp-port-*.bundle`
   (`git bundle create <file> v64.1..kmp-port`).
-- Phase 0b (custom pin icons): uncommitted as of 2026-11-18 17:00.
+- `fcf9007c09` Phase 0b (custom pin icons).
+- `7e405e57dc` Phase 1 F1 part 1, `93763673dc` Phase 1 F16.
 
 ## Next step
-Phase 0 is done once 0b is committed. Next is Phase 1 of the plan (workspace login/selection + the workspace-driven
-quest registry that replaces the `1000 to AddLongForm(SPIKE…)` line). Re-read the plan's Phase 1 section first.
+Get the user's answer on the F2 design (see Phase 1 above), then F2, F19, F14, and the rest of F1.

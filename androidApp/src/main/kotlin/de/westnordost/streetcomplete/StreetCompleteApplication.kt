@@ -20,6 +20,9 @@ class StreetCompleteApplication : Application() {
     override fun onCreate() {
         super.onCreate()
 
+        // AVIV: delete the old app's data on the first start after the update (before Koin opens anything)
+        de.westnordost.streetcomplete.aviv.AvivCleanStart.runIfNeeded(this)
+
         startKoin {
             androidContext(this@StreetCompleteApplication)
             workManagerFactory()

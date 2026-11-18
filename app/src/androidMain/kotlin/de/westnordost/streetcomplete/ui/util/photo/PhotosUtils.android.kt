@@ -10,7 +10,7 @@ import io.github.vinceglb.filekit.dialogs.compose.rememberCameraPickerLauncher
 
 @Composable
 actual fun rememberTakePhotoLauncher(onResult: (PlatformFile?) -> Unit): (PlatformFile) -> Unit {
-    val settings = FileKitOpenCameraSettings(authority = LocalContext.current.packageName + ".fileprovider")
+    val settings = FileKitOpenCameraSettings(authority = LocalContext.current.packageName + ".files" /* AVIV: see AndroidManifest */)
     val launcher = rememberCameraPickerLauncher(settings, onResult)
     return { file -> launcher.launch(destinationFile = file) }
 }

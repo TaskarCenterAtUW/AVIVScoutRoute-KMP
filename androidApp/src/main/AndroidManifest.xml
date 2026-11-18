@@ -88,9 +88,11 @@
             android:foregroundServiceType="dataSync"
             tools:node="merge" />
 
+        <!-- AVIV: authority not "….fileprovider": the old app's debug build used
+             net.opentoall.aviv.scoutroute.debug.fileprovider, and two apps can't share one -->
         <provider
             android:name="androidx.core.content.FileProvider"
-            android:authorities="${applicationId}.fileprovider"
+            android:authorities="${applicationId}.files"
             android:exported="false"
             android:grantUriPermissions="true">
             <meta-data

@@ -1,6 +1,14 @@
 package de.westnordost.streetcomplete.aviv
 
+import de.westnordost.streetcomplete.ApplicationConstants
+import de.westnordost.streetcomplete.aviv.auth.SettingsTdeiSessionStore
+import de.westnordost.streetcomplete.aviv.auth.TdeiAuthApi
+import de.westnordost.streetcomplete.aviv.auth.TdeiLoginController
+import de.westnordost.streetcomplete.aviv.auth.TdeiSessionStore
 import de.westnordost.streetcomplete.aviv.icons.CustomIconCache
+import io.ktor.client.HttpClient
+import io.ktor.client.plugins.defaultRequest
+import io.ktor.http.userAgent
 import de.westnordost.streetcomplete.aviv.workspace.CurrentWorkspaceStore
 import de.westnordost.streetcomplete.aviv.workspace.WorkspaceSwitcher
 import de.westnordost.streetcomplete.aviv.workspace.createAppRestarter
@@ -21,4 +29,13 @@ val avivModule = module {
     single<com.russhwolf.settings.Settings>(named("avivSettings")) { createAvivSettings() }
     single { CurrentWorkspaceStore(get(named("avivSettings"))) }
     single { WorkspaceSwitcher(get(), createAppRestarter()) }
+
+    // TDEI login. The auth API has its own client without installTdeiAuth (a refresh must not
+    // trigger another refresh)
+    single(named("tdeiAuthClient")) {
+        HttpClient { defaultRequest { userAgent(ApplicationConstants.USER_AGENT) } }
+    }
+    single { TdeiAuthApi(get(named("tdeiAuthClient"))) }
+    single<TdeiSessionStore> { SettingsTdeiSessionStore(get(named("avivSettings"))) }
+    single { TdeiLoginController(get(), get()) }
 }

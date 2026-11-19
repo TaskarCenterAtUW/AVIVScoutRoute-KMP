@@ -42,6 +42,8 @@ class UserUpdater(
 
     fun update() = coroutineScope.launch(Dispatchers.IO) {
         if (!userLoginSource.isLoggedIn) return@launch
+        // AVIV: no OSM user details, avatar or StreetComplete statistics for a TDEI login
+        if (de.westnordost.streetcomplete.aviv.AvivFeatures.hideUpstreamFeatures) return@launch
         try {
             val userDetails = userApi.getMine()
 

@@ -6,7 +6,8 @@ package de.westnordost.streetcomplete.aviv
  *  made the old fork impossible to merge. Every place that checks this is listed in
  *  `.claude/UPSTREAM_TOUCHPOINTS.md`. */
 object AvivFeatures {
-    /** Hides: upstream quests and overlays, the intro tutorial, the OSM login prompt and the
-     *  profile / about / team mode menu entries, the stars counter and the messages button. */
-    val hideUpstreamFeatures: Boolean = true
+    /** Hides upstream's quests (incl. note quests), overlays, tutorial, OSM login and its
+     *  statistics, profile / about / team mode, stars counter, messages, some settings.
+     *  Always true in the app; upstream tests of the hidden behaviour switch it off while they run. */
+    var hideUpstreamFeatures: Boolean = true
 }

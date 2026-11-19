@@ -54,7 +54,12 @@ class VisibleQuestsSourceTest {
     private val questTypes = listOf(TestQuestTypeA(), TestQuestTypeB(), TestQuestTypeC())
     private val questTypeNames = questTypes.map { it.name }
 
+    @kotlin.test.AfterTest fun tearDownAviv() {
+        de.westnordost.streetcomplete.aviv.AvivFeatures.hideUpstreamFeatures = true // AVIV
+    }
+
     @BeforeTest fun setUp() {
+        de.westnordost.streetcomplete.aviv.AvivFeatures.hideUpstreamFeatures = false // AVIV: test upstream's behaviour
         osmNoteQuestSource = mock {
             every { addListener(any()) } calls { (listener: OsmNoteQuestSource.Listener) ->
                 noteQuestListener = listener

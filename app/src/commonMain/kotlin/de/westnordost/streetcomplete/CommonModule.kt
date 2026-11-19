@@ -217,6 +217,8 @@ import de.westnordost.streetcomplete.util.countryboundaries.CountryBoundariesImp
 import de.westnordost.streetcomplete.util.error_reporting.ErrorReportBuilder
 import de.westnordost.streetcomplete.util.ktx.getFeature
 import de.westnordost.streetcomplete.util.logs.DatabaseLogger
+import de.westnordost.streetcomplete.aviv.auth.installTdeiAuth // AVIV
+import de.westnordost.streetcomplete.aviv.workspace.workspaceOsmApiUrl // AVIV
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.compression.ContentEncoding
 import io.ktor.client.plugins.defaultRequest
@@ -248,6 +250,9 @@ val commonModule = module {
         defaultRequest {
             userAgent(ApplicationConstants.USER_AGENT)
         }
+        // AVIV: TDEI token (+ workspace header) for requests to the TDEI servers
+        val workspaceStore = get<de.westnordost.streetcomplete.aviv.workspace.CurrentWorkspaceStore>()
+        installTdeiAuth(get()) { workspaceStore.current }
         install(ContentEncoding) {
             gzip()
             // deflate is broken in KTOR, see https://youtrack.jetbrains.com/issue/KTOR-6999/Deflate-ContentEncoder-incorrectly-uses-raw-DEFLATE
@@ -306,11 +311,11 @@ val commonModule = module {
 
     // OSM API client
 
-    factory<MapDataApiClient> { MapDataApiClientImpl(get(), OSM_API_URL, get(), get(), get()) }
-    factory<NotesApiClient> { NotesApiClientImpl(get(), OSM_API_URL, get(), get()) }
-    factory<TracksApiClient> { TracksApiClientImpl(get(), OSM_API_URL, get(), get()) }
-    factory<UserApiClient> { UserApiClientImpl(get(), OSM_API_URL, get(), get()) }
-    factory<ChangesetApiClient> { ChangesetApiClientImpl(get(), OSM_API_URL, get(), get()) }
+    factory<MapDataApiClient> { MapDataApiClientImpl(get(), /* AVIV */ workspaceOsmApiUrl(OSM_API_URL), get(), get(), get()) }
+    factory<NotesApiClient> { NotesApiClientImpl(get(), /* AVIV */ workspaceOsmApiUrl(OSM_API_URL), get(), get()) }
+    factory<TracksApiClient> { TracksApiClientImpl(get(), /* AVIV */ workspaceOsmApiUrl(OSM_API_URL), get(), get()) }
+    factory<UserApiClient> { UserApiClientImpl(get(), /* AVIV */ workspaceOsmApiUrl(OSM_API_URL), get(), get()) }
+    factory<ChangesetApiClient> { ChangesetApiClientImpl(get(), /* AVIV */ workspaceOsmApiUrl(OSM_API_URL), get(), get()) }
 
     factory { UserApiParser() }
     factory { NotesApiParser() }
@@ -538,8 +543,9 @@ val commonModule = module {
     single<UserDataSource> { get<UserDataController>() }
     single { UserDataController(get(), get()) }
 
-    single<UserLoginSource> { get<UserLoginController>() }
-    single<UserAccessTokenSource> { get<UserLoginController>() }
+    // AVIV: logged in = logged in to TDEI
+    single<UserLoginSource> { if (de.westnordost.streetcomplete.aviv.AvivFeatures.hideUpstreamFeatures) get<de.westnordost.streetcomplete.aviv.auth.TdeiLoginController>() else get<UserLoginController>() }
+    single<UserAccessTokenSource> { get<UserLoginSource>() }
     single { UserLoginController(get()) }
 
     single { UserUpdater(get(), get(), get(), get(), get(), get()) }

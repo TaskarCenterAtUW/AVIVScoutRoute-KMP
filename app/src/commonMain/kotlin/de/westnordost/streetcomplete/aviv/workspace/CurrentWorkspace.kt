@@ -18,9 +18,9 @@ class CurrentWorkspaceStore(private val settings: Settings) {
     }
 }
 
-/** Settings for [CurrentWorkspaceStore]. They must be written to disk synchronously, because the
- *  app restarts right after the workspace changed. */
-expect fun Scope.createCurrentWorkspaceSettings(): Settings
+/** Our own settings (current workspace, TDEI session). Written to disk synchronously, because the
+ *  app restarts right after a workspace is selected (e.g. directly after logging in). */
+expect fun Scope.createAvivSettings(): Settings
 
 /** Restarts the app, so that everything (database, caches, view models) starts anew with the
  *  current workspace. */

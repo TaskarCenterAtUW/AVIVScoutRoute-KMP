@@ -4,7 +4,7 @@ import de.westnordost.streetcomplete.aviv.icons.CustomIconCache
 import de.westnordost.streetcomplete.aviv.workspace.CurrentWorkspaceStore
 import de.westnordost.streetcomplete.aviv.workspace.WorkspaceSwitcher
 import de.westnordost.streetcomplete.aviv.workspace.createAppRestarter
-import de.westnordost.streetcomplete.aviv.workspace.createCurrentWorkspaceSettings
+import de.westnordost.streetcomplete.aviv.workspace.createAvivSettings
 import kotlinx.io.files.Path
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
@@ -18,6 +18,7 @@ val avivModule = module {
     }
 
     // workspaces: one database per workspace, see workspaceDatabaseName
-    single { CurrentWorkspaceStore(createCurrentWorkspaceSettings()) }
+    single<com.russhwolf.settings.Settings>(named("avivSettings")) { createAvivSettings() }
+    single { CurrentWorkspaceStore(get(named("avivSettings"))) }
     single { WorkspaceSwitcher(get(), createAppRestarter()) }
 }

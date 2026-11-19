@@ -9,9 +9,9 @@ import org.koin.core.scope.Scope
 
 /** Own preferences file, committed synchronously: upstream's settings use apply(), whose write
  *  could be lost when the process is ended right after (see [createAppRestarter]). */
-actual fun Scope.createCurrentWorkspaceSettings(): Settings =
+actual fun Scope.createAvivSettings(): Settings =
     SharedPreferencesSettings(
-        androidContext().getSharedPreferences("aviv_workspace", Context.MODE_PRIVATE),
+        androidContext().getSharedPreferences("aviv_settings", Context.MODE_PRIVATE),
         commit = true
     )
 

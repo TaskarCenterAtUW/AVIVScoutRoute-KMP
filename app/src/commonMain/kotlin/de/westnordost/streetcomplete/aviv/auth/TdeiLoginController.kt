@@ -57,8 +57,9 @@ class TdeiLoginController(
             accessTokenExpiresAt = loginTime + tokens.expiresInSeconds * 1000,
             refreshTokenExpiresAt = loginTime + tokens.refreshExpiresInSeconds * 1000,
             userId = profile.id!!,
-            userName = profile.username ?: listOfNotNull(profile.firstName, profile.lastName)
-                .joinToString(" ").takeIf { it.isNotBlank() },
+            // the person's name, like the old app showed it ("username" is the email)
+            userName = listOfNotNull(profile.firstName, profile.lastName).joinToString(" ")
+                .takeIf { it.isNotBlank() } ?: profile.username,
             email = email,
         )
         store.session = session

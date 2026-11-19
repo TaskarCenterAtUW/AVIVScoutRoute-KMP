@@ -35,3 +35,7 @@ Keep this list short and up to date: these are the places to check during each u
 | `app/src/commonTest/.../data/quest/VisibleQuestsSourceTest.kt` | sets `AvivFeatures.hideUpstreamFeatures = false` in setUp, back to true after | tests upstream's (note quest) behaviour; the flag is a `var` for this | yes |
 | `app/src/commonMain/.../App.kt` | `MainNavHost` wrapped in `AvivShell { }` when `hideUpstreamFeatures` | F3/F4: login + workspace list before the main screen, without new upstream routes | yes |
 | `app/src/commonMain/.../screens/main/MainMenuDialog.kt` (again) | "Switch workspace" entry (instead of team mode) → `AvivShellNavigator.showWorkspaceList()` | F4 | yes |
+| `app/src/commonMain/.../screens/main/controls/MainScreenControls.kt` (again) | new optional param `avivTopControls`; when set it is drawn outside the insets padding instead of upstream's top controls | F9: the old app's top bar | yes |
+| `app/src/commonMain/.../screens/main/MainScreen.kt` | passes `avivTopControls = AvivTopControls(...)` (unsynced count, upload/download handlers, settings) | F9 | yes |
+| `app/src/commonMain/.../screens/settings/SettingsEntries.kt` | `Route.Settings` shows `AvivProfileScreen` (old "My Profile") | F12 | yes |
+| `app/src/commonMain/.../data/preferences/Preferences.kt` | `showZoomButtons` default (and its listener default) = `hideUpstreamFeatures` (on) | F12: on by default like the old app | yes |

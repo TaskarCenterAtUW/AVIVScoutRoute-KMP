@@ -16,6 +16,15 @@ fun EntryProviderScope<Route>.settingsEntries(backStack: NavBackStack<Route>) {
     fun goBack() { backStack.goBack() }
 
     entry<Route.Settings> {
+        // AVIV: the old app's "My Profile" screen is its settings
+        if (de.westnordost.streetcomplete.aviv.AvivFeatures.hideUpstreamFeatures) {
+            de.westnordost.streetcomplete.aviv.ui.AvivProfileScreen(
+                viewModel = koinViewModel(),
+                onClickShowQuestForms = { backStack.add(Route.ShowQuestForms) },
+                onClickBack = ::goBack,
+            )
+            return@entry
+        }
         SettingsScreen(
             viewModel = koinViewModel(),
             onClickShowQuestForms = { backStack.add(Route.ShowQuestForms) },

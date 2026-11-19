@@ -28,7 +28,7 @@
     <string name="aviv_confirmation_hide_quest_yes">Yes</string>
     <string name="aviv_compose_note">Compose note</string>
     <string name="aviv_quest_multi_select">Select %1$s: %2$d %3$s selected</string>
-    <string name="aviv_manage_quests">Manage quests</string>
+    <string name="aviv_manage_quests">Manage Quests</string>
     <string name="aviv_filter_options">Filter options</string>
 
     <!-- workspaces, login (F3, F4) -->
@@ -101,4 +101,17 @@
     <string name="aviv_retry">Try again</string>
     <string name="aviv_workspace_no_long_form">No long form quests are configured for this workspace. Please contact the admin of the workspace.</string>
     <string name="aviv_workspace_invalid">The workspace is not configured properly. Please contact the admin of the workspace.</string>
+
+    <!-- main screen top bar, profile (F9, F12): like the old app -->
+    <string name="aviv_my_profile">My Profile</string>
+    <string name="aviv_preferences">Preferences</string>
+    <string name="aviv_debug">Debug</string>
+    <string name="aviv_version">Version %1$s</string>
+    <string name="aviv_upload_answers">Upload answers</string>
+    <string name="aviv_fetch_quests">Fetch the latest quests for this area</string>
+    <string name="aviv_current_workspace">Current workspace: %1$s</string>
+    <string name="aviv_manage_quests_description">Show or hide elements on the map by individual item or type</string>
+    <string name="aviv_quest_type">Quest type</string>
+    <string name="aviv_enabled">Enabled</string>
+    <string name="aviv_logout_button">LOGOUT</string>
 </resources>

@@ -95,6 +95,8 @@ fun MainScreenControls(
     metersPerDp: () -> Double,
 
     modifier: Modifier = Modifier,
+    // AVIV: replaces the top controls (stars, messages, overlays, main menu) if not null
+    avivTopControls: (@Composable () -> Unit)? = null,
 ) {
     var showOverlaysDropdown by remember { mutableStateOf(false) }
 
@@ -107,13 +109,17 @@ fun MainScreenControls(
                 Crosshair()
             }
 
+            // AVIV: our own top controls instead of upstream's (they handle the window insets
+            // themselves: the bar's background goes behind the status bar, like in the old app)
+            if (avivTopControls != null) Box(Modifier.align(Alignment.TopStart)) { avivTopControls() }
+
             Box(Modifier
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing)
             ) {
 
                 // top-start controls
-                if (!hideUpstreamFeatures) Box(Modifier.align(Alignment.TopStart)) { // AVIV: no stars
+                if (avivTopControls == null && !hideUpstreamFeatures) Box(Modifier.align(Alignment.TopStart)) { // AVIV: no stars
                     // stars counter
                     StarsCounter(
                         count = starsCount,
@@ -126,7 +132,7 @@ fun MainScreenControls(
                 }
 
                 // top-end controls
-                Row(
+                if (avivTopControls == null) Row(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(4.dp),

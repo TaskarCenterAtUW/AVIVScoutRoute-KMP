@@ -40,7 +40,8 @@ class Preferences(private val prefs: ObservableSettings) {
 
     var keepScreenOn: Boolean by prefs.boolean(KEEP_SCREEN_ON, false)
 
-    var showZoomButtons: Boolean by prefs.boolean(SHOW_ZOOM_BUTTONS, false)
+    // AVIV: on by default, like the old app
+    var showZoomButtons: Boolean by prefs.boolean(SHOW_ZOOM_BUTTONS, de.westnordost.streetcomplete.aviv.AvivFeatures.hideUpstreamFeatures)
 
     var resurveyIntervals: ResurveyIntervals
         set(value) { prefs.putString(RESURVEY_INTERVALS, value.name) }
@@ -76,7 +77,7 @@ class Preferences(private val prefs: ObservableSettings) {
         prefs.addBooleanListener(KEEP_SCREEN_ON, false, callback)
 
     fun onShowZoomButtonsChanged(callback: (Boolean) -> Unit): SettingsListener =
-        prefs.addBooleanListener(SHOW_ZOOM_BUTTONS, false, callback)
+        prefs.addBooleanListener(SHOW_ZOOM_BUTTONS, de.westnordost.streetcomplete.aviv.AvivFeatures.hideUpstreamFeatures, callback)
 
     // login and user
     var userId: Long by prefs.long(OSM_USER_ID, -1)

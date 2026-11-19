@@ -596,6 +596,18 @@ fun MainScreen(
                     onClickUndo = sheet::showEditHistory,
 
                     metersPerDp = { getMetersPerDp() },
+                    // AVIV: the old app's top bar (profile, workspace, upload, manage quests) + download
+                    avivTopControls = if (de.westnordost.streetcomplete.aviv.AvivFeatures.hideUpstreamFeatures) {
+                        {
+                            de.westnordost.streetcomplete.aviv.ui.AvivTopControls(
+                                unsyncedEditsCount = unsyncedEditsCount,
+                                isUploadingOrDownloading = isUploadingOrDownloading,
+                                onClickProfile = onClickSettings,
+                                onClickUpload = ::onClickUpload,
+                                onClickDownload = ::onClickDownload,
+                            )
+                        }
+                    } else null,
                 )
             },
         )

@@ -1,0 +1,335 @@
+package de.westnordost.streetcomplete.aviv.ui
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.Checkbox
+import androidx.compose.material.CheckboxDefaults
+import androidx.compose.material.CircularProgressIndicator
+import androidx.compose.material.ContentAlpha
+import androidx.compose.material.Divider
+import androidx.compose.material.Icon
+import androidx.compose.material.IconButton
+import androidx.compose.material.LocalContentAlpha
+import androidx.compose.material.MaterialTheme
+import androidx.compose.material.Surface
+import androidx.compose.material.Text
+import androidx.compose.material.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import de.westnordost.streetcomplete.aviv.auth.TdeiLoginController
+import de.westnordost.streetcomplete.aviv.shell.AvivShellNavigator
+import de.westnordost.streetcomplete.aviv.workspace.CurrentWorkspaceStore
+import de.westnordost.streetcomplete.aviv.workspace.WorkspaceDetailsStore
+import de.westnordost.streetcomplete.data.quest.QuestTypeRegistry
+import de.westnordost.streetcomplete.data.visiblequests.VisibleEditTypeController
+import de.westnordost.streetcomplete.resources.*
+import de.westnordost.streetcomplete.screens.main.controls.MapButton
+import de.westnordost.streetcomplete.screens.main.controls.NotificationBox
+import de.westnordost.streetcomplete.ui.common.DownloadIcon
+import de.westnordost.streetcomplete.ui.common.dialogs.ConfirmationDialog
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
+
+/** The top of the main screen, like the old app: a bar with the profile (= settings) button, the
+ *  current workspace (tap: switch workspace), upload and "manage quests", and below it on the
+ *  right the download button.
+ *
+ *  Not yet (the features aren't ported yet): the screen reader mode button (F10) and the imagery
+ *  list button (F8). */
+@Composable
+fun AvivTopControls(
+    unsyncedEditsCount: Int,
+    isUploadingOrDownloading: Boolean,
+    onClickProfile: () -> Unit,
+    onClickUpload: () -> Unit,
+    onClickDownload: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val loginController: TdeiLoginController = koinInject()
+    val workspaceStore: CurrentWorkspaceStore = koinInject()
+    val detailsStore: WorkspaceDetailsStore = koinInject()
+    val shellNavigator: AvivShellNavigator = koinInject()
+    val session = loginController.session
+    val workspaceTitle = remember(workspaceStore.current) {
+        workspaceStore.current?.let { detailsStore.get(it)?.title }.orEmpty()
+    }
+    val profileDescription = stringResource(Res.string.aviv_profile_icon)
+    val workspaceDescription = stringResource(Res.string.aviv_current_workspace, workspaceTitle)
+    var showSwitchWorkspace by remember { mutableStateOf(false) }
+    var showManageQuests by remember { mutableStateOf(false) }
+
+    Column(modifier.fillMaxWidth()) {
+        Surface(color = MaterialTheme.colors.surface, elevation = 2.dp) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                    .padding(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                InitialsAvatar(
+                    name = session?.userName ?: session?.email,
+                    size = 48.dp,
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .clickable(role = Role.Button, onClick = onClickProfile)
+                        .semantics { contentDescription = profileDescription },
+                )
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .clickable(role = Role.Button) { showSwitchWorkspace = true }
+                        .semantics(mergeDescendants = true) { contentDescription = workspaceDescription }
+                        .padding(horizontal = 8.dp),
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    CompositionLocalProvider(LocalContentAlpha provides ContentAlpha.medium) {
+                        Text(stringResource(Res.string.aviv_workspace), fontSize = 12.sp)
+                    }
+                    Text(
+                        text = workspaceTitle,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                RoundBarButton(
+                    onClick = onClickUpload,
+                    contentDescription = stringResource(Res.string.aviv_upload_answers),
+                ) {
+                    if (isUploadingOrDownloading) {
+                        CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+                    } else {
+                        Icon(painterResource(Res.drawable.ic_aviv_sync_24), null)
+                    }
+                    if (unsyncedEditsCount > 0) {
+                        NotificationBox(Modifier.align(Alignment.TopEnd)) {
+                            Text(unsyncedEditsCount.toString(), textAlign = TextAlign.Center)
+                        }
+                    }
+                }
+                Spacer(Modifier.width(8.dp))
+                RoundBarButton(
+                    onClick = { showManageQuests = true },
+                    contentDescription = stringResource(Res.string.aviv_manage_quests),
+                ) {
+                    Icon(painterResource(Res.drawable.ic_aviv_tune_24), null)
+                }
+            }
+        }
+        // below the bar, on the right
+        Column(
+            modifier = Modifier
+                .align(Alignment.End)
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                .padding(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            val fetch = stringResource(Res.string.aviv_fetch_quests)
+            MapButton(
+                onClick = onClickDownload,
+                modifier = Modifier.semantics { contentDescription = fetch },
+            ) {
+                DownloadIcon()
+            }
+        }
+    }
+
+    if (showSwitchWorkspace) {
+        ConfirmationDialog(
+            onDismissRequest = { showSwitchWorkspace = false },
+            onConfirmed = shellNavigator::showWorkspaceList,
+            title = { Text(stringResource(Res.string.aviv_confirmation_switch_workspace_title)) },
+            text = { Text(stringResource(Res.string.aviv_confirmation_switch_workspace_message, workspaceTitle)) },
+            confirmButtonText = stringResource(Res.string.aviv_confirmation_switch_workspace_confirm),
+        )
+    }
+    if (showManageQuests) {
+        ManageQuestsSheet(onDismissRequest = { showManageQuests = false })
+    }
+}
+
+/** A round button in the top bar: light primary background, primary icon (like the old app's
+ *  RoundPurpleButton) */
+@Composable
+private fun RoundBarButton(
+    onClick: () -> Unit,
+    contentDescription: String,
+    content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit,
+) {
+    val background = MaterialTheme.colors.primary.copy(alpha = 0.12f).compositeOver(MaterialTheme.colors.surface)
+    Surface(
+        shape = CircleShape,
+        color = background,
+        contentColor = MaterialTheme.colors.primary,
+        elevation = 4.dp,
+        modifier = Modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { this.contentDescription = contentDescription },
+    ) {
+        Box(contentAlignment = Alignment.Center, content = content)
+    }
+}
+
+/** A circle with the initials of [name] (e.g. "Rajesh K" → "RK"), as in the old app */
+@Composable
+fun InitialsAvatar(name: String?, size: Dp, modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .size(size)
+            .background(MaterialTheme.colors.primary, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = initials(name),
+            color = MaterialTheme.colors.onPrimary,
+            fontWeight = FontWeight.Bold,
+            fontSize = (size.value * 0.36f).sp,
+        )
+    }
+}
+
+internal fun initials(name: String?): String {
+    val words = name?.trim()?.substringBefore('@')?.split(' ', '.', '_', '-')?.filter { it.isNotBlank() }.orEmpty()
+    return when {
+        words.isEmpty() -> "?"
+        words.size == 1 -> words[0].take(1).uppercase()
+        else -> (words.first().take(1) + words.last().take(1)).uppercase()
+    }
+}
+
+/** "Manage Quests" like the old app: show or hide each quest type of the workspace */
+@Composable
+private fun ManageQuestsSheet(onDismissRequest: () -> Unit) {
+    val registry: QuestTypeRegistry = koinInject()
+    val visibilityController: VisibleEditTypeController = koinInject()
+    val visibilities = remember {
+        mutableStateMapOf<String, Boolean>().apply {
+            registry.forEach { put(it.name, visibilityController.isVisible(it)) }
+        }
+    }
+    Dialog(
+        onDismissRequest = onDismissRequest,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Box(Modifier.fillMaxSize().clickable(interactionSource = null, indication = null, onClick = onDismissRequest)) {
+            Surface(
+                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .fillMaxHeight(0.85f)
+                    .clickable(interactionSource = null, indication = null) {},
+            ) {
+                Column(Modifier.padding(top = 16.dp)) {
+                    // drag handle (decorative, like the old app's bottom sheet)
+                    Box(
+                        Modifier
+                            .align(Alignment.CenterHorizontally)
+                            .size(width = 32.dp, height = 4.dp)
+                            .background(MaterialTheme.colors.primary, RoundedCornerShape(2.dp))
+                    )
+                    Spacer(Modifier.size(16.dp))
+                    Row(Modifier.padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = stringResource(Res.string.aviv_manage_quests),
+                            style = MaterialTheme.typography.h5,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colors.primary,
+                            modifier = Modifier.weight(1f).semantics { heading() },
+                        )
+                        IconButton(onClick = onDismissRequest) {
+                            Icon(painterResource(Res.drawable.ic_aviv_close_24), stringResource(Res.string.aviv_action_close), tint = MaterialTheme.colors.primary)
+                        }
+                    }
+                    Text(
+                        text = stringResource(Res.string.aviv_manage_quests_description),
+                        color = MaterialTheme.colors.primary,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
+                    )
+                    Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                        Text(stringResource(Res.string.aviv_quest_type), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        Text(stringResource(Res.string.aviv_enabled), fontWeight = FontWeight.Bold)
+                    }
+                    Divider()
+                    LazyColumn {
+                        items(registry.toList(), key = { it.name }) { questType ->
+                            val visible = visibilities[questType.name] ?: true
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        visibilities[questType.name] = !visible
+                                        visibilityController.setVisibility(questType, !visible)
+                                    }
+                                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Image(painterResource(questType.icon), null, Modifier.size(56.dp))
+                                Text(questType.name, Modifier.weight(1f).padding(horizontal = 16.dp))
+                                Checkbox(
+                                    colors = CheckboxDefaults.colors(checkedColor = MaterialTheme.colors.primary),
+                                    checked = visible,
+                                    onCheckedChange = {
+                                        visibilities[questType.name] = it
+                                        visibilityController.setVisibility(questType, it)
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

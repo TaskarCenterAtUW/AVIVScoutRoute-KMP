@@ -197,8 +197,21 @@ Read first: the old repo's project memory `project_session_expired_logout.md` (7
     Environment dropdown only in debuggable builds (`isDebuggableBuild()` expect/actual; old app: debug mode). Default
     environment PROD (old default). Location via maplibre `rememberDefaultLocationProvider()`.
   - Verified on the emulator: login screen at start; offline login shows the no-connection text; no OSM traffic while
-    no workspace is open. NOT verified: real login / workspace list / opening a workspace / map data through the proxy
-    (needs a TDEI DEV account; the user logs in on the emulator).
+    no workspace is open.
+  - **END-TO-END VERIFIED on STAGE (2026-11-19, user's account, workspace STAGE:371, mock location Hyderabad):**
+    login → workspace list → open (restart into `aviv_ws_stage_371.db`) → map data through the proxy (1417 nodes,
+    1372 ways) → quest types from the workspace schema (Sidewalks 1343, Kerb 3, Crossings 2) → user answered one →
+    changeset #365 created, `UpdateElementTagsAction` uploaded; checked on the server: changeset tags `created_by=AVIV
+    ScoutRoute Android 2.0.0`, `AVIV ScoutRoute Android:quest_type=Sidewalks`, `comment=Changes to Sidewalks`, way
+    2643036 v4 in changeset 365.
+  - Server issues found (report to the TDEI/backend team):
+    1. The OSM workspaces proxy answers 406 to `Accept-Encoding: gzip,identity` (upstream's client) but accepts
+       `gzip, identity` / `gzip`: header parsing bug. Worked around in `installTdeiAuth` (`1142d9a7ab`): TDEI hosts
+       get `Accept-Encoding: gzip` (as the old app sent).
+    2. DEV proxy: every `/map` query answers 500 "Lost connection to the database server." (capabilities 200), also
+       with a correct header, i.e. a DEV database problem (2026-11-19 morning).
+    3. Workspace 371's schema writes a tag key with a space: `ext: large_surface_cracks` (seen on way 2643036).
+  - Emulator note: a second emulator (Medium_Phone_API_36, emulator-5556) was running; use `ANDROID_SERIAL=emulator-5554`.
   - NOT yet (rest of F4): force-update check (old `AppForceUpdateHandler`, `Environment.appUpdateVersionCheckUrl`),
     permission handling extras (old `PermissionHandler`), workspace card on the main screen (F9), imagery list (F8),
     `overrideConflicts` use (F6), project-group-roles call (what was it for? check old WorkspaceListScreen).
@@ -211,8 +224,8 @@ Read first: the old repo's project memory `project_session_expired_logout.md` (7
 - `7e405e57dc` Phase 1 F1 part 1, `93763673dc` Phase 1 F16. Phase 1 rest: see Phase 1 above. Phase 2: see Phase 2 above.
 
 ## Next step
-1. End-to-end with a real TDEI DEV account (user logs in on the emulator, choose DEV in the environment selector):
-   login → workspace list → open a workspace (restart) → map data downloads through the OSM proxy with X-Workspace →
-   long-form pins from the workspace schema → answer one → upload (check the changeset on the workspace server).
-   Watch logcat tags AuthExpiry, AvivShell, AvivQuestTypes, MapDataDownload.
-2. Then the rest of Phase 2: F13 Firebase facade, biometric credentials, deep-link login, force update.
+Phase 2 exit criterion (log in, pick a workspace, download data on the map) is MET; an upload works too.
+Rest of Phase 2: F13 Firebase facade (Analytics, Crashlytics incl. replacing upstream's crash dialog text, Performance,
+App Distribution; google-services.json must contain the `.debug` package), biometric saved credentials, `avivscr://`
+deep-link login, force-update check, log out in the main menu (now only on the workspace list), proactive refresh
+while the app runs. Then Phase 3 (F5 long form complete: photos, images, multi-select; F6 conflicts; F8 pins).

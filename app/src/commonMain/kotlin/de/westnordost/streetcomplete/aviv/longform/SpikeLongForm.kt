@@ -1,7 +1,7 @@
 package de.westnordost.streetcomplete.aviv.longform
 
-/* PHASE 0 SPIKE ONLY: a hard-coded workspace long form. In the real port the schema comes from
- * the workspace (TDEI) and this file goes away. It covers every question kind and both shapes of
+/* A sample workspace long form, for previews and tests (the app gets the long form from the
+ * workspace). It covers every question kind and both shapes of
  * `quest_answer_dependency` (one object, or an array) and `required_value` (one value, or an
  * array). */
 

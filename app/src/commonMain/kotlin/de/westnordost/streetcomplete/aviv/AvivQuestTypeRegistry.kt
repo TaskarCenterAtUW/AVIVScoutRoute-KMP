@@ -2,7 +2,6 @@ package de.westnordost.streetcomplete.aviv
 
 import de.westnordost.streetcomplete.aviv.longform.AddLongForm
 import de.westnordost.streetcomplete.aviv.longform.LongFormResponse
-import de.westnordost.streetcomplete.aviv.longform.SPIKE_LONG_FORM
 import de.westnordost.streetcomplete.aviv.workspace.DEFAULT_RECENCY_PERIOD_DAYS
 import de.westnordost.streetcomplete.aviv.workspace.WorkspaceDetailsStore
 import de.westnordost.streetcomplete.aviv.workspace.WorkspaceRef
@@ -16,8 +15,8 @@ import de.westnordost.streetcomplete.util.logs.Log
  *  [workspace], one quest type per element type. Each workspace has its own process (the app
  *  restarts when switching), so this is built once at start. */
 fun avivQuestTypeRegistry(workspace: WorkspaceRef?, detailsStore: WorkspaceDetailsStore): QuestTypeRegistry {
-    // TODO PHASE 2: remove once the app shell requires a workspace before showing the map
-    if (workspace == null) return longFormQuestTypeRegistry(SPIKE_LONG_FORM)
+    // no workspace: the app shell shows the login / workspace list, there is nothing to survey
+    if (workspace == null) return QuestTypeRegistry(emptyList())
 
     val longForm = try {
         detailsStore.get(workspace)?.parseLongForm()

@@ -131,7 +131,7 @@ New package `aviv/icons/`:
   - `Environment` (ported enum: DEV/STAGE/PROD URLs, Panoramax base URL + token), `WorkspaceRef(environment, id)`
     stored as "DEV:42" (`parseWorkspaceRef`), `workspaceDatabaseName` → `aviv_ws_dev_42.db`, no workspace →
     `aviv_no_workspace.db` (never the old app's `aviv.db` / `aviv_v2.db`).
-  - `CurrentWorkspaceStore`: Android uses its own SharedPreferences file `aviv_workspace` with commit=true (upstream's
+  - `CurrentWorkspaceStore`: Android uses its own SharedPreferences file `aviv_settings` (was `aviv_workspace`) with commit=true (upstream's
     settings use apply(), which could be lost when the process ends right after).
   - `WorkspaceSwitcher.switchTo(ws)`: store + `AppRestarter.restart()`. Android: start launcher activity with
     NEW_TASK|CLEAR_TASK, then `Runtime.exit(0)` (in-process Koin reload rejected: Application fields, `Log.instances`
@@ -165,13 +165,54 @@ New package `aviv/icons/`:
 - F16 addition (`f8477fa52e`): note quests ("?" pins) hidden in `VisibleQuestsSource` (they bypass the registry).
 - **Phase 1 DONE** (2026-11-18), apart from the items noted above as later-phase.
 
+## Phase 2: Auth & shell (started 2026-11-18)
+Read first: the old repo's project memory `project_session_expired_logout.md` (7 causes) and `feedback_never_hit_real_osm_in_tests.md`.
+- **F3 TDEI auth data layer: DONE** (`6b3e33abed`, `84917dd504`). `aviv/auth/`:
+  - `TdeiAuthApi` (authenticate, refresh with retryOnTransientHttpFailure, user profile), own plain HttpClient
+    `named("tdeiAuthClient")`. Typed `TdeiAuthException`: InvalidCredentials, Rejected (= session over), Unavailable
+    (5xx/429), NoConnection, UnexpectedResponse, HttpError. UI maps them to the old app's texts (aviv_strings).
+  - `TdeiSession` (bound to its Environment; access/refresh token + absolute expiry times, userId/name, email) in
+    `SettingsTdeiSessionStore` (one JSON value, synchronously written `aviv_settings`).
+  - `TdeiLoginController` = upstream's `UserLoginSource`/`UserAccessTokenSource` (bound in CommonModule): login stores
+    nothing unless the profile call succeeds; `refreshProactively` ends the session only on Rejected;
+    `refreshAfterUnauthorized` ends it on any failure (old app's decision 09-24); `checkSessionOnStart` (refresh token
+    expired); `sessionExpired` SharedFlow (replay 1, consume after showing); logs tag `AuthExpiry`.
+  - `installTdeiAuth` on upstream's shared HttpClient: Bearer + `X-Workspace` ONLY for the session environment's TDEI
+    hosts (old app sent the token to every host but GitHub); 401 → refresh once → repeat.
+  - upstream's 5 OSM API clients: base URL `workspaceOsmApiUrl()` = current workspace env's `osmUrl`; no workspace →
+    `https://no-workspace.invalid/api/0.6/` (never real OSM). `UserUpdater` disabled (no OSM user/statistics).
+  - Tests (MockEngine only, no real network): TdeiAuthApiTest 9, JwtTest 2, TdeiLoginControllerTest 10,
+    TdeiHttpAuthTest 7 (incl. 401 → refresh → retry with expectSuccess).
+  - NOT yet: biometric "save credentials" (old SecureCredentialStorage + BiometricHelper; expect/actual Keystore /
+    Keychain), `avivscr://login?code=…&env=…` deep link login, proactive refresh timer while the app runs (now: at shell
+    start if the access token expires within 60 s; afterwards the 401 path refreshes).
+- **F4 workspaces + app shell: DONE except end-to-end check** (`3fdf68bbb2`, `2d6488c8bd`, `37cddae788`).
+  - `WorkspacesApi` (`/mine?lat&lon&radius=20000&gig_only=true`, details `/{id}`), `parseLongForm` (object with
+    "version" or old plain array → 90 days recency), `WorkspaceDetailsStore` (raw details JSON per workspace in
+    `avivFilesDir()/workspaces`, persistent), registry built at start from the stored long form (broken element types
+    skipped). Tests: 11.
+  - `aviv/shell/`: `AvivShell` wraps upstream's `MainNavHost` (App.kt): Login → WorkspaceList → Main.
+    `AvivShellViewModel` (screen state, login, workspaces, open workspace = fetch details, check long form, store,
+    `WorkspaceSwitcher.switchTo` → restart). `AvivShellNavigator` singleton (main menu "Switch workspace").
+    Environment dropdown only in debuggable builds (`isDebuggableBuild()` expect/actual; old app: debug mode). Default
+    environment PROD (old default). Location via maplibre `rememberDefaultLocationProvider()`.
+  - Verified on the emulator: login screen at start; offline login shows the no-connection text; no OSM traffic while
+    no workspace is open. NOT verified: real login / workspace list / opening a workspace / map data through the proxy
+    (needs a TDEI DEV account; the user logs in on the emulator).
+  - NOT yet (rest of F4): force-update check (old `AppForceUpdateHandler`, `Environment.appUpdateVersionCheckUrl`),
+    permission handling extras (old `PermissionHandler`), workspace card on the main screen (F9), imagery list (F8),
+    `overrideConflicts` use (F6), project-group-roles call (what was it for? check old WorkspaceListScreen).
+- F13 Firebase facade: not started.
+
 ## Commits on `kmp-port`
 - `753b3b3aed` Phase 0a (long form spike). Backup bundles: `~/work-vindago/backups/streetcomplete-kmp-port-*.bundle`
   (`git bundle create <file> v64.1..kmp-port`).
 - `fcf9007c09` Phase 0b (custom pin icons).
-- `7e405e57dc` Phase 1 F1 part 1, `93763673dc` Phase 1 F16.
+- `7e405e57dc` Phase 1 F1 part 1, `93763673dc` Phase 1 F16. Phase 1 rest: see Phase 1 above. Phase 2: see Phase 2 above.
 
 ## Next step
-Phase 2 (F3 TDEI auth, F4 workspace list / app shell, F13 Firebase facade). Exit: log in, pick a workspace, download
-data on the map. Includes the rest of F2 (per-workspace OSM API URL / X-Workspace header / token, workspace schema →
-quest types). Before coding: read the old repo's `.claude/PROGRESS.md` + project memory for the 7 Session Expired fixes.
+1. End-to-end with a real TDEI DEV account (user logs in on the emulator, choose DEV in the environment selector):
+   login → workspace list → open a workspace (restart) → map data downloads through the OSM proxy with X-Workspace →
+   long-form pins from the workspace schema → answer one → upload (check the changeset on the workspace server).
+   Watch logcat tags AuthExpiry, AvivShell, AvivQuestTypes, MapDataDownload.
+2. Then the rest of Phase 2: F13 Firebase facade, biometric credentials, deep-link login, force update.

@@ -25,3 +25,6 @@ actual fun Scope.createAppRestarter(): AppRestarter {
         Runtime.getRuntime().exit(0)
     }
 }
+
+actual fun Scope.avivFilesDir(): kotlinx.io.files.Path =
+    kotlinx.io.files.Path(androidContext().filesDir.path, "aviv")

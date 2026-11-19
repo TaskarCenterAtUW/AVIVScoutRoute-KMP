@@ -10,6 +10,9 @@ import io.ktor.client.HttpClient
 import io.ktor.client.plugins.defaultRequest
 import io.ktor.http.userAgent
 import de.westnordost.streetcomplete.aviv.workspace.CurrentWorkspaceStore
+import de.westnordost.streetcomplete.aviv.workspace.WorkspaceDetailsStore
+import de.westnordost.streetcomplete.aviv.workspace.WorkspacesApi
+import de.westnordost.streetcomplete.aviv.workspace.avivFilesDir
 import de.westnordost.streetcomplete.aviv.workspace.WorkspaceSwitcher
 import de.westnordost.streetcomplete.aviv.workspace.createAppRestarter
 import de.westnordost.streetcomplete.aviv.workspace.createAvivSettings
@@ -38,4 +41,8 @@ val avivModule = module {
     single { TdeiAuthApi(get(named("tdeiAuthClient"))) }
     single<TdeiSessionStore> { SettingsTdeiSessionStore(get(named("avivSettings"))) }
     single { TdeiLoginController(get(), get()) }
+
+    // workspaces API (uses the shared HttpClient, which adds the TDEI token)
+    single { WorkspacesApi(get()) }
+    single { WorkspaceDetailsStore(get(), Path(avivFilesDir(), "workspaces")) }
 }

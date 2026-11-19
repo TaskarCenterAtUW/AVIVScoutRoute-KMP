@@ -411,7 +411,7 @@ val commonModule = module {
 
     single<QuestTypeRegistry> {
         // AVIV: our own quest types instead of upstream's
-        if (de.westnordost.streetcomplete.aviv.AvivFeatures.hideUpstreamFeatures) return@single de.westnordost.streetcomplete.aviv.avivQuestTypeRegistry()
+        if (de.westnordost.streetcomplete.aviv.AvivFeatures.hideUpstreamFeatures) return@single de.westnordost.streetcomplete.aviv.avivQuestTypeRegistry(get<de.westnordost.streetcomplete.aviv.workspace.CurrentWorkspaceStore>().current, get())
         val countryInfos = get<CountryInfos>()
         val countryBoundariesLazy = get<Lazy<CountryBoundaries>>(named("CountryBoundariesLazy"))
         val featureDictionaryLazy = get<Lazy<FeatureDictionary>>(named("FeatureDictionaryLazy"))

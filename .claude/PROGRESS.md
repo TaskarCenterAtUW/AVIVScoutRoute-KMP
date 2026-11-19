@@ -245,8 +245,33 @@ Read first: the old repo's project memory `project_session_expired_logout.md` (7
   - Gotcha: on 2026-11-19 evening the machine load was ~50 (two emulators + gradle); the full suite took 1h12m and the
     real-network upstream test NotesApiClientImplTest timed out (passes on rerun).
 
-## Next step
-Phase 2 exit criterion (log in, pick a workspace, download data on the map) is MET; an upload works too.
-Rest of Phase 2: biometric saved credentials (+ its switch in My Profile), `avivscr://` deep-link login, force-update
-check, proactive refresh while the app runs; F13 Firebase facade LAST (user, 2026-11-19): Analytics, Crashlytics incl.
-upstream's crash dialog text, Performance, App Distribution; google-services.json must contain the `.debug` package. Then Phase 3 (F5 long form complete: photos, images, multi-select; F6 conflicts; F8 pins).
+## Next step (resume here, 2026-11-20)
+Continue the rest of Phase 2 in this order (user, 2026-11-19; Firebase LAST):
+1. **Proactive token refresh while the app runs** (now only at shell start + on 401): e.g. a coroutine in the shell
+   view model / an app-scope job that calls `TdeiLoginController.refreshProactively()` shortly before
+   `accessTokenExpiresAt`.
+2. **Force-update check** (was being read when stopped; nothing coded yet). Old app: `AppForceUpdateHandler.kt` +
+   `WorkspaceViewModel.getAppUpdateInfo()` + `WorkspaceApiService.getForceUpdateInfo()`:
+   - GET `Environment.appUpdateVersionCheckUrl` (raw.githubusercontent.com/TaskarCenterAtUW/asr-config/.../
+     app-force-update.json), cached 6 h in prefs (`configJson`, `configLastFetchTime`; parse before caching).
+   - JSON `{"android":{"prod"|"stage"|"dev":{"latest_version","min_required_version"}}, "ios":{…}}`
+     (currently all 1.2.12, so our 2.0.0 is newer: nothing shows).
+   - pick the session environment's entry; compare dotted versions (leading digits of each part, missing = 0):
+     current < min_required → blocking "Update required … Please update to continue using the app." (Update only);
+     current < latest → "A new version of the app is available. Would you like to update now?" (Update / Later).
+     Update opens `Environment.firebaseUpdateUrl` (App Distribution tester page). Errors: old app toasted them.
+   - shown on the workspace list screen (old WorkSpaceActivity onResume). Port into AvivShell (common code).
+   - NOTE for later: our versionCode/Name scheme (2.0.0) vs the config: whoever bumps the config must use 2.x.
+3. **`avivscr://login?code=<refresh token>&env=<dev|stage|prod>` deep-link login** (old WorkSpaceActivity
+   `checkForIntent`, WorkspaceLoginFlowTest): switch environment, log in with the refresh token, keep the stale-extra
+   lesson (Session Expired cause 6: don't re-show dialogs from an old intent on recreate). Manifest intent filter for
+   scheme `avivscr` (upstream manifest touchpoint) + upstream `MainActivity.handleIntent` / `App(uri)` path.
+4. **Biometric saved credentials** + "Enable biometric authentication" switch in My Profile (old
+   `SecureCredentialStorage` (Keystore AES/GCM, prefs `secure_prefs`), `BiometricHelper`, save-credentials dialog after
+   login, per environment). expect/actual: Android Keystore + androidx.biometric; iOS Keychain + LocalAuthentication
+   (Phase 6 stub).
+5. Then F13 Firebase facade, then Phase 3.
+Environment notes: use `ANDROID_SERIAL=emulator-5554` (ci_repro_api34_gapis). It has BOTH apps: new debug
+`net.opentoall.aviv.scoutroute.debug` (logged in STAGE, workspace STAGE:371) and the OLD app 1.2.12
+`net.opentoall.aviv.scoutroute` (logged in STAGE, for UI comparison). A second emulator (Medium_Phone_API_36,
+emulator-5556) was also running and the machine load was ~50: close it if builds are slow.

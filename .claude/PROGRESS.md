@@ -223,9 +223,30 @@ Read first: the old repo's project memory `project_session_expired_logout.md` (7
 - `fcf9007c09` Phase 0b (custom pin icons).
 - `7e405e57dc` Phase 1 F1 part 1, `93763673dc` Phase 1 F16. Phase 1 rest: see Phase 1 above. Phase 2: see Phase 2 above.
 
+## F9 / F12 (user asked 2026-11-19, ahead of the rest of Phase 2; Firebase LAST)
+- **Main screen + "My Profile" like the old app: DONE** (`5a8fc22f28`). Reference: the REAL old app 1.2.12 installed
+  next to the new debug build on emulator-5554 (package `net.opentoall.aviv.scoutroute`, user logged in to STAGE,
+  workspace "Kondapur" 371), screenshots compared side by side.
+  - `aviv/ui/AvivTopControls`: top bar (InitialsAvatar → Settings route = My Profile; "Workspace"/title →
+    switch-workspace confirmation → `AvivShellNavigator.showWorkspaceList()`; upload button with pending count +
+    progress; tune → "Manage Quests" sheet = `VisibleEditTypeController.setVisibility` per workspace quest type),
+    download button below right. Slot `avivTopControls` in upstream `MainScreenControls`, drawn outside its insets
+    padding so the bar's surface goes behind the status bar. Zoom buttons default ON (old default).
+  - `aviv/ui/AvivProfileScreen` (Route.Settings in AVIV mode): header (avatar, email, name), card PREFERENCES (zoom
+    buttons, keep screen on as compact switch rows; delete cache, theme via upstream SettingsViewModel), Debug
+    (Show Quest Forms, debuggable builds), dashed line, LOGOUT, "Version x".
+  - Old-app differences on purpose / not yet: screen reader mode button (F10), imagery list button (F8), biometric
+    switch (F3), Low Bandwidth Mode (quest images, F5). Old app showed only Sidewalks in Manage Quests for this workspace
+    (it seems to list only some types); ours lists every quest type of the workspace.
+  - Old app asks for notification permission at start (POST_NOTIFICATIONS): port with uploads/sync notifications.
+  - Gotcha: after adding compose drawables the incremental build can fail with "Unresolved reference
+    '_collectCommonMainDrawable0Resources'" → `rm -rf app/build/generated/compose` and rebuild (and check the APK
+    timestamp: a failed build leaves the old APK, which `adb install` happily installs).
+  - Gotcha: on 2026-11-19 evening the machine load was ~50 (two emulators + gradle); the full suite took 1h12m and the
+    real-network upstream test NotesApiClientImplTest timed out (passes on rerun).
+
 ## Next step
 Phase 2 exit criterion (log in, pick a workspace, download data on the map) is MET; an upload works too.
-Rest of Phase 2: F13 Firebase facade (Analytics, Crashlytics incl. replacing upstream's crash dialog text, Performance,
-App Distribution; google-services.json must contain the `.debug` package), biometric saved credentials, `avivscr://`
-deep-link login, force-update check, log out in the main menu (now only on the workspace list), proactive refresh
-while the app runs. Then Phase 3 (F5 long form complete: photos, images, multi-select; F6 conflicts; F8 pins).
+Rest of Phase 2: biometric saved credentials (+ its switch in My Profile), `avivscr://` deep-link login, force-update
+check, proactive refresh while the app runs; F13 Firebase facade LAST (user, 2026-11-19): Analytics, Crashlytics incl.
+upstream's crash dialog text, Performance, App Distribution; google-services.json must contain the `.debug` package. Then Phase 3 (F5 long form complete: photos, images, multi-select; F6 conflicts; F8 pins).

@@ -34,6 +34,13 @@ fun HttpClientConfig<*>.installTdeiAuth(
                 }
             }
 
+            // the OSM workspaces proxy rejects "gzip,identity" (what upstream's ContentEncoding sends)
+            // with 406, but accepts "gzip, identity" or "gzip": a header parsing bug on the server.
+            // The old app only sent "gzip".
+            if (request.headers.contains(HttpHeaders.AcceptEncoding)) {
+                request.headers[HttpHeaders.AcceptEncoding] = "gzip"
+            }
+
             val token = session.accessToken
             request.headers[HttpHeaders.Authorization] = "Bearer $token"
             val call = proceed(request)

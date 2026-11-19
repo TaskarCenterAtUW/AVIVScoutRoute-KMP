@@ -55,6 +55,7 @@ class TdeiHttpAuthTest {
             val status = respondTo(request)
             if (status == HttpStatusCode.OK) respond("ok") else respondError(status)
         }) {
+            install(io.ktor.client.plugins.compression.ContentEncoding) { gzip(); identity() } // like upstream's client
             installTdeiAuth(login) { workspace }
         }
     }
@@ -72,6 +73,14 @@ class TdeiHttpAuthTest {
         val request = s.requests.single()
         assertEquals("Bearer access0", request.headers[HttpHeaders.Authorization])
         assertEquals("42", request.headers[X_WORKSPACE])
+    }
+
+    @Test fun `only gzip as accepted encoding for TDEI hosts`() = runBlocking {
+        val s = setup()
+        s.client.get(osmUrl)
+        s.client.get("https://example.org/x")
+        assertEquals("gzip", s.requests[0].headers[HttpHeaders.AcceptEncoding])
+        assertEquals("gzip,identity", s.requests[1].headers[HttpHeaders.AcceptEncoding])
     }
 
     @Test fun `adds token but no workspace header to other TDEI hosts`() = runBlocking {

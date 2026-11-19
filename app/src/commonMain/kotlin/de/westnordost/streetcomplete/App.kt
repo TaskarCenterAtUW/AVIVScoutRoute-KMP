@@ -24,7 +24,12 @@ fun App(
     AppEnvironment(locale, theme, keepScreenOn) {
         AppTheme(theme.isDark) {
             Surface {
-                MainNavHost(uri, onConsumedUri)
+                // AVIV: login and workspace selection before the main screen
+                if (de.westnordost.streetcomplete.aviv.AvivFeatures.hideUpstreamFeatures) {
+                    de.westnordost.streetcomplete.aviv.shell.AvivShell { MainNavHost(uri, onConsumedUri) }
+                } else {
+                    MainNavHost(uri, onConsumedUri)
+                }
             }
         }
     }

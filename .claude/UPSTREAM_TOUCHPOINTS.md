@@ -33,3 +33,5 @@ Keep this list short and up to date: these are the places to check during each u
 | `app/src/commonMain/.../data/quest/VisibleQuestsSource.kt` | note quests hidden when `hideUpstreamFeatures` (`isHiddenNoteQuest`, both visibility paths) | F16: upstream filters note quests only by hidden/team mode, not by type, so the empty registry didn't hide them; the old app showed none | yes |
 | `app/src/commonMain/.../data/user/UserUpdater.kt` | `update()` returns early when `hideUpstreamFeatures` | F16: no OSM user details / avatar / StreetComplete statistics after a TDEI login | yes |
 | `app/src/commonTest/.../data/quest/VisibleQuestsSourceTest.kt` | sets `AvivFeatures.hideUpstreamFeatures = false` in setUp, back to true after | tests upstream's (note quest) behaviour; the flag is a `var` for this | yes |
+| `app/src/commonMain/.../App.kt` | `MainNavHost` wrapped in `AvivShell { }` when `hideUpstreamFeatures` | F3/F4: login + workspace list before the main screen, without new upstream routes | yes |
+| `app/src/commonMain/.../screens/main/MainMenuDialog.kt` (again) | "Switch workspace" entry (instead of team mode) → `AvivShellNavigator.showWorkspaceList()` | F4 | yes |

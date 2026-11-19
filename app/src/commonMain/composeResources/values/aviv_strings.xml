@@ -77,4 +77,28 @@
     <string name="aviv_low_bandwidth_message">Disable quest images to save data</string>
     <string name="aviv_zoom_buttons_message">Show + and − buttons on the map for zooming</string>
     <string name="aviv_keep_screen_on_message">Stop the screen from turning off while the app is open</string>
+
+    <!-- login, app shell (F3, F4); error texts are the old app's -->
+    <string name="aviv_log_in">Log in</string>
+    <string name="aviv_log_out">Log out</string>
+    <string name="aviv_environment">Environment</string>
+    <string name="aviv_forgot_password">Forgot password?</string>
+    <string name="aviv_logged_in_as">Logged in as %1$s</string>
+    <string name="aviv_error_invalid_credentials">Invalid username or password.</string>
+    <string name="aviv_error_no_connection">Please check your internet connection and try again.</string>
+    <string name="aviv_error_unavailable">The server is temporarily unavailable. Please try again later.</string>
+    <string name="aviv_error_unexpected_response">Received an unexpected response from the server. Please contact your workspace admin if this continues.</string>
+    <string name="aviv_error_session_expired">Your session has expired. Please log in again.</string>
+    <string name="aviv_error_forbidden">You don’t have permission to perform this action.</string>
+    <string name="aviv_error_not_found">The requested information could not be found.</string>
+    <string name="aviv_error_generic">Something went wrong (error %1$d). Please try again.</string>
+    <string name="aviv_session_expired_title">Session expired</string>
+    <string name="aviv_workspaces">Workspaces</string>
+    <string name="aviv_no_workspaces">No workspaces found near you.</string>
+    <string name="aviv_location_needed">AVIV ScoutRoute needs your location to find workspaces nearby.</string>
+    <string name="aviv_grant_location">Allow location access</string>
+    <string name="aviv_getting_location">Getting your location…</string>
+    <string name="aviv_retry">Try again</string>
+    <string name="aviv_workspace_no_long_form">No long form quests are configured for this workspace. Please contact the admin of the workspace.</string>
+    <string name="aviv_workspace_invalid">The workspace is not configured properly. Please contact the admin of the workspace.</string>
 </resources>

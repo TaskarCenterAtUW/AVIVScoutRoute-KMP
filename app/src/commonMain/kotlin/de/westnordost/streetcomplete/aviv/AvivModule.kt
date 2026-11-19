@@ -6,6 +6,10 @@ import de.westnordost.streetcomplete.aviv.auth.TdeiAuthApi
 import de.westnordost.streetcomplete.aviv.auth.TdeiLoginController
 import de.westnordost.streetcomplete.aviv.auth.TdeiSessionStore
 import de.westnordost.streetcomplete.aviv.icons.CustomIconCache
+import de.westnordost.streetcomplete.aviv.shell.AvivShellNavigator
+import de.westnordost.streetcomplete.aviv.shell.AvivShellViewModel
+import de.westnordost.streetcomplete.aviv.shell.isDebuggableBuild
+import org.koin.core.module.dsl.viewModel
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.defaultRequest
 import io.ktor.http.userAgent
@@ -45,4 +49,9 @@ val avivModule = module {
     // workspaces API (uses the shared HttpClient, which adds the TDEI token)
     single { WorkspacesApi(get()) }
     single { WorkspaceDetailsStore(get(), Path(avivFilesDir(), "workspaces")) }
+
+    // app shell: login, workspace list
+    single(named("avivDebuggable")) { isDebuggableBuild() }
+    single { AvivShellNavigator() }
+    viewModel { AvivShellViewModel(get(), get(), get(), get(), get()) }
 }

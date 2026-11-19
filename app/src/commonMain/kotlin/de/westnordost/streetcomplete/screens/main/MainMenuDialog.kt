@@ -119,7 +119,13 @@ fun MainMenuDialog(
                     )
                 }
                 if (hideUpstreamFeatures) {
-                    // AVIV: no team mode
+                    // AVIV: no team mode, but switching the workspace
+                    val shellNavigator = org.koin.compose.koinInject<de.westnordost.streetcomplete.aviv.shell.AvivShellNavigator>()
+                    CompactMenuButton(
+                        onClick = { onDismissRequest(); shellNavigator.showWorkspaceList() },
+                        icon = { Icon(painterResource(Res.drawable.ic_aviv_switch_workspace_24), null) },
+                        text = stringResource(Res.string.aviv_action_switch_workspace)
+                    )
                 } else if (indexInTeam == null) {
                     CompactMenuButton(
                         onClick = { onDismissRequest(); onClickEnterTeamMode() },

@@ -229,6 +229,7 @@ import kotlinx.io.files.SystemFileSystem
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
+import org.koin.dsl.onClose
 
 private const val OSM_API_URL_LIVE = "https://api.openstreetmap.org/api/0.6/"
 private const val OSM_API_URL_TEST = "https://master.apis.dev.openstreetmap.org/api/0.6/"
@@ -271,7 +272,7 @@ val commonModule = module {
 
     //region upload & download
 
-    single { AutoSyncer(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
+    single { AutoSyncer(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) } onClose { it?.close() } // AVIV: in-process restart
 
     // upload
 

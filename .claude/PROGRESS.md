@@ -317,6 +317,8 @@ Sidewalks Way #6). Layout taken from the old `cell_long_form_item_image_grid` / 
   ← coroutine `AutoSyncer` of the *previous* Koin instance (the old DB was closed, its AutoSyncer still ran). Happened
   once in 2 tries. Fix: stop/cancel the old AutoSyncer (and other location/connectivity listeners) before closing the DB
   on restart.
+  **FIXED** (2026-12-02): `AutoSyncer.close()` + Koin `onClose`; reproduced 2 of 3 before, then 0 crashes in 3 cold
+  workspace opens + 1 in-session switch with 3–4 location changes each.
 
 ## Next step (resume here, 2026-11-20)
 Continue the rest of Phase 2 in this order (user, 2026-11-19; Firebase LAST):

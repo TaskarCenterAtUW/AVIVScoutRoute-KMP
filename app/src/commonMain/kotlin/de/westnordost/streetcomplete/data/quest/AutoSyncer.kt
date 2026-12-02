@@ -19,6 +19,7 @@ import de.westnordost.streetcomplete.util.logs.Log
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -130,6 +131,18 @@ class AutoSyncer(
                 }
             }
         }
+    }
+
+    /** AVIV: stops syncing (cancels the location/network collection) and unregisters the
+     *  listeners. Called when Koin is stopped for the in-process restart (another workspace
+     *  opened): otherwise this old instance keeps reacting to location updates and queries the
+     *  closed database of the previous workspace ("connection is closed" crash). */
+    fun close() {
+        coroutineScope.cancel()
+        unsyncedChangesCountSource.removeListener(unsyncedChangesListener)
+        downloadProgressSource.removeListener(downloadProgressListener)
+        userLoginSource.removeListener(userLoginStatusListener)
+        teamModeQuestFilterSource.removeListener(teamModeChangeListener)
     }
 
     /* ------------------------------------------------------------------------------------------ */

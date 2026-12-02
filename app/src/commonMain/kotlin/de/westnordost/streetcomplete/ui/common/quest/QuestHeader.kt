@@ -5,6 +5,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
@@ -45,6 +46,8 @@ fun QuestHeader(
     hintText: String?,
     hintImages: List<DrawableResource>,
     modifier: Modifier = Modifier,
+    // AVIV: extra buttons at the end of the title row (long form: hide quest, close)
+    headerActions: (@Composable RowScope.() -> Unit)? = null,
 ) {
     var showInfo by remember { mutableStateOf(false) }
 
@@ -75,6 +78,7 @@ fun QuestHeader(
                     }
                 }
             }
+            headerActions?.invoke(this)
         }
         AnimatedVisibility(
             visible = showInfo,

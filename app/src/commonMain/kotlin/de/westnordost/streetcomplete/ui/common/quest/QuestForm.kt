@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.ContentAlpha
@@ -124,10 +125,16 @@ fun QuestForm(
     note: String? = LocalElement.current?.tags?.get("note"),
     otherAnswers: @Composable () -> List<AnswerItem> = { emptyList() },
     contentPadding: PaddingValues = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
+    // AVIV: extra buttons in the header's title row, see QuestHeader
+    headerActions: (@Composable RowScope.() -> Unit)? = null,
+    // AVIV: false = no button bar with the "Uh…" menu (long form, like the old app)
+    showOtherAnswers: Boolean = true,
     content: @Composable (BoxScope.() -> Unit)? = null,
 ) {
     QuestForm(
         on = on,
+        headerActions = headerActions,
+        showOtherAnswers = showOtherAnswers,
         title = title,
         subtitle = subtitle,
         hintText = hintText,
@@ -164,6 +171,8 @@ private fun QuestForm(
     modifier: Modifier = Modifier,
     onClickMap: ((MapClick) -> Boolean) = { false },
     mapDataWithEditsSource: MapDataWithEditsSource = koinInject(),
+    headerActions: (@Composable RowScope.() -> Unit)? = null,
+    showOtherAnswers: Boolean = true,
     content: @Composable (BoxScope.() -> Unit)?,
 ) {
     val element = LocalElement.current!!
@@ -215,6 +224,7 @@ private fun QuestForm(
             subtitle = subtitle,
             hintText = hintText,
             hintImages = hintImages,
+            headerActions = headerActions,
         )
     }
 
@@ -243,7 +253,11 @@ private fun QuestForm(
             QuestAnswerContent(
                 modifier = Modifier.fillMaxWidth(),
                 answers = answers,
-                otherAnswers = { otherAnswers() + createDefaultOtherAnswers() },
+                otherAnswers = if (showOtherAnswers) {
+                    { otherAnswers() + createDefaultOtherAnswers() }
+                } else {
+                    null
+                },
                 contentPadding = contentPadding,
                 content = content,
             )

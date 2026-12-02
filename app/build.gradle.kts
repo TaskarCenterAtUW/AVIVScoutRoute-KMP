@@ -137,7 +137,13 @@ kotlin {
 
     sourceSets {
         val jvmAndroidMain = create("jvmAndroidMain") { dependsOn(commonMain.get()) }
-        val nonAndroidMain = create("nonAndroidMain") { dependsOn(commonMain.get()) }
+        val nonAndroidMain = create("nonAndroidMain") {
+            dependsOn(commonMain.get())
+            dependencies {
+                // AVIV: images via Ktor (Darwin engine on iOS, CIO on desktop)
+                implementation(libs.coil.network.ktor3)
+            }
+        }
         val mobileMain = create("mobileMain") { dependsOn(commonMain.get()) }
 
         commonMain {
@@ -174,6 +180,9 @@ kotlin {
                 // HTTP client
                 implementation(libs.ktor.client.core)
                 implementation(libs.ktor.client.encoding)
+                // AVIV: image loading (long-form quest images)
+                implementation(libs.coil.compose)
+                implementation(libs.coil.svg)
                 // SHA256 hashing, used during OAuth authentication
                 implementation(libs.kotlincrypto.sha2)
 
@@ -269,6 +278,8 @@ kotlin {
 
                 // AVIV: SVG custom icons
                 implementation(libs.androidsvg)
+                // AVIV: images via OkHttp on Android (falls back to IPv4 when IPv6 is unreachable, Ktor CIO does not)
+                implementation(libs.coil.network.okhttp)
 
                 // required to @Preview composables in Android Studio
                 runtimeOnly(libs.androidx.compose.uiTooling)

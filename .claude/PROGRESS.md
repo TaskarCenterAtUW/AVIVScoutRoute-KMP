@@ -250,6 +250,28 @@ Read first: the old repo's project memory `project_session_expired_logout.md` (7
   - Gotcha: on 2026-11-19 evening the machine load was ~50 (two emulators + gradle); the full suite took 1h12m and the
     real-network upstream test NotesApiClientImplTest timed out (passes on rerun).
 
+## Long-form UI like the old app (2026-12-02, user asked before the rest of Phase 2)
+Compared side by side with the REAL old app 1.2.11 on emulator-5554 (DEV, workspace "Rajesh Dev Kondapur New" 1765,
+Sidewalks Way #6). Layout taken from the old `cell_long_form_item_image_grid` / `_input` / `_text_entry_item` /
+`cell_labeled_image_select` / `dialog_full_image` / `quest_long_form_list`.
+- `aviv/images/RemoteImage.kt`: coil3 image loader (one per process, disk cache `<cache>/image_cache`, 2%), spinner while
+  loading, failures logged with tag `AvivImages`. Network: OkHttp on Android, Ktor elsewhere (expect/actual
+  `addImageNetworkFetcher`). Cause of "images not loading": the emulator resolves raw.githubusercontent.com to an
+  unreachable IPv6 address; Ktor CIO tries only that one → ConnectTimeoutException. NOTE: upstream's shared HttpClient is
+  also CIO on Android, so the force-update check (also raw.githubusercontent.com) will hit the same problem: test it, maybe
+  switch the shared client to OkHttp on Android.
+- `LongFormContent.kt` rewritten: 3-column image tiles (150dp, outlined white label, 4dp accent frame when selected, label
+  in the middle without image), question image 35% wide, numeric field (grey filled box, "Enter Value") vertically centered
+  next to its image, text entry (min 140dp, 255 counter, 100dp image), follow-up prompt (gradient + camera icon), "Submit"
+  button (half transparent with errors, toasts for errors / no changes). Long press on an image → full image dialog
+  (`LongFormImageDialog.kt`). Plain text styles (the sheet's body1 letter spacing made descriptions wrap).
+- Header: upstream bubble kept (user's decision: keep the bubble style and the system font, NOT the old flat sheet with
+  Roboto Condensed); title "Sidewalks — Way #6", subtitle "Name : …" / "Intersection : …"; hide (confirmation) + close
+  (discard confirmation when changed) via the new `headerActions` slot; no "Uh…" row (`showOtherAnswers = false`).
+- `AvivPreferences.lowBandwidthMode` + "Low bandwidth mode" switch first in My Profile → no quest images.
+- NOT yet: taking a photo from the follow-up prompt (shows "not available yet"; old camera + photo card + Panoramax, F5).
+  Minor difference: the multi-line "Enter text" label sits at the top of the box (old: vertically centered).
+
 ## Next step (resume here, 2026-11-20)
 Continue the rest of Phase 2 in this order (user, 2026-11-19; Firebase LAST):
 1. **Proactive token refresh while the app runs** (now only at shell start + on 401): e.g. a coroutine in the shell

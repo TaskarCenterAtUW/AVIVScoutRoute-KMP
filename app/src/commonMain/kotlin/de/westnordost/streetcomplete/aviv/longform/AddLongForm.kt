@@ -1,6 +1,17 @@
 package de.westnordost.streetcomplete.aviv.longform
 
 import androidx.compose.runtime.Composable
+import androidx.compose.material.Icon
+import androidx.compose.material.IconButton
+import androidx.compose.material.LocalContentColor
+import androidx.compose.material.MaterialTheme
+import androidx.compose.material.Text
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.text.AnnotatedString
+import de.westnordost.streetcomplete.data.osm.osmquests.Action
+import de.westnordost.streetcomplete.ui.common.dialogs.ConfirmDiscardDialog
+import de.westnordost.streetcomplete.ui.common.dialogs.ConfirmationDialog
+import org.jetbrains.compose.resources.painterResource
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -18,20 +29,23 @@ import de.westnordost.streetcomplete.data.osm.osmquests.QuestAction
 import de.westnordost.streetcomplete.data.user.achievements.EditTypeAchievement.PEDESTRIAN
 import de.westnordost.streetcomplete.osm.Tags
 import de.westnordost.streetcomplete.resources.*
+import de.westnordost.streetcomplete.ui.common.ToastPopup
 import de.westnordost.streetcomplete.ui.common.quest.QuestForm
 import de.westnordost.streetcomplete.ui.util.rememberSerializable
 import de.westnordost.streetcomplete.util.ktx.nowAsEpochMilliseconds
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.unit.dp
 
 private const val MILLIS_PER_DAY = 24L * 60 * 60 * 1000
 
 /** One workspace long-form quest type per `element_type` of the workspace schema. Replaces the
  *  old app's `AddGenericLong` + `AddGenericLongForm` + `ALongForm` + `LongFormAdapter`.
  *
- *  PHASE 0 SPIKE: not yet done here: photos / choice follow-ups, remote images
- *  (`quest_image_url`, choice `image_url`), custom icons outside of map pins, multi-select,
- *  analytics, translated error strings. */
+ *  Not yet: taking photos for choice follow-ups (F5), custom icons outside of map pins,
+ *  multi-select, analytics. */
 class AddLongForm(
     private val schema: LongFormElement,
     private val recencyPeriodInDays: Int,
@@ -100,21 +114,87 @@ class AddLongForm(
     ) {
         val seeded = remember(element) { questions.seedAnswers(element.tags) }
         var answers by rememberSerializable(element.id) { mutableStateOf(seeded) }
-        val changes = questions.tagChanges(seeded, answers)
+        var toast by remember { mutableStateOf<StringResource?>(null) }
+        var confirmHide by remember { mutableStateOf(false) }
+        var confirmDiscard by remember { mutableStateOf(false) }
+        val hasErrors = questions.hasErrors(answers)
 
+        // like the old app: no floating OK button, but a submit button below the questions;
+        // title, subtitle and the hide + close buttons in the header as in the old app
         QuestForm(
             on = on,
-            isComplete = changes.isNotEmpty() && !questions.hasErrors(answers),
-            hasChanges = answers != seeded,
-            onClickOk = { on(Answer(LongFormAnswer(changes))) },
+            answers = emptyList(),
+            title = longFormTitle(element),
+            subtitle = longFormSubtitle(element)?.let { AnnotatedString(it) },
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+            showOtherAnswers = false,
+            headerActions = {
+                CompositionLocalProvider(LocalContentColor provides MaterialTheme.colors.secondary) {
+                    IconButton(onClick = { confirmHide = true }) {
+                        Icon(
+                            painter = painterResource(Res.drawable.ic_aviv_visibility_off_24),
+                            contentDescription = stringResource(Res.string.aviv_hide_quest),
+                        )
+                    }
+                    IconButton(onClick = {
+                        if (answers != seeded) confirmDiscard = true else on(Action.Dismiss)
+                    }) {
+                        Icon(
+                            painter = painterResource(Res.drawable.ic_aviv_close_24),
+                            contentDescription = stringResource(Res.string.aviv_action_close),
+                        )
+                    }
+                }
+            },
         ) {
             LongFormContent(
                 questions = questions,
                 answers = answers,
                 onAnswersChange = { answers = it },
+                hasErrors = hasErrors,
+                onClickSubmit = {
+                    val changes = questions.tagChanges(seeded, answers)
+                    when {
+                        hasErrors -> toast = Res.string.aviv_long_form_fix_errors
+                        changes.isEmpty() -> toast = Res.string.aviv_long_form_no_changes
+                        else -> on(Answer(LongFormAnswer(changes)))
+                    }
+                },
+                // TODO port (F5): take a photo (old ALongForm.setCameraIntent + photo card)
+                onClickChoiceFollowUp = { toast = Res.string.aviv_long_form_photo_not_yet },
+            )
+        }
+        toast?.let { ToastPopup(onDismissRequest = { toast = null }, text = stringResource(it)) }
+        if (confirmHide) {
+            ConfirmationDialog(
+                onDismissRequest = { confirmHide = false },
+                onConfirmed = { on(Action.HideQuest) },
+                text = { Text(stringResource(Res.string.aviv_confirmation_hide_quest)) },
+                confirmButtonText = stringResource(Res.string.aviv_confirmation_hide_quest_yes),
+                cancelButtonText = stringResource(Res.string.short_no_answer_on_button),
+            )
+        }
+        if (confirmDiscard) {
+            ConfirmDiscardDialog(
+                onDismissRequest = { confirmDiscard = false },
+                onConfirmed = { on(Action.Dismiss) },
             )
         }
     }
+
+    /** like the old app: "Sidewalks — Way #6" (the element type alone doesn't tell apart several
+     *  quests of the same type) */
+    private fun longFormTitle(element: Element): String {
+        val type = element.type.name.lowercase().replaceFirstChar { it.uppercase() }
+        return "${schema.elementType} — $type #${element.id}"
+    }
+
+    /** like the old app: the name and the intersection, if the element has them */
+    private fun longFormSubtitle(element: Element): String? =
+        listOfNotNull(
+            element.tags["name"]?.let { "Name : $it" },
+            element.tags["ext:intersection_at"]?.let { "Intersection : $it" },
+        ).joinToString("\n").ifEmpty { null }
 
     override fun applyAnswerTo(
         answer: LongFormAnswer,

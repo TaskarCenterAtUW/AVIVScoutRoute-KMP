@@ -1,5 +1,7 @@
 package de.westnordost.streetcomplete.aviv.ui
 
+import de.westnordost.streetcomplete.aviv.AvivPreferences
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -71,8 +73,7 @@ import org.koin.core.qualifier.named
 /** "My Profile", the old app's settings screen: the user, preferences, debug, log out, version.
  *  Uses upstream's [SettingsViewModel] for the preferences that upstream has.
  *
- *  Not yet (their features aren't ported yet): "Enable biometric authentication" (F3) and
- *  "Low Bandwidth Mode" (quest images, F5). */
+ *  Not yet (not ported yet): "Enable biometric authentication" (F3). */
 @Composable
 fun AvivProfileScreen(
     viewModel: SettingsViewModel,
@@ -85,6 +86,8 @@ fun AvivProfileScreen(
     val theme by viewModel.theme.collectAsState()
     val keepScreenOn by viewModel.keepScreenOn.collectAsState()
     val showZoomButtons by viewModel.showZoomButtons.collectAsState()
+    val avivPreferences: AvivPreferences = koinInject()
+    val lowBandwidthMode by avivPreferences.lowBandwidthMode.collectAsState()
     var showThemeSelect by remember { mutableStateOf(false) }
     var showDeleteCacheConfirmation by remember { mutableStateOf(false) }
 
@@ -127,6 +130,12 @@ fun AvivProfileScreen(
                 Column {
                     SectionTitle(stringResource(Res.string.aviv_preferences).uppercase())
                     Column {
+                        SwitchRow(
+                            title = stringResource(Res.string.aviv_low_bandwidth),
+                            description = stringResource(Res.string.aviv_low_bandwidth_message),
+                            checked = lowBandwidthMode,
+                            onCheckedChange = { avivPreferences.setLowBandwidthMode(it) },
+                        )
                         SwitchRow(
                             title = stringResource(Res.string.pref_title_zoom_buttons),
                             description = stringResource(Res.string.aviv_zoom_buttons_message),

@@ -35,6 +35,7 @@ val avivModule = module {
     // workspaces: one database per workspace, see workspaceDatabaseName
     single<com.russhwolf.settings.Settings>(named("avivSettings")) { createAvivSettings() }
     single { CurrentWorkspaceStore(get(named("avivSettings"))) }
+    single { AvivPreferences(get(named("avivSettings"))) }
     single { WorkspaceSwitcher(get(), createAppRestarter()) }
 
     // TDEI login. The auth API has its own client without installTdeiAuth (a refresh must not

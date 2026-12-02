@@ -12,7 +12,12 @@
     <string name="aviv_long_form_invalid_number">Invalid number</string>
     <string name="aviv_long_form_value_at_least">Value should be at least %1$s</string>
     <string name="aviv_long_form_value_at_most">Value should be at most %1$s</string>
-    <string name="aviv_enter_value">Enter value</string>
+    <string name="aviv_long_form_fix_errors">Please correct the errors before submitting.</string>
+    <string name="aviv_long_form_no_changes">No changes to submit. Please answer at least one question.</string>
+    <string name="aviv_long_form_choose_one">%1$s (choose one)</string>
+    <string name="aviv_long_form_choose_one_or_more">%1$s (choose one or more)</string>
+    <string name="aviv_long_form_photo_not_yet">Taking photos is not available yet.</string>
+    <string name="aviv_enter_value">Enter Value</string>
     <string name="aviv_enter_text">Enter text</string>
     <string name="aviv_quest_already_answered">This element has already been answered by another user.</string>
     <string name="aviv_quest_check_fetching_details">Fetching latest details…</string>

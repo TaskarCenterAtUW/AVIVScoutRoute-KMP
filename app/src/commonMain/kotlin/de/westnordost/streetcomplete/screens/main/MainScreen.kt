@@ -605,6 +605,7 @@ fun MainScreen(
                                 onClickProfile = onClickSettings,
                                 onClickUpload = ::onClickUpload,
                                 onClickDownload = ::onClickDownload,
+                                mapCenter = { mapState.cameraPosition.center.toLatLon() },
                             )
                         }
                     } else null,

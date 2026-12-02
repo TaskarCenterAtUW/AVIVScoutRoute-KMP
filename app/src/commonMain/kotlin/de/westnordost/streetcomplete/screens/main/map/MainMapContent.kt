@@ -133,11 +133,17 @@ internal fun MainMapContent(
         data = GeoJsonData.Features(FeatureCollection(overlayData)),
     )
 
+    // AVIV: imagery selected in the imagery list (F8) instead of the default map
+    val avivImagery by org.koin.compose.koinInject<de.westnordost.streetcomplete.aviv.imagery.SelectedImageryController>()
+        .selected.collectAsStateWithLifecycle()
+    val avivImagerySource = de.westnordost.streetcomplete.aviv.imagery.rememberImagerySource(avivImagery)
+
     MapStyle(
         colors = colors,
         languages = languages,
-        hiddenLabels = hiddenLabels,
+        hiddenLabels = if (avivImagerySource != null) hiddenLabels + de.westnordost.streetcomplete.aviv.imagery.IMAGERY_HIDDEN_LABELS else hiddenLabels,
         belowRoadsContent = {
+            if (avivImagerySource != null) de.westnordost.streetcomplete.aviv.imagery.ImageryBelowRoadsLayer(avivImagerySource)
             // left-and-right lines should be rendered behind the actual road
             if (showOverlay) {
                 StyleableOverlaySideLayer(
@@ -156,6 +162,7 @@ internal fun MainMapContent(
             }
         },
         belowLabelsContent = {
+            if (avivImagerySource != null) de.westnordost.streetcomplete.aviv.imagery.ImageryAboveRoadsLayer(avivImagerySource)
             // labels should be on top of other layers
             DownloadedAreaLayer(downloadedTiles)
             if (showOverlay) {

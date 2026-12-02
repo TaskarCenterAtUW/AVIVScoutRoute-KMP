@@ -74,6 +74,7 @@
     <string name="aviv_change_map_layer">Change map layer</string>
     <string name="aviv_action_imagery_list">Imagery list</string>
     <string name="aviv_select_imagery_source">Select imagery source</string>
+    <string name="aviv_imagery_list_description">Choose the map imagery shown while surveying</string>
     <string name="aviv_default_imagery">Default imagery</string>
     <string name="aviv_failed_to_load_imagery_list">Failed to load imagery list</string>
     <string name="aviv_selected">Selected: %1$s</string>

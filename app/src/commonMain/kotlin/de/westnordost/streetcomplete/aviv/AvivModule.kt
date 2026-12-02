@@ -58,6 +58,9 @@ val avivModule = module {
     single { PanoramaxApiClient(get(), get()) }
     single { PendingPhotoUploader(get(), get(), get(), get(named("avivPhotosDir"))) }
 
+    // imagery shown on the map instead of the default map (F8)
+    single { de.westnordost.streetcomplete.aviv.imagery.SelectedImageryController() }
+
     // app shell: login, workspace list
     single(named("avivDebuggable")) { isDebuggableBuild() }
     single { AvivShellNavigator(get()) }

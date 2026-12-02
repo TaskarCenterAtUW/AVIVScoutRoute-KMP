@@ -61,15 +61,22 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import de.westnordost.streetcomplete.aviv.auth.TdeiLoginController
+import de.westnordost.streetcomplete.aviv.imagery.Imagery
+import de.westnordost.streetcomplete.aviv.imagery.ImageryListSheet
+import de.westnordost.streetcomplete.aviv.imagery.SelectedImageryController
+import de.westnordost.streetcomplete.aviv.imagery.availableAt
+import de.westnordost.streetcomplete.aviv.imagery.parseImageryList
 import de.westnordost.streetcomplete.aviv.shell.AvivShellNavigator
 import de.westnordost.streetcomplete.aviv.workspace.CurrentWorkspaceStore
 import de.westnordost.streetcomplete.aviv.workspace.WorkspaceDetailsStore
+import de.westnordost.streetcomplete.data.osm.mapdata.LatLon
 import de.westnordost.streetcomplete.data.quest.QuestTypeRegistry
 import de.westnordost.streetcomplete.data.visiblequests.VisibleEditTypeController
 import de.westnordost.streetcomplete.resources.*
 import de.westnordost.streetcomplete.screens.main.controls.MapButton
 import de.westnordost.streetcomplete.screens.main.controls.NotificationBox
 import de.westnordost.streetcomplete.ui.common.DownloadIcon
+import de.westnordost.streetcomplete.ui.common.ToastPopup
 import de.westnordost.streetcomplete.ui.common.dialogs.ConfirmationDialog
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -77,10 +84,9 @@ import org.koin.compose.koinInject
 
 /** The top of the main screen, like the old app: a bar with the profile (= settings) button, the
  *  current workspace (tap: switch workspace), upload and "manage quests", and below it on the
- *  right the download button.
+ *  right the imagery list button (F8) and the download button.
  *
- *  Not yet (the features aren't ported yet): the screen reader mode button (F10) and the imagery
- *  list button (F8). */
+ *  Not yet (the feature isn't ported yet): the screen reader mode button (F10). */
 @Composable
 fun AvivTopControls(
     unsyncedEditsCount: Int,
@@ -88,6 +94,8 @@ fun AvivTopControls(
     onClickProfile: () -> Unit,
     onClickUpload: () -> Unit,
     onClickDownload: () -> Unit,
+    /** the position in the middle of the map, for the imagery available there */
+    mapCenter: () -> LatLon,
     modifier: Modifier = Modifier,
 ) {
     val loginController: TdeiLoginController = koinInject()
@@ -102,6 +110,13 @@ fun AvivTopControls(
     val workspaceDescription = stringResource(Res.string.aviv_current_workspace, workspaceTitle)
     var showSwitchWorkspace by remember { mutableStateOf(false) }
     var showManageQuests by remember { mutableStateOf(false) }
+    val imageryController: SelectedImageryController = koinInject()
+    val selectedImagery by imageryController.selected.collectAsState()
+    var imageryPickerList by remember { mutableStateOf<List<Imagery>?>(null) }
+    var toast by remember { mutableStateOf<String?>(null) }
+    var selectedImageryToast by remember { mutableStateOf<String?>(null) }
+    val failedToLoadImagery = stringResource(Res.string.aviv_failed_to_load_imagery_list)
+    val defaultImagery = stringResource(Res.string.aviv_default_imagery)
 
     Column(modifier.fillMaxWidth()) {
         Surface(color = MaterialTheme.colors.surface, elevation = 2.dp) {
@@ -172,6 +187,20 @@ fun AvivTopControls(
                 .padding(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            val imageryListDescription = stringResource(Res.string.aviv_action_imagery_list)
+            MapButton(
+                onClick = {
+                    // as the old app: the workspace's imagery that covers the middle of the map
+                    val list = workspaceStore.current?.let { detailsStore.get(it) }?.let {
+                        it.parseImageryList()
+                    }
+                    if (list == null) toast = failedToLoadImagery
+                    else imageryPickerList = list.availableAt(mapCenter())
+                },
+                modifier = Modifier.semantics { contentDescription = imageryListDescription },
+            ) {
+                Icon(painterResource(Res.drawable.ic_aviv_layers_24), null)
+            }
             val fetch = stringResource(Res.string.aviv_fetch_quests)
             MapButton(
                 onClick = onClickDownload,
@@ -193,6 +222,27 @@ fun AvivTopControls(
     }
     if (showManageQuests) {
         ManageQuestsSheet(onDismissRequest = { showManageQuests = false })
+    }
+    imageryPickerList?.let { list ->
+        ImageryListSheet(
+            imageryList = list,
+            selected = selectedImagery,
+            onSelect = { imagery ->
+                imageryController.select(imagery)
+                imageryPickerList = null
+                selectedImageryToast = imagery?.name ?: defaultImagery
+            },
+            onDismissRequest = { imageryPickerList = null },
+        )
+    }
+    toast?.let { text ->
+        ToastPopup(onDismissRequest = { toast = null }, text = text)
+    }
+    selectedImageryToast?.let { name ->
+        ToastPopup(
+            onDismissRequest = { selectedImageryToast = null },
+            text = stringResource(Res.string.aviv_selected, name),
+        )
     }
 }
 

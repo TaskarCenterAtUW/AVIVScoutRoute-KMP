@@ -297,6 +297,27 @@ Sidewalks Way #6). Layout taken from the old `cell_long_form_item_image_grid` / 
 - NOT yet: stuck-photo notice, cleanup of orphaned photo files (edit undone before sync, app killed while the camera was
   open), photos for "Add feature" (ext:image_url1..), low-bandwidth handling of the photo thumbnail.
 
+## Imagery list (F8 part, 2026-12-02): layers button above the download button
+- `aviv/imagery/`: `Imagery` model from the workspace's `imageryListDef` (editor-layer-index format), `availableAt`
+  (old point-in-polygon on the map center; no extent = everywhere), `toTileSet` (xyz/tms: `{zoom}`→`{z}`, `{-y}` = TMS,
+  `{switch:a,b}`; WMS in EPSG:3857; anything else e.g. Bing or a non-tile URL is left out), `attributionHtml` (shown in
+  upstream's attribution button), `SelectedImageryController` (in memory, like the old app: a restart shows the
+  default map). `ImageryListSheet` = old bottom sheet (Default + sources, radio, icon; layers icon when the icon is
+  missing or fails to load), "Selected: X" toast, "Failed to load imagery list" toast if the definition can't be read.
+- Map: raster layer below the roads + the same source again at 50 % above the roads (= old app's half-transparent roads)
+  without touching upstream's `MapStyle`; labels hidden but street names (old app hid every non-road layer).
+  Difference: the old app also hid barriers/boundaries/oneway arrows; here they show (half transparent).
+- VERIFIED on the emulator (DEV workspace 186 "test-imagery-clone-Conconully_City_Test", which has Ohio imagery, map at
+  the Ohio Statehouse): list = OSIP + Franklin County 2021/2023 (its "Bing" entry has `url: https://www.bing.com/maps`,
+  not a tile URL → left out), Franklin 2023 and OSIP tiles shown with attribution, back to default removes both, outside
+  Ohio only "Default imagery". The workspace's icon URLs are dead (404 / redirect to HTML) → fallback icon.
+- Tests: `ImageryTest` 11. AVIV 84/84, iOS compiles.
+- **BUG found (not from F8, from the in-process restart `8a8275ade6`)**: after opening a workspace, a location change
+  crashed the app: `SQLException: connection is closed` in `DownloadedTilesDao.contains` ← `AVariableRadiusStrategy`
+  ← coroutine `AutoSyncer` of the *previous* Koin instance (the old DB was closed, its AutoSyncer still ran). Happened
+  once in 2 tries. Fix: stop/cancel the old AutoSyncer (and other location/connectivity listeners) before closing the DB
+  on restart.
+
 ## Next step (resume here, 2026-11-20)
 Continue the rest of Phase 2 in this order (user, 2026-11-19; Firebase LAST):
 1. **Proactive token refresh while the app runs** (now only at shell start + on 401): e.g. a coroutine in the shell

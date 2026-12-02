@@ -352,7 +352,14 @@ val commonModule = module {
     factory { AvatarsInNotesUpdater(get()) }
     factory { NoteDao(get()) }
     factory { NotesDownloader(get(), get()) }
-    factory<PhotoServiceApiClient> { PhotoServiceApiClientImpl(get(), get(), ApplicationConstants.SC_PHOTO_SERVICE_URL) }
+    factory<PhotoServiceApiClient> {
+        // AVIV: note photos go to Panoramax instead of StreetComplete's photo service
+        if (de.westnordost.streetcomplete.aviv.AvivFeatures.hideUpstreamFeatures) {
+            de.westnordost.streetcomplete.aviv.photos.PanoramaxNotePhotos(get(), get())
+        } else {
+            PhotoServiceApiClientImpl(get(), get(), ApplicationConstants.SC_PHOTO_SERVICE_URL)
+        }
+    }
 
     single<NoteSource> { get<NoteController>() }
     single<NoteController> {

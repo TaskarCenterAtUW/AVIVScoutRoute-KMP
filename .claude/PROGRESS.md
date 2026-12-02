@@ -320,6 +320,21 @@ Sidewalks Way #6). Layout taken from the old `cell_long_form_item_image_grid` / 
   **FIXED** (2026-12-02): `AutoSyncer.close()` + Koin `onClose`; reproduced 2 of 3 before, then 0 crashes in 3 cold
   workspace opens + 1 in-session switch with 3–4 location changes each.
 
+## Notes from the long-press menu (F5/F7 part, 2026-12-02)
+- Upstream's "Create new note" form + NoteEditsUploader kept. Changes: `NotesApiClientImpl.create` as a form body (the
+  proxy answered **400** to the URL-parameter POST once the text contained a photo link; text-only notes worked either
+  way), note photos to Panoramax (`aviv/photos/PanoramaxNotePhotos`, bound as `PhotoServiceApiClient`; position = the
+  note's, time = the edit's, no bearing), "Attached photo:\n<url>" like the old app; a Panoramax failure is a
+  `ConnectionException` so the note stays queued.
+- `PanoramaxApiClient`: a **409 "same picture has already been sent"** now returns the earlier picture
+  (`existing_item_id`) instead of failing; before, a note whose photo was uploaded but whose note POST failed was stuck
+  forever (every retry: 409). Also protects the long-form photo retries.
+- VERIFIED on the emulator (DEV 1765): text-only note → note #2; note with photo → first try 400 (old client), after
+  the fixes the queued note uploaded → note #3 with the Panoramax HD URL (served, 200 image/jpeg).
+- Tests: `PanoramaxNotePhotosTest` 2 + `PanoramaxDuplicatePictureTest` 2; upstream NoteEditsUploader 10/10, notes API
+  tests pass; AVIV + notes 108/108.
+- Note pins ("?") stay hidden (F16, as the old app).
+
 ## Next step (resume here, 2026-11-20)
 Continue the rest of Phase 2 in this order (user, 2026-11-19; Firebase LAST):
 1. **Proactive token refresh while the app runs** (now only at shell start + on 401): e.g. a coroutine in the shell

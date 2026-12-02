@@ -14,6 +14,8 @@ import io.ktor.client.plugins.expectSuccess
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
+import io.ktor.client.request.forms.submitForm
+import io.ktor.http.parameters
 import io.ktor.client.request.post
 import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.HttpStatusCode
@@ -28,11 +30,17 @@ class NotesApiClientImpl(
 ) : NotesApiClient {
 
     override suspend fun create(pos: LatLon, text: String): Note = wrapApiClientExceptions {
-        val response = httpClient.post(baseUrl + "notes") {
+        // AVIV: as a form body instead of URL parameters (as the old app): the OSM workspaces proxy
+        // answers 400 when the text is in the URL and contains e.g. the link of an attached photo
+        val response = httpClient.submitForm(
+            url = baseUrl + "notes",
+            formParameters = parameters {
+                append("lat", pos.latitude.format(7))
+                append("lon", pos.longitude.format(7))
+                append("text", text)
+            }
+        ) {
             userAccessTokenSource.accessToken?.let { bearerAuth(it) }
-            parameter("lat", pos.latitude.format(7))
-            parameter("lon", pos.longitude.format(7))
-            parameter("text", text)
             expectSuccess = true
         }
         val source = response.bodyAsChannel().asSource().buffered()

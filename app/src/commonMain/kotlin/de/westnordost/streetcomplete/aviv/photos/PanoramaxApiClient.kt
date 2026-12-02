@@ -131,6 +131,15 @@ class PanoramaxApiClient(
                 })
             }))
         }
+        if (response.status == HttpStatusCode.Conflict) {
+            // the same picture was uploaded before, e.g. by an earlier try whose upload of the edit
+            // or note itself failed: that picture is the one wanted, so use it
+            val existing = existingPictureId(response.bodyAsText())
+            if (existing != null) {
+                Log.d(TAG, "Image $index was uploaded before as picture $existing")
+                return existing
+            }
+        }
         if (response.status != HttpStatusCode.Accepted) {
             throw PanoramaxException("Failed to upload image to Panoramax " + response.errorText())
         }
@@ -167,6 +176,24 @@ class PanoramaxApiClient(
         const val QUEST_ID = "quest_id"
     }
 }
+
+/** The picture id from Panoramax' 409 answer to a picture that was uploaded before, e.g.
+ *  `{"message":"The same picture has already been sent in a past upload","status_code":409,
+ *  "upload_sets":[{"existing_item_id":"632c…","upload_set_id":"e48e…"}]}`, or null */
+internal fun existingPictureId(conflictBody: String): String? = try {
+    PanoramaxApiClientJson.decodeFromString<DuplicatePicture>(conflictBody)
+        .uploadSets.firstNotNullOfOrNull { it.existingItemId }
+} catch (e: IllegalArgumentException) {
+    null
+}
+
+private val PanoramaxApiClientJson = Json { ignoreUnknownKeys = true }
+
+@Serializable
+private data class DuplicatePicture(@SerialName("upload_sets") val uploadSets: List<DuplicateIn> = emptyList())
+
+@Serializable
+private data class DuplicateIn(@SerialName("existing_item_id") val existingItemId: String? = null)
 
 /** @property isUnreachable Panoramax didn't answer at all (no connection, timeout, ...) */
 class PanoramaxException(message: String, val isUnreachable: Boolean = false) : RuntimeException(message)

@@ -4,6 +4,7 @@ import de.westnordost.streetcomplete.ApplicationConstants
 import de.westnordost.streetcomplete.data.ConflictException
 import de.westnordost.streetcomplete.data.osmnotes.NoteController
 import de.westnordost.streetcomplete.data.osmnotes.NotesApiClient
+import de.westnordost.streetcomplete.data.osm.mapdata.LatLon
 import de.westnordost.streetcomplete.data.osmnotes.PhotoServiceApiClient
 import de.westnordost.streetcomplete.data.osmnotes.edits.NoteEditAction.COMMENT
 import de.westnordost.streetcomplete.data.osmnotes.edits.NoteEditAction.CREATE
@@ -75,7 +76,7 @@ class NoteEditsUploader(
 
     private suspend fun uploadEdit(edit: NoteEdit) {
         // try to upload the image and track if we have them
-        val imageText = uploadAndGetAttachedPhotosText(edit.imagePaths)
+        val imageText = uploadAndGetAttachedPhotosText(edit.imagePaths, edit.position, edit.createdTimestamp)
         val trackText = uploadAndGetAttachedTrackText(edit.track, edit.text)
         val text = edit.text.orEmpty() + imageText + trackText
 
@@ -118,8 +119,14 @@ class NoteEditsUploader(
         }
     }
 
-    private suspend fun uploadAndGetAttachedPhotosText(imagePaths: List<String>): String {
+    private suspend fun uploadAndGetAttachedPhotosText(imagePaths: List<String>, position: LatLon, createdTimestamp: Long): String {
         if (imagePaths.isNotEmpty()) {
+            // AVIV: photos go to Panoramax, which needs their position (old app's text "Attached photo:")
+            val uploader = imageUploader
+            if (uploader is de.westnordost.streetcomplete.aviv.photos.PositionedPhotoUploader) {
+                val urls = uploader.upload(imagePaths, position, createdTimestamp)
+                return if (urls.isNotEmpty()) "\n\nAttached photo:\n" + urls.joinToString("\n") else ""
+            }
             val urls = imageUploader.upload(imagePaths)
             if (urls.isNotEmpty()) {
                 return "\n\nAttached photo(s):\n" + urls.joinToString("\n")

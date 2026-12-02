@@ -13,8 +13,21 @@ class CurrentWorkspaceStore(private val settings: Settings) {
         if (workspace == null) settings.remove(KEY) else settings.putString(KEY, workspace.toString())
     }
 
+    /** Whether the workspace was opened right before this (re)start, i.e. the user just selected
+     *  it. Returns true only once: on any other start the user is asked to select a workspace. */
+    fun consumeJustOpened(): Boolean {
+        val justOpened = settings.getBoolean(KEY_JUST_OPENED, false)
+        if (justOpened) settings.remove(KEY_JUST_OPENED)
+        return justOpened
+    }
+
+    internal fun setJustOpened() {
+        settings.putBoolean(KEY_JUST_OPENED, true)
+    }
+
     private companion object {
         const val KEY = "aviv.current_workspace"
+        const val KEY_JUST_OPENED = "aviv.workspace_just_opened"
     }
 }
 
@@ -42,6 +55,7 @@ class WorkspaceSwitcher(
     fun switchTo(workspace: WorkspaceRef?) {
         if (workspace == store.current) return
         store.set(workspace)
+        store.setJustOpened()
         restarter.restart()
     }
 }

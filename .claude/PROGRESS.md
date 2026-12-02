@@ -133,7 +133,12 @@ New package `aviv/icons/`:
     `aviv_no_workspace.db` (never the old app's `aviv.db` / `aviv_v2.db`).
   - `CurrentWorkspaceStore`: Android uses its own SharedPreferences file `aviv_settings` (was `aviv_workspace`) with commit=true (upstream's
     settings use apply(), which could be lost when the process ends right after).
-  - `WorkspaceSwitcher.switchTo(ws)`: store + `AppRestarter.restart()`. Android: start launcher activity with
+  - UPDATE 2026-11-30: opening a workspace now restarts IN-PROCESS on Android and iOS (`InProcessAppRestart`: "Opening
+    workspace…" screen → app composition disposed → view models cleared → `Log.instances` cleared → stopKoin/startKoin →
+    Android `recreate()`s MainActivity, iOS re-keys the root → fade in). The earlier process-kill restart looked bad. Every
+    app start shows the workspace list (no back button) except the start right after opening one
+    (`CurrentWorkspaceStore.consumeJustOpened`). Verified on the emulator: two switches in one process, a new DB each time.
+  - (original) `WorkspaceSwitcher.switchTo(ws)`: store + `AppRestarter.restart()`. Android: start launcher activity with
     NEW_TASK|CLEAR_TASK, then `Runtime.exit(0)` (in-process Koin reload rejected: Application fields, `Log.instances`
     (DatabaseLogger), AutoSyncer etc. would keep the old DB). Desktop: quits. iOS: TODO Phase 6 (Koin reload + root UI).
   - The 3 platform modules open `workspaceDatabaseName(store.current)`.

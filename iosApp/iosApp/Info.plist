@@ -2,6 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+    <!-- AVIV: name under the home screen icon (PRODUCT_NAME stays StreetComplete, see Config.xcconfig) -->
+    <key>CFBundleDisplayName</key>
+    <string>AVIV ScoutRoute</string>
+
     <key>ITSAppUsesNonExemptEncryption</key>
     <false/>
 

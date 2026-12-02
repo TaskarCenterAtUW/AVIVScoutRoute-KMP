@@ -94,6 +94,7 @@
     <string name="aviv_error_generic">Something went wrong (error %1$d). Please try again.</string>
     <string name="aviv_session_expired_title">Session expired</string>
     <string name="aviv_workspaces">Workspaces</string>
+    <string name="aviv_opening_workspace">Opening workspace…</string>
     <string name="aviv_no_workspaces">No workspaces found near you.</string>
     <string name="aviv_location_needed">AVIV ScoutRoute needs your location to find workspaces nearby.</string>
     <string name="aviv_grant_location">Allow location access</string>

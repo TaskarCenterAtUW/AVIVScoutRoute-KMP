@@ -17,5 +17,8 @@ class IosAppLinks {
 }
 
 fun MainViewController(links: IosAppLinks): UIViewController = ComposeUIViewController {
-    App(uri = links.uri, onConsumedUri = links::consume)
+    // AVIV: in-process restart when another workspace is opened
+    de.westnordost.streetcomplete.aviv.workspace.RestartableContent {
+        App(uri = links.uri, onConsumedUri = links::consume)
+    }
 }

@@ -152,7 +152,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "if [ \"YES\" = \"$OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED\" ]; then\n  echo \"Skipping Gradle build task invocation due to OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED environment variable set to \\\"YES\\\"\"\n  exit 0\nfi\ncd \"$SRCROOT/..\"\n./gradlew :app:embedAndSignAppleFrameworkForXcode\n";
+			shellScript = "if [ \"YES\" = \"$OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED\" ]; then\n  echo \"Skipping Gradle build task invocation due to OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED environment variable set to \\\"YES\\\"\"\n  exit 0\nfi\ncd \"$SRCROOT/..\"\n./gradlew :app:embedAndSignAppleFrameworkForXcode\n# AVIV: the Kotlin framework is autolinked (import StreetComplete), so Xcode does not see it as a linker input\n# and does not relink after Kotlin-only changes. Remove the linked binaries when the framework is newer.\nFW=\"$SRCROOT/../app/build/xcode-frameworks/$CONFIGURATION/$SDK_NAME/StreetComplete.framework/StreetComplete\"\nfor BIN in \"$TARGET_BUILD_DIR/$EXECUTABLE_FOLDER_PATH/$EXECUTABLE_NAME.debug.dylib\" \"$TARGET_BUILD_DIR/$EXECUTABLE_PATH\"; do\n  if [ -f \"$BIN\" ] && [ \"$FW\" -nt \"$BIN\" ]; then echo \"Kotlin framework changed: relinking $BIN\"; rm -f \"$BIN\"; fi\ndone\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 

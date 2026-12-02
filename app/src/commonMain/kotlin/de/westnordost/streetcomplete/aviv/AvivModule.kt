@@ -52,6 +52,6 @@ val avivModule = module {
 
     // app shell: login, workspace list
     single(named("avivDebuggable")) { isDebuggableBuild() }
-    single { AvivShellNavigator() }
+    single { AvivShellNavigator(get()) }
     viewModel { AvivShellViewModel(get(), get(), get(), get(), get()) }
 }

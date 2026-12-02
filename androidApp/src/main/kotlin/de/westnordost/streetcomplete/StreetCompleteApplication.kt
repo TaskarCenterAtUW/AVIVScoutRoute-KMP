@@ -5,16 +5,18 @@ import android.content.ComponentCallbacks2
 import android.content.res.Configuration
 import de.westnordost.streetcomplete.data.CacheTrimmer
 import de.westnordost.streetcomplete.util.error_reporting.CrashReportsUncaughtExceptionHandler
+import org.koin.android.ext.android.get
 import org.koin.android.ext.android.inject
 import org.koin.android.ext.koin.androidContext
 import org.koin.androidx.workmanager.koin.workManagerFactory
 import org.koin.core.context.startKoin
 
-class StreetCompleteApplication : Application() {
+class StreetCompleteApplication : Application(), de.westnordost.streetcomplete.aviv.workspace.KoinRestartable {
 
     private val crashReportsUncaughtExceptionHandler: CrashReportsUncaughtExceptionHandler by inject()
-    private val cacheTrimmer: CacheTrimmer by inject()
-    private val applicationInitializer: ApplicationInitializer by inject()
+    // AVIV: get() instead of `by inject()`, because Koin is restarted when another workspace is opened
+    private val cacheTrimmer: CacheTrimmer get() = get()
+    private val applicationInitializer: ApplicationInitializer get() = get()
     private val appLocaleUpdater: AppLocaleUpdater by inject()
 
     override fun onCreate() {
@@ -23,14 +25,28 @@ class StreetCompleteApplication : Application() {
         // AVIV: delete the old app's data on the first start after the update (before Koin opens anything)
         de.westnordost.streetcomplete.aviv.AvivCleanStart.runIfNeeded(this)
 
+        startAppKoin()
+
+        crashReportsUncaughtExceptionHandler.install()
+
+        applicationInitializer.initialize()
+    }
+
+    private fun startAppKoin() {
         startKoin {
             androidContext(this@StreetCompleteApplication)
             workManagerFactory()
             modules(androidModule, commonModule)
         }
+    }
 
-        crashReportsUncaughtExceptionHandler.install()
-
+    /** AVIV: in-process restart when another workspace is opened, see `InProcessAppRestart`.
+     *  (The crash handler stays installed: it only writes a file.) */
+    override fun restartKoin() {
+        // the DatabaseLogger writes to the database that is closed by stopKoin()
+        de.westnordost.streetcomplete.util.logs.Log.instances.clear()
+        org.koin.core.context.stopKoin()
+        startAppKoin()
         applicationInitializer.initialize()
     }
 

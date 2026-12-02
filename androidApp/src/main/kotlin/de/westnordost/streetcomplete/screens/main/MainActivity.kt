@@ -29,6 +29,8 @@ class MainActivity : ComponentActivity(), AndroidScopeComponent {
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) handleIntent(intent)
         setContent {
+            // AVIV: in-process restart when another workspace is opened
+            de.westnordost.streetcomplete.aviv.workspace.RestartableActivityContent(this) {
             KoinActivityScope {
                 val uri by viewModel.pendingUri.collectAsState()
                 App(
@@ -36,6 +38,7 @@ class MainActivity : ComponentActivity(), AndroidScopeComponent {
                     onConsumedUri = viewModel::consumeUri,
                     viewModel = viewModel,
                 )
+            }
             }
         }
     }

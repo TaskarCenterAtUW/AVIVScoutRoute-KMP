@@ -17,6 +17,7 @@ import de.westnordost.streetcomplete.util.ktx.nowAsEpochMilliseconds
 import de.westnordost.streetcomplete.util.logs.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
+import de.westnordost.streetcomplete.aviv.workspace.CurrentWorkspaceStore
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -24,9 +25,16 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /** Lets other screens (e.g. the main menu) ask the app shell to show the workspace list. A
- *  singleton, because upstream's navigation gives screens their own view model stores. */
-class AvivShellNavigator {
-    val workspaceListRequested = MutableStateFlow(false)
+ *  singleton, because upstream's navigation gives screens their own view model stores.
+ *
+ *  On each app start the user selects a workspace first (no way back to the map before that),
+ *  except on the (re)start right after a workspace was opened. */
+class AvivShellNavigator(workspaceStore: CurrentWorkspaceStore) {
+    private val selectOnStart = !workspaceStore.consumeJustOpened()
+    val workspaceListRequested = MutableStateFlow(selectOnStart)
+    /** The user has to select a workspace before seeing the map (app start) */
+    var isSelectionRequired: Boolean = selectOnStart
+        internal set
     fun showWorkspaceList() { workspaceListRequested.value = true }
 }
 
@@ -73,6 +81,7 @@ class AvivShellViewModel(
 
     /** Whether the workspace list may be left with "back" (it was opened from the main screen) */
     val canDismissWorkspaceList: Boolean get() {
+        if (navigator.isSelectionRequired) return false
         val s = session.value ?: return false
         val workspace = workspaceSwitcher.current ?: return false
         return workspace.environment == s.environment
@@ -133,7 +142,10 @@ class AvivShellViewModel(
 
     fun showWorkspaceList() { workspaceListRequested.value = true }
 
-    fun dismissWorkspaceList() { workspaceListRequested.value = false }
+    fun dismissWorkspaceList() {
+        navigator.isSelectionRequired = false
+        workspaceListRequested.value = false
+    }
 
     fun loadWorkspaces(latitude: Double, longitude: Double) {
         val s = session.value ?: return

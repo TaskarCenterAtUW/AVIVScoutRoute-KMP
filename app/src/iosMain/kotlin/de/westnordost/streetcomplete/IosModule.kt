@@ -152,7 +152,7 @@ val iosModule = module {
 
     single<DownloadController> { IosDownloadController(get()) } onClose { (it as? IosDownloadController)?.close() }
 
-    single { IosPeriodicCleaner { get<Cleaner>().cleanOld() } } onClose { it?.close() }
+    single { IosPeriodicCleaner { /* AVIV: Koin may have been restarted */ org.koin.mp.KoinPlatform.getKoin().get<Cleaner>().cleanOld() } } onClose { it?.close() }
 
     single<PeriodicCleaner> { get<IosPeriodicCleaner>() }
 }

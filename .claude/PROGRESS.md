@@ -272,6 +272,31 @@ Sidewalks Way #6). Layout taken from the old `cell_long_form_item_image_grid` / 
 - NOT yet: taking a photo from the follow-up prompt (shows "not available yet"; old camera + photo card + Panoramax, F5).
   Minor difference: the multi-line "Enter text" label sits at the top of the box (old: vertically centered).
 
+## Long-form photos (F7 part 1, 2026-12-02): taking a photo on Android + iOS, upload to Panoramax
+- Capture: upstream's FileKit camera launcher (`rememberTakePhotoLauncher`, Android + iOS), file in
+  `<avivFilesDir>/photos/long_form_photo_<ms>.jpg`, compressed like the old app (1600px, quality 60) with
+  `FileKit.compressImage`, capture time + camera bearing (`aviv/photos/PhotoCapture.kt`). Bearing: Android = port of the
+  old CameraBearingSensor (+ declination from the element position); iOS = CoreMotion gravity + calibrated magnetic field,
+  same math as Android's getRotationMatrix, declination from CLLocationManager heading — NOT verified on an iPhone yet
+  (simulator has no sensors/camera). Old app's EXIF bearing (preferred when the camera app wrote one) not ported.
+- Form (`LongFormPhoto.kt`, `LongFormPhotoCard.kt`): old PhotoState transitions (retake keeps what it replaces, remove →
+  undoable "marked for removal", orphan discard when no selected choice asks for a photo), old photo card (thumbnail →
+  full screen dialog, retake, remove / UNDO). Discarding the form deletes a photo taken in it.
+- DESIGN DIFFERENCE vs the old app (no photos table): the answer sets `ext:street_images` to a marker
+  `aviv-pending-photo:{json}` (file name, bearing, time, question, quest_id). `PendingPhotoUploader` (hooked into upstream's
+  ElementEditsUploader) uploads the photo right before the edit uploads, replaces the marker with the HD URL, persists the
+  edit (ElementEditsDao.put) BEFORE deleting the file, and rewrites the marker in later unsynced edits' "value before"
+  (retake/remove before the first sync would otherwise conflict). A failed Panoramax upload ends the upload run (later
+  edits wait); the old app skipped only that edit + "stuck photo" notice after 3 failures (not ported).
+- VERIFIED on the emulator (DEV, workspace 1765, way 6, "Other obstruction" → follow-up): camera opened, photo card shown,
+  submit → upload set created/completed, changeset #75, way 6 v17 has `ext:street_images=<panoramax-dev>/api/pictures/
+  260a8494-…/hd.jpg` (no marker leaked), the picture is served (200 image/jpeg), local file deleted.
+  Not verified on a device: the "Photo from last visit" card, removal/undo submit, discard deleting the file, iOS.
+- Tests: `LongFormPhotoTest` 9 (transitions, submission tag changes, marker round trip, preview URL). AVIV 73/73, upstream
+  edits-upload 30/30, iOS compiles.
+- NOT yet: stuck-photo notice, cleanup of orphaned photo files (edit undone before sync, app killed while the camera was
+  open), photos for "Add feature" (ext:image_url1..), low-bandwidth handling of the photo thumbnail.
+
 ## Next step (resume here, 2026-11-20)
 Continue the rest of Phase 2 in this order (user, 2026-11-19; Firebase LAST):
 1. **Proactive token refresh while the app runs** (now only at shell start + on 401): e.g. a coroutine in the shell

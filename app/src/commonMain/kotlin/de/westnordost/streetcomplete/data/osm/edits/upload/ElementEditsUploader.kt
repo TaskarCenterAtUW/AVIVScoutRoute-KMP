@@ -35,7 +35,10 @@ class ElementEditsUploader(
     private val mapDataController: MapDataController,
     private val singleUploader: ElementEditUploader,
     private val mapDataApi: MapDataApiClient,
-    private val statisticsController: StatisticsController
+    private val statisticsController: StatisticsController,
+    // AVIV: uploads a long-form photo to Panoramax and puts its URL into the edit first, see
+    // PendingPhotoUploader (a function with a no-op default, so upstream's tests stay unchanged)
+    private val uploadPendingPhoto: suspend (ElementEdit) -> ElementEdit = { it },
 ) {
     var uploadedChangeListener: OnUploadedChangeListener? = null
 
@@ -58,6 +61,10 @@ class ElementEditsUploader(
         val editActionClassName = edit.action::class.simpleName!!
 
         try {
+            // AVIV: a failed photo upload (PanoramaxException) is not caught here, it ends this
+            // upload run like a network error; the edit is tried again on the next sync
+            @Suppress("NAME_SHADOWING")
+            val edit = uploadPendingPhoto(edit)
             val updates = singleUploader.upload(edit, getIdProvider)
 
             Log.d(TAG, "Uploaded a $editActionClassName")

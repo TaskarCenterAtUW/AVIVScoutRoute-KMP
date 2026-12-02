@@ -12,6 +12,11 @@ import de.westnordost.streetcomplete.data.osm.osmquests.Action
 import de.westnordost.streetcomplete.ui.common.dialogs.ConfirmDiscardDialog
 import de.westnordost.streetcomplete.ui.common.dialogs.ConfirmationDialog
 import org.jetbrains.compose.resources.painterResource
+import de.westnordost.streetcomplete.aviv.photos.rememberPhotoCapture
+import kotlinx.io.files.FileSystem
+import kotlinx.io.files.Path
+import org.koin.compose.koinInject
+import org.koin.core.qualifier.named
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -114,10 +119,31 @@ class AddLongForm(
     ) {
         val seeded = remember(element) { questions.seedAnswers(element.tags) }
         var answers by rememberSerializable(element.id) { mutableStateOf(seeded) }
+        val initialPhotoState = remember(element) { initialPhotoState(element.tags) }
+        var photoState by rememberSerializable(element.id) { mutableStateOf(initialPhotoState) }
         var toast by remember { mutableStateOf<StringResource?>(null) }
         var confirmHide by remember { mutableStateOf(false) }
         var confirmDiscard by remember { mutableStateOf(false) }
         val hasErrors = questions.hasErrors(answers)
+        val hasChanges = answers != seeded || photoState != initialPhotoState
+
+        val photosDir: Path = koinInject(named("avivPhotosDir"))
+        val fileSystem: FileSystem = koinInject()
+        fun deletePhoto(fileName: String?) {
+            if (fileName != null) fileSystem.delete(Path(photosDir, fileName), mustExist = false)
+        }
+        fun apply(transition: PhotoTransition) {
+            deletePhoto(transition.fileToDelete)
+            photoState = transition.state
+        }
+        val takePhoto = rememberPhotoCapture(position = geometry.center) { photo ->
+            apply(photoState.afterPhotoCaptured(photo))
+        }
+        // closing without submitting: a photo taken in this form belongs to nobody
+        val on: (QuestAction<LongFormAnswer>) -> Unit = { action ->
+            if (action !is Answer<*>) deletePhoto((photoState.attachment as? PhotoAttachment.Pending)?.photo?.fileName)
+            on(action)
+        }
 
         // like the old app: no floating OK button, but a submit button below the questions;
         // title, subtitle and the hide + close buttons in the header as in the old app
@@ -128,6 +154,7 @@ class AddLongForm(
             subtitle = longFormSubtitle(element)?.let { AnnotatedString(it) },
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
             showOtherAnswers = false,
+            hasChanges = hasChanges,
             headerActions = {
                 CompositionLocalProvider(LocalContentColor provides MaterialTheme.colors.secondary) {
                     IconButton(onClick = { confirmHide = true }) {
@@ -137,7 +164,7 @@ class AddLongForm(
                         )
                     }
                     IconButton(onClick = {
-                        if (answers != seeded) confirmDiscard = true else on(Action.Dismiss)
+                        if (hasChanges) confirmDiscard = true else on(Action.Dismiss)
                     }) {
                         Icon(
                             painter = painterResource(Res.drawable.ic_aviv_close_24),
@@ -153,15 +180,27 @@ class AddLongForm(
                 onAnswersChange = { answers = it },
                 hasErrors = hasErrors,
                 onClickSubmit = {
-                    val changes = questions.tagChanges(seeded, answers)
+                    val photo = computePhotoSubmission(questions, answers, photoState, element.tags)
+                    // an orphaned photo (no selected choice asks for it any more) is discarded
+                    // whether anything is submitted or not
+                    photo.transition?.let { apply(it) }
+                    val changes = questions.tagChanges(seeded, answers) + photo.tagChanges
                     when {
                         hasErrors -> toast = Res.string.aviv_long_form_fix_errors
                         changes.isEmpty() -> toast = Res.string.aviv_long_form_no_changes
                         else -> on(Answer(LongFormAnswer(changes)))
                     }
                 },
-                // TODO port (F5): take a photo (old ALongForm.setCameraIntent + photo card)
-                onClickChoiceFollowUp = { toast = Res.string.aviv_long_form_photo_not_yet },
+                photoAttachment = photoState.attachment,
+                onTakePhoto = {
+                    try {
+                        takePhoto()
+                    } catch (e: Exception) {
+                        toast = Res.string.aviv_photo_no_camera
+                    }
+                },
+                onRemovePhoto = { apply(photoState.afterPhotoDeleted()) },
+                onUndoPhotoRemoval = { photoState = photoState.afterPhotoUndoRemoval() },
             )
         }
         toast?.let { ToastPopup(onDismissRequest = { toast = null }, text = stringResource(it)) }

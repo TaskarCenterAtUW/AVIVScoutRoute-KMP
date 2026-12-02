@@ -383,7 +383,11 @@ val commonModule = module {
 
     single { OpenChangesetsManager(get(), get()) }
 
-    single { ElementEditsUploader(get(), get(), get(), get(), get(), get()) }
+    single {
+        val pendingPhotoUploader = get<de.westnordost.streetcomplete.aviv.photos.PendingPhotoUploader>()
+        // AVIV: + upload of long-form photos
+        ElementEditsUploader(get(), get(), get(), get(), get(), get(), pendingPhotoUploader::uploadPendingPhoto)
+    }
 
     single<ElementEditsSource> { get<ElementEditsController>() }
     single<ElementEditsController> { ElementEditsControllerImpl(get(), get(), get()) }

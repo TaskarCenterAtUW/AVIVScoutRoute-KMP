@@ -130,10 +130,15 @@ fun LongFormContent(
     onAnswersChange: (LongFormAnswers) -> Unit,
     hasErrors: Boolean,
     onClickSubmit: () -> Unit,
-    onClickChoiceFollowUp: () -> Unit,
+    photoAttachment: PhotoAttachment,
+    onTakePhoto: () -> Unit,
+    onRemovePhoto: () -> Unit,
+    onUndoPhotoRemoval: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = longFormColors()
+    // the (one) question whose selected choice asks for a photo shows the prompt / the photo card
+    val photoQuestionId = questions.photoQuestion(answers)?.id
     val showImages = showQuestImages()
     var shownImage by remember { mutableStateOf<ShownImage?>(null) }
 
@@ -156,7 +161,24 @@ fun LongFormContent(
                         colors = colors,
                         onLongClickQuestionImage = onLongClickQuestionImage,
                         onLongClickChoice = { choice, url -> shownImage = ShownImage(url, question, choice) },
-                        onClickChoiceFollowUp = onClickChoiceFollowUp,
+                        photo = if (question.id == photoQuestionId) {
+                            {
+                                if (photoAttachment == PhotoAttachment.None) {
+                                    val followUp = question.activeChoiceFollowUp(values).orEmpty()
+                                    ChoiceFollowUp(text = followUp, colors = colors, onClick = onTakePhoto)
+                                } else {
+                                    LongFormPhotoCard(
+                                        attachment = photoAttachment,
+                                        onClickThumbnail = { shownImage = ShownImage(it, question, null) },
+                                        onClickRetake = onTakePhoto,
+                                        onClickRemove = onRemovePhoto,
+                                        onClickUndo = onUndoPhotoRemoval,
+                                    )
+                                }
+                            }
+                        } else {
+                            null
+                        },
                     )
                 }
                 LongFormQuestionKind.Numeric -> {
@@ -280,7 +302,8 @@ private fun ChoiceQuestion(
     colors: LongFormColors,
     onLongClickQuestionImage: (String) -> Unit,
     onLongClickChoice: (LongFormChoice, String) -> Unit,
-    onClickChoiceFollowUp: () -> Unit,
+    /** the follow-up prompt or the photo card, if this question asks for the photo */
+    photo: (@Composable () -> Unit)?,
 ) {
     val isMultiple = question.kind == LongFormQuestionKind.MultipleChoice
     val title = question.title.orEmpty()
@@ -334,12 +357,7 @@ private fun ChoiceQuestion(
             }
         }
 
-        val followUp = question.choices.firstNotNullOfOrNull { choice ->
-            choice.followUp?.takeIf { it.isNotBlank() && choice.value != null && choice.value in values }
-        }
-        if (followUp != null) {
-            ChoiceFollowUp(text = followUp, colors = colors, onClick = onClickChoiceFollowUp)
-        }
+        photo?.invoke()
     }
 }
 
@@ -476,7 +494,7 @@ private fun ChoiceFollowUp(text: String, colors: LongFormColors, onClick: () -> 
         Text(
             text = text,
             color = Color.White,
-            fontSize = 16.sp,
+            style = TextStyle(fontSize = 16.sp),
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -626,7 +644,10 @@ private fun LongFormContentPreview() {
             onAnswersChange = { answers = it },
             hasErrors = false,
             onClickSubmit = {},
-            onClickChoiceFollowUp = {},
+            photoAttachment = PhotoAttachment.None,
+            onTakePhoto = {},
+            onRemovePhoto = {},
+            onUndoPhotoRemoval = {},
         )
     }
 }

@@ -6,6 +6,8 @@ import de.westnordost.streetcomplete.aviv.auth.TdeiAuthApi
 import de.westnordost.streetcomplete.aviv.auth.TdeiLoginController
 import de.westnordost.streetcomplete.aviv.auth.TdeiSessionStore
 import de.westnordost.streetcomplete.aviv.icons.CustomIconCache
+import de.westnordost.streetcomplete.aviv.photos.PanoramaxApiClient
+import de.westnordost.streetcomplete.aviv.photos.PendingPhotoUploader
 import de.westnordost.streetcomplete.aviv.shell.AvivShellNavigator
 import de.westnordost.streetcomplete.aviv.shell.AvivShellViewModel
 import de.westnordost.streetcomplete.aviv.shell.isDebuggableBuild
@@ -50,6 +52,11 @@ val avivModule = module {
     // workspaces API (uses the shared HttpClient, which adds the TDEI token)
     single { WorkspacesApi(get()) }
     single { WorkspaceDetailsStore(get(), Path(avivFilesDir(), "workspaces")) }
+
+    // photos taken for long-form quests, until they are uploaded with their edit
+    single(named("avivPhotosDir")) { Path(avivFilesDir(), "photos") }
+    single { PanoramaxApiClient(get(), get()) }
+    single { PendingPhotoUploader(get(), get(), get(), get(named("avivPhotosDir"))) }
 
     // app shell: login, workspace list
     single(named("avivDebuggable")) { isDebuggableBuild() }

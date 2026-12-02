@@ -129,6 +129,8 @@ fun QuestForm(
     headerActions: (@Composable RowScope.() -> Unit)? = null,
     // AVIV: false = no button bar with the "Uh…" menu (long form, like the old app)
     showOtherAnswers: Boolean = true,
+    // AVIV: ask before discarding on back / map tap (long form: answers and photo)
+    hasChanges: Boolean = false,
     content: @Composable (BoxScope.() -> Unit)? = null,
 ) {
     QuestForm(
@@ -141,7 +143,7 @@ fun QuestForm(
         hintImages = hintImages,
         note = note,
         isComplete = true,
-        hasChanges = false,
+        hasChanges = hasChanges,
         onClickOk = null,
         answers = answers,
         otherAnswers = otherAnswers,

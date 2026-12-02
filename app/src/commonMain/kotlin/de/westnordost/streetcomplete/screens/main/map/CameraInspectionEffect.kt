@@ -40,6 +40,11 @@ internal fun CameraInspectionEffect(
                 cameraState.openSheet()
                 cameraState.focus(selection.position, sheetPadding)
             }
+            // AVIV: "Add new feature", like a new note
+            is MainSheetSelection.AvivCreateFeature -> {
+                cameraState.openSheet()
+                cameraState.focus(selection.position, sheetPadding)
+            }
             else -> {
                 cameraState.openSheet()
                 val shown = snapshotFlow { sheet.shownBottomSheet }.filterNotNull().first()

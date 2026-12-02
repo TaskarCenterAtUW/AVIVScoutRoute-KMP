@@ -58,6 +58,9 @@ val avivModule = module {
     single { PanoramaxApiClient(get(), get()) }
     single { PendingPhotoUploader(get(), get(), get(), get(named("avivPhotosDir"))) }
 
+    // "Add new feature" from the long-press menu (F11)
+    single { de.westnordost.streetcomplete.aviv.createfeature.FeaturePresetsSource(get(), get()) }
+
     // imagery shown on the map instead of the default map (F8)
     single { de.westnordost.streetcomplete.aviv.imagery.SelectedImageryController() }
 

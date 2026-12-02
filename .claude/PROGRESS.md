@@ -335,6 +335,25 @@ Sidewalks Way #6). Layout taken from the old `cell_long_form_item_image_grid` / 
   tests pass; AVIV + notes 108/108.
 - Note pins ("?") stay hidden (F16, as the old app).
 
+## Add new feature from the long-press menu (F11, 2026-12-02)
+- Long-press menu = the old app's: "Create new note", "Add new feature" (only if the workspace's long form has
+  `feature-presets`); "Record track" and "Open location in another app" hidden.
+- `aviv/createfeature/`: `FeaturePresetsSource` (presets + custom icons of the current workspace's long form),
+  `AddFeaturePreset` edit type (one for all presets, as the old app; registered via `AvivEditTypeRegistry` in
+  AllEditTypes), `CreateFeatureForm` = old two-step sheet: grid of presets (3 per row; icon = built-in drawable, iD-style
+  name, workspace custom SVG, else marker) → "New feature: X", note ("ext:notes"), photos, "Add feature" / Cancel (back
+  to the grid). The old app's red pushpin (`ic_aviv_pin_new`), needle tip = where the node goes (map moves under it).
+  Close deletes photos taken in the form (not on dispose: activity recreation restores them).
+- Photos: `ext:image_url1..n` = pending-photo markers (with `featureType`); `PendingPhotoUploader` now also handles
+  `CreateNodeAction`: one upload set, semantics `source=new_feature`, `feature_type=<preset>`, markers → HD URLs (missing
+  files left out). NOT ported: adding the new node id to the pictures afterwards (old `addElementIdToNewNodePhotos`).
+- VERIFIED on the emulator (DEV 1765): menu, grid with all 4 presets (2 custom SVG icons), Bench + note + photo → node
+  30 v1 with `amenity=bench`, `ext:notes`, `ext:image_url1=<panoramax-dev>/api/pictures/5733b0fc-…/hd.jpg` (served);
+  closing a form with a photo deleted the file.
+- Tests: `CreateFeatureTest` 6 (preset parsing, tags, icons, registry, photo upload via MockEngine, missing files).
+  AVIV 94/94, edits/notes uploader tests pass, iOS compiles.
+- Edit history shows these edits as "Add new feature" with the pushpin (the old app showed the preset's icon: not yet).
+
 ## Next step (resume here, 2026-11-20)
 Continue the rest of Phase 2 in this order (user, 2026-11-19; Firebase LAST):
 1. **Proactive token refresh while the app runs** (now only at shell start + on 401): e.g. a coroutine in the shell

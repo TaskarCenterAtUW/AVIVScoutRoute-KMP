@@ -2,6 +2,7 @@ package de.westnordost.streetcomplete.aviv.photos
 
 import de.westnordost.streetcomplete.data.osm.edits.ElementEdit
 import de.westnordost.streetcomplete.data.osm.edits.ElementEditsDao
+import de.westnordost.streetcomplete.data.osm.edits.create.CreateNodeAction
 import de.westnordost.streetcomplete.data.osm.edits.update_tags.StringMapChanges
 import de.westnordost.streetcomplete.data.osm.edits.update_tags.StringMapEntryAdd
 import de.westnordost.streetcomplete.data.osm.edits.update_tags.StringMapEntryChange
@@ -16,7 +17,8 @@ import kotlinx.io.readByteArray
 
 /** Called by upstream's ElementEditsUploader right before an edit is uploaded: if the edit sets
  *  [STREET_IMAGES_TAG] to a pending photo marker (see [PendingPhoto.toTagValue]), uploads the photo
- *  to Panoramax and replaces the marker with the picture URL. The rewritten edit is persisted
+ *  to Panoramax and replaces the marker with the picture URL. Same for the photos of a new feature
+ *  (ext:image_url1, 2, ... of a [CreateNodeAction]). The rewritten edit is persisted
  *  BEFORE the local photo is deleted, so a crash in between can't lose the URL or upload twice.
  *
  *  A failed upload throws [PanoramaxException]: the upload run stops there and the edit (and the
@@ -28,8 +30,54 @@ class PendingPhotoUploader(
     private val fileSystem: FileSystem,
     private val photosDir: Path,
 ) {
-    suspend fun uploadPendingPhoto(edit: ElementEdit): ElementEdit {
-        val action = edit.action as? UpdateElementTagsAction ?: return edit
+    suspend fun uploadPendingPhoto(edit: ElementEdit): ElementEdit = when (val action = edit.action) {
+        is UpdateElementTagsAction -> uploadStreetImage(edit, action)
+        is CreateNodeAction -> uploadNewFeaturePhotos(edit, action)
+        else -> edit
+    }
+
+    /** The photos of a new feature: all in one upload set, then ext:image_url1..n = their URLs in
+     *  the order they were taken (as the old app) */
+    private suspend fun uploadNewFeaturePhotos(edit: ElementEdit, action: CreateNodeAction): ElementEdit {
+        val markers = action.tags.filterValues(::isPendingPhotoTagValue)
+        if (markers.isEmpty()) return edit
+        val otherTags = action.tags - markers.keys
+        val photos = markers.entries
+            .sortedBy { (key, _) -> key.removePrefix(NEW_FEATURE_IMAGE_TAG_PREFIX).toIntOrNull() ?: Int.MAX_VALUE }
+            .mapNotNull { (_, marker) ->
+                val pending = parsePendingPhotoTagValue(marker) ?: return@mapNotNull null
+                val path = Path(photosDir, pending.photo.fileName)
+                if (fileSystem.exists(path)) pending to path else null
+            }
+        if (photos.size < markers.size) {
+            Log.w(TAG, "${markers.size - photos.size} photo(s) of edit ${edit.id} are missing, the feature is added without them")
+        }
+        if (photos.isEmpty()) return persist(edit.copy(action = action.copy(tags = otherTags)))
+
+        val urls = panoramaxApiClient.upload(
+            photos.map { (pending, path) ->
+                PanoramaxPhoto(
+                    image = fileSystem.source(path).buffered().use { it.readByteArray() },
+                    bearing = pending.photo.bearing,
+                    captureTime = pending.photo.capturedAt ?: edit.createdTimestamp,
+                    // the node id is only known after the upload (the old app added it to the
+                    // pictures afterwards; not ported)
+                    semantics = buildMap {
+                        put(PanoramaxApiClient.SOURCE, PanoramaxApiClient.SOURCE_NEW_FEATURE)
+                        pending.featureType?.let { put(PanoramaxApiClient.FEATURE_TYPE, it) }
+                    },
+                )
+            },
+            edit.position
+        )
+        val urlTags = urls.mapIndexed { i, url -> "$NEW_FEATURE_IMAGE_TAG_PREFIX${i + 1}" to url }
+        val uploaded = persist(edit.copy(action = action.copy(tags = otherTags + urlTags)))
+        photos.forEach { (_, path) -> fileSystem.delete(path, mustExist = false) }
+        Log.d(TAG, "Uploaded ${urls.size} photo(s) of new feature edit ${edit.id}")
+        return uploaded
+    }
+
+    private suspend fun uploadStreetImage(edit: ElementEdit, action: UpdateElementTagsAction): ElementEdit {
         val change = action.changes.changes.firstOrNull { it.key == STREET_IMAGES_TAG && it.newValue?.let(::isPendingPhotoTagValue) == true }
             ?: return edit
         val marker = change.newValue!!
@@ -97,6 +145,7 @@ class PendingPhotoUploader(
 
     private companion object {
         const val TAG = "PendingPhotoUploader"
+        const val NEW_FEATURE_IMAGE_TAG_PREFIX = "ext:image_url"
     }
 }
 

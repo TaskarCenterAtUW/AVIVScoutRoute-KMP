@@ -26,6 +26,10 @@ sealed interface MainSheetSelection {
     @Serializable
     data class EditHistory(val editKey: EditKey) : MainSheetSelection
 
+    /** AVIV: "Add new feature" from the long-press menu at [position] (F11) */
+    @Serializable
+    data class AvivCreateFeature(val position: LatLon) : MainSheetSelection
+
     companion object {
         val Saver = Saver<MainSheetSelection?, String>(
             save = { selection ->

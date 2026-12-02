@@ -174,6 +174,11 @@ class PanoramaxApiClient(
         const val QUESTION = "question"
         /** the quest_id of that long-form question */
         const val QUEST_ID = "quest_id"
+        /** for a photo of a new feature: the name of its preset */
+        const val FEATURE_TYPE = "feature_type"
+        /** where the photo was taken in the app ([SOURCE_NEW_FEATURE]) */
+        const val SOURCE = "source"
+        const val SOURCE_NEW_FEATURE = "new_feature"
     }
 }
 

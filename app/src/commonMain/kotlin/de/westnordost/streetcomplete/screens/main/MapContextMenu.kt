@@ -18,6 +18,8 @@ fun MapContextMenu(
     onClickCreateTrack: () -> Unit,
     onClickOpenLocation: () -> Unit,
     isOpenLocationAvailable: Boolean,
+    /** AVIV: "Add new feature", shown if not null (only if the workspace has feature presets) */
+    onClickAvivAddFeature: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     offset: DpOffset = DpOffset.Zero
 ) {
@@ -30,13 +32,19 @@ fun MapContextMenu(
         DropdownMenuItem(onClick = { onDismissRequest(); onClickCreateNote() }) {
             Text(stringResource(Res.string.map_btn_create_note))
         }
+        if (onClickAvivAddFeature != null) {
+            DropdownMenuItem(onClick = { onDismissRequest(); onClickAvivAddFeature() }) {
+                Text(stringResource(Res.string.aviv_add_new_feature))
+            }
+        }
         // AVIV: no track recording (F16)
         if (!de.westnordost.streetcomplete.aviv.AvivFeatures.hideUpstreamFeatures) {
             DropdownMenuItem(onClick = { onDismissRequest(); onClickCreateTrack() }) {
                 Text(stringResource(Res.string.map_btn_create_track))
             }
         }
-        if (isOpenLocationAvailable) {
+        // AVIV: not in the old app's menu
+        if (isOpenLocationAvailable && !de.westnordost.streetcomplete.aviv.AvivFeatures.hideUpstreamFeatures) {
             DropdownMenuItem(onClick = { onDismissRequest(); onClickOpenLocation() }) {
                 Text(stringResource(Res.string.action_open_location))
             }

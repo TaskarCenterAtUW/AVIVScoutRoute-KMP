@@ -373,7 +373,12 @@ val commonModule = module {
 
     //region edits
 
-    single { AllEditTypes(listOf(get<QuestTypeRegistry>(), get<OverlayRegistry>())) }
+    single {
+        AllEditTypes(listOf(get<QuestTypeRegistry>(), get<OverlayRegistry>()) +
+            // AVIV: "Add new feature" edits (F11)
+            listOfNotNull(if (de.westnordost.streetcomplete.aviv.AvivFeatures.hideUpstreamFeatures) de.westnordost.streetcomplete.aviv.createfeature.AvivEditTypeRegistry() else null)
+        )
+    }
 
     single<EditHistorySource> { get<EditHistoryController>() }
     single { EditHistoryController(get(), get(), get(), get(), get(), get()) }

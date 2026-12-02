@@ -19,6 +19,7 @@ import de.westnordost.streetcomplete.data.quest.QuestKey
 import de.westnordost.streetcomplete.quests.note_comments.AddNoteCommentForm
 import de.westnordost.streetcomplete.resources.Res
 import de.westnordost.streetcomplete.resources.quest_create_note
+import de.westnordost.streetcomplete.resources.ic_aviv_pin_new
 import de.westnordost.streetcomplete.screens.main.ShownBottomSheet
 import de.westnordost.streetcomplete.screens.main.bottom_sheet.note.CreateNoteForm
 import de.westnordost.streetcomplete.screens.main.bottom_sheet.overlay.OverlayFormContainer
@@ -58,6 +59,26 @@ fun MainBottomSheet(
     var confirmEdit by remember { mutableStateOf<PendingEdit?>(null) }
 
     when (shownBottomSheet) {
+        // AVIV: "Add new feature" (F11)
+        is ShownBottomSheet.AvivCreateFeature -> {
+            val presetsSource: de.westnordost.streetcomplete.aviv.createfeature.FeaturePresetsSource = org.koin.compose.koinInject()
+            de.westnordost.streetcomplete.aviv.createfeature.CreateFeatureForm(
+                presets = presetsSource.presets,
+                customIcons = presetsSource.customIcons,
+                mapPosition = mapPosition,
+                onAddFeature = { _, tags ->
+                    onSubmitEdit(
+                        de.westnordost.streetcomplete.aviv.createfeature.AddFeaturePreset,
+                        de.westnordost.streetcomplete.data.osm.geometry.ElementPointGeometry(mapPosition),
+                        de.westnordost.streetcomplete.data.osm.edits.create.CreateNodeAction(mapPosition, tags),
+                    )
+                    onSolved(Res.drawable.ic_aviv_pin_new, mapPosition)
+                    onDismiss()
+                },
+                onDismiss = onDismiss,
+                modifier = modifier,
+            )
+        }
         is ShownBottomSheet.CreateOsmNote -> {
             CreateNoteForm(
                 onLeaveNote = { noteText, noteImagePaths, trackpoints ->

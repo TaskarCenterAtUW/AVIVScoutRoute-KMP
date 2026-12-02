@@ -90,6 +90,7 @@ class MainBottomSheetViewModelImpl(
         is MainSheetSelection.Overlay -> getOverlayBottomSheet(selection)
         is MainSheetSelection.CreateNote -> ShownBottomSheet.CreateOsmNote(selection.trackpoints)
         is MainSheetSelection.EditHistory -> null
+        is MainSheetSelection.AvivCreateFeature -> ShownBottomSheet.AvivCreateFeature
     }
 
     private fun getQuestBottomSheet(selection: MainSheetSelection.Quest): ShownBottomSheet? {
@@ -230,6 +231,13 @@ sealed interface ShownBottomSheet {
     ) : ShownBottomSheet {
         override val position get() = geometry?.center
         override val icon get() = overlay.icon
+    }
+
+    /** AVIV: "Add new feature" (F11) */
+    data object AvivCreateFeature : ShownBottomSheet {
+        override val position get() = null
+        override val geometry get() = null
+        override val icon get() = Res.drawable.ic_aviv_pin_new
     }
 
     data class CreateOsmNote(

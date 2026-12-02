@@ -27,6 +27,8 @@ data class PendingPhoto(
     val photo: CapturedPhoto,
     val question: String? = null,
     val questId: Int? = null,
+    /** for a photo of a new feature: the name of its preset (Panoramax semantic "feature_type") */
+    val featureType: String? = null,
 )
 
 /* How a photo travels with its edit: the answer sets STREET_IMAGES_TAG to a marker

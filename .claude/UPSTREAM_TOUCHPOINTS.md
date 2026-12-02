@@ -60,3 +60,9 @@ Keep this list short and up to date: these are the places to check during each u
 | `app/src/commonMain/.../data/osmnotes/NotesApiClientImpl.kt` | `create` sends lat/lon/text as a form body (`submitForm`) instead of URL parameters | the workspaces proxy answers 400 when the text (with a photo link) is in the URL; the old app did the same | yes |
 | `app/src/commonMain/.../data/osmnotes/edits/NoteEditsUploader.kt` | photos uploaded via `PositionedPhotoUploader` (position + time) when the uploader is one; text "Attached photo:" | note photos to Panoramax (needs the position) | yes |
 | `app/src/commonMain/.../CommonModule.kt` (again) | `PhotoServiceApiClient` → `PanoramaxNotePhotos` when `hideUpstreamFeatures` | note photos to Panoramax instead of streetcomplete.app | yes |
+| `app/src/commonMain/.../screens/main/MainSheetSelection.kt`, `MainBottomSheetViewModel.kt` | `AvivCreateFeature` selection + shown sheet | F11 "Add new feature" | yes |
+| `app/src/commonMain/.../screens/main/bottom_sheet/MainBottomSheet.kt` | branch for `AvivCreateFeature` → `CreateFeatureForm`, submits `AddFeaturePreset` + `CreateNodeAction` via `onSubmitEdit` | F11 | yes |
+| `app/src/commonMain/.../screens/main/map/CameraInspectionEffect.kt` | `AvivCreateFeature` focused like a new note | F11 | yes |
+| `app/src/commonMain/.../screens/main/MapContextMenu.kt` (again) | optional `onClickAvivAddFeature` item; "Open location in another app" hidden when `hideUpstreamFeatures` | F11; menu = the old app's (note, add feature) | yes |
+| `app/src/commonMain/.../screens/main/MainScreen.kt` (again) | passes `onClickAvivAddFeature` when the workspace has feature presets (zoom check like notes) | F11 | yes |
+| `app/src/commonMain/.../CommonModule.kt` (again) | `AllEditTypes` + `AvivEditTypeRegistry` (`AddFeaturePreset`) when `hideUpstreamFeatures` | F11: queued edits must be readable after a restart | yes |

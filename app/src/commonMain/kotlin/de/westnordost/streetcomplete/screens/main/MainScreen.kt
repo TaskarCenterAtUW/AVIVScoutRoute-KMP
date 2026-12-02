@@ -673,6 +673,7 @@ fun MainScreen(
 
     lastQuestSolved?.let { LastQuestSolvedEffect(it) }
 
+    val avivFeaturePresets: de.westnordost.streetcomplete.aviv.createfeature.FeaturePresetsSource = org.koin.compose.koinInject()
     MapContextMenu(
         expanded = showMapContextMenu,
         onDismissRequest = { showMapContextMenu = false },
@@ -681,6 +682,13 @@ fun MainScreen(
             else lastMapLongClick?.let { composeNote(it.position) }
         },
         onClickCreateTrack = { tracks.startRecording() },
+        // AVIV: "Add new feature" if the workspace has feature presets (F11)
+        onClickAvivAddFeature = if (avivFeaturePresets.presets.isNotEmpty()) {
+            {
+                if (mapState.cameraPosition.zoom < ApplicationConstants.NOTE_MIN_ZOOM) showToast = Toast.ImpreciseNote
+                else lastMapLongClick?.let { sheet.show(MainSheetSelection.AvivCreateFeature(it.position)) }
+            }
+        } else null,
         isOpenLocationAvailable = mapAppLauncher.isAvailable(),
         onClickOpenLocation = {
             lastMapLongClick?.let { mapAppLauncher.openAt(it.position, mapState.cameraPosition.zoom) }

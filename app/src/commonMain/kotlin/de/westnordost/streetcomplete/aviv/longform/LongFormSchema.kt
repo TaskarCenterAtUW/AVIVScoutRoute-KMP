@@ -26,6 +26,17 @@ data class LongFormResponse(
     @SerialName("recency_period") val recencyPeriodInDays: Int? = null,
     val elements: List<LongFormElement> = emptyList(),
     @SerialName("custom-icons") val customIcons: List<CustomIcon> = emptyList(),
+    /** what can be added with "Add new feature" from the long-press menu (F11) */
+    @SerialName("feature-presets") val featurePresets: List<FeaturePreset> = emptyList(),
+)
+
+/** A kind of feature that can be added as a new node with [tags]. [icon] names a built-in preset
+ *  drawable (e.g. "preset_temaki_bench") or a [CustomIcon] of type "feature-preset". */
+@Serializable
+data class FeaturePreset(
+    val name: String,
+    val icon: String? = null,
+    val tags: Map<String, String> = emptyMap(),
 )
 
 /** A workspace-defined icon downloaded from [url]. [type] is "quest" (for an element's

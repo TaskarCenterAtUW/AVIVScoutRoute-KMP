@@ -171,7 +171,10 @@ internal fun MainMapContent(
                     onClickElement = onClickElementProperties
                 )
             }
-            TracksLayers(trackpoints, isRecording, oldTrackpointsLists)
+            // AVIV: no walked/recorded tracks on the map (F16)
+            if (!de.westnordost.streetcomplete.aviv.AvivFeatures.hideUpstreamFeatures) {
+                TracksLayers(trackpoints, isRecording, oldTrackpointsLists)
+            }
         },
         aboveLabelsContent = {
             // these are always on top of everything else (including labels)

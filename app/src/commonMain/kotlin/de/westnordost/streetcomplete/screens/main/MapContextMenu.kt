@@ -30,8 +30,11 @@ fun MapContextMenu(
         DropdownMenuItem(onClick = { onDismissRequest(); onClickCreateNote() }) {
             Text(stringResource(Res.string.map_btn_create_note))
         }
-        DropdownMenuItem(onClick = { onDismissRequest(); onClickCreateTrack() }) {
-            Text(stringResource(Res.string.map_btn_create_track))
+        // AVIV: no track recording (F16)
+        if (!de.westnordost.streetcomplete.aviv.AvivFeatures.hideUpstreamFeatures) {
+            DropdownMenuItem(onClick = { onDismissRequest(); onClickCreateTrack() }) {
+                Text(stringResource(Res.string.map_btn_create_track))
+            }
         }
         if (isOpenLocationAvailable) {
             DropdownMenuItem(onClick = { onDismissRequest(); onClickOpenLocation() }) {

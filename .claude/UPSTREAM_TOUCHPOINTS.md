@@ -54,3 +54,5 @@ Keep this list short and up to date: these are the places to check during each u
 | `iosApp/iosApp/Info.plist` | `NSCameraUsageDescription` text (was "attach photos to map notes") | long-form photos | yes |
 | `app/src/commonMain/.../screens/main/map/MainMapContent.kt` | reads `SelectedImageryController`; when imagery is selected: `ImageryBelowRoadsLayer` first in `belowRoadsContent`, `ImageryAboveRoadsLayer` (50 %) first in `belowLabelsContent`, labels but street names hidden | F8 imagery list; `MapStyle` itself stays untouched | yes |
 | `app/src/commonMain/.../screens/main/MainScreen.kt` (again) | `AvivTopControls(mapCenter = { mapState.cameraPosition.center.toLatLon() })` | F8: imagery that covers the map center | yes |
+| `app/src/commonMain/.../screens/main/map/MainMapContent.kt` (again) | `TracksLayers` not drawn when `hideUpstreamFeatures` | F16: no tracks on the map (user, 2026-12-02); `MainMapTrackState` still collects positions (follow-mode bearing) | yes |
+| `app/src/commonMain/.../screens/main/MapContextMenu.kt` | "Record track" entry hidden when `hideUpstreamFeatures` | F16: no track recording (so the stop-recording button never shows) | yes |

@@ -8,6 +8,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.forms.MultiPartFormDataContent
 import io.ktor.client.request.forms.formData
+import io.ktor.client.request.patch
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
@@ -73,6 +74,34 @@ class PanoramaxApiClient(
             // unparseable: a photo upload failure like any error status
             throw PanoramaxException("Could not reach Panoramax: $e", isUnreachable = true)
         }
+    }
+
+    /** Adds [semantics] to the picture at [pictureUrl] (as returned by [upload]), e.g. the id of
+     *  the node it shows once that node is uploaded. Returns false if [pictureUrl] isn't a picture
+     *  of the current workspace's Panoramax instance: nothing to do then.
+     *
+     *  @throws PanoramaxException if it failed */
+    suspend fun addSemantics(pictureUrl: String, semantics: Map<String, String>): Boolean {
+        val environment = currentWorkspaceStore.current?.environment ?: return false
+        val pictureId = getPictureId(environment.panoramaxBaseUrl, pictureUrl) ?: return false
+        val response = try {
+            httpClient.patch(environment.panoramaxBaseUrl + "api/pictures/$pictureId") {
+                bearerAuth(environment.panoramaxAccessToken)
+                setBody(TextContent(
+                    json.encodeToString(PatchPictureRequest(semantics.map { (k, v) -> SemanticTag(k, v) })),
+                    ContentType.Application.Json
+                ))
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            throw PanoramaxException("Could not reach Panoramax: $e", isUnreachable = true)
+        }
+        if (response.status != HttpStatusCode.OK) {
+            throw PanoramaxException("Failed to add semantics to Panoramax picture $pictureId " + response.errorText())
+        }
+        Log.d(TAG, "Added semantics ${semantics.keys} to picture $pictureId")
+        return true
     }
 
     private suspend fun createUploadSet(baseUrl: String, token: String, fileCount: Int): String {
@@ -228,3 +257,13 @@ private data class FileRejection(val reason: String, val message: String? = null
 
 @Serializable
 private data class SemanticTag(val key: String, val value: String)
+
+@Serializable
+private data class PatchPictureRequest(val semantics: List<SemanticTag>)
+
+/** The id of the picture at [pictureUrl] if it is one of the Panoramax instance at [baseUrl] */
+internal fun getPictureId(baseUrl: String, pictureUrl: String): String? {
+    val prefix = baseUrl + "api/pictures/"
+    if (!pictureUrl.startsWith(prefix)) return null
+    return pictureUrl.removePrefix(prefix).substringBefore('/').takeIf { it.isNotEmpty() }
+}

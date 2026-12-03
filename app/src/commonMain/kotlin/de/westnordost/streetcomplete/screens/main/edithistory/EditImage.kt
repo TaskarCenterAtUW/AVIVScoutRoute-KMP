@@ -16,7 +16,11 @@ fun EditImage(
     modifier: Modifier = Modifier
 ) {
     BoxWithConstraints(modifier) {
-        edit.icon?.let {
+        // AVIV: a new feature shows its preset's icon (F11)
+        val featureIcon = de.westnordost.streetcomplete.aviv.createfeature.rememberFeatureEditIcon(edit)
+        if (featureIcon != null) {
+            Image(featureIcon, null, Modifier.size(maxWidth))
+        } else edit.icon?.let {
             Image(painterResource(it), null)
         }
         edit.overlayIcon?.let {

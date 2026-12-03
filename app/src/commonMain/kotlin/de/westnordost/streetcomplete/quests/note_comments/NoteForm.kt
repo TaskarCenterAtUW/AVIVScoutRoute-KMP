@@ -64,10 +64,13 @@ fun NoteForm(
     val hasCamera = rememberHasCamera()
     var path by rememberSaveable { mutableStateOf<String?>(null) }
     val coroutineScope = rememberCoroutineScope()
+    // AVIV: records where the camera pointed, for Panoramax
+    val avivRecordPhotoMetadata = de.westnordost.streetcomplete.aviv.photos.rememberNotePhotoMetadataRecorder()
     val takePhotoLauncher = rememberTakePhotoLauncher { file ->
         val path2 = path ?: return@rememberTakePhotoLauncher
         coroutineScope.launch(Dispatchers.IO) {
             if (file != null) {
+                if (de.westnordost.streetcomplete.aviv.AvivFeatures.hideUpstreamFeatures) avivRecordPhotoMetadata(path2)
                 FileKit.compressPhotoAndOverwrite(PlatformFile(path2))
                 onImagePathsChange(imagePaths + path2)
             } else {

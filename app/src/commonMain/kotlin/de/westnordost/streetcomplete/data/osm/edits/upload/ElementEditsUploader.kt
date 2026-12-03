@@ -39,6 +39,8 @@ class ElementEditsUploader(
     // AVIV: uploads a long-form photo to Panoramax and puts its URL into the edit first, see
     // PendingPhotoUploader (a function with a no-op default, so upstream's tests stay unchanged)
     private val uploadPendingPhoto: suspend (ElementEdit) -> ElementEdit = { it },
+    // AVIV: after an edit was uploaded, e.g. to add a new node's id to its photos (best effort)
+    private val onUploadedEdit: suspend (ElementEdit, MapDataUpdates) -> Unit = { _, _ -> },
 ) {
     var uploadedChangeListener: OnUploadedChangeListener? = null
 
@@ -73,6 +75,7 @@ class ElementEditsUploader(
             elementEditsController.markSynced(edit, updates)
             mapDataController.updateAll(updates)
             noteEditsController.updateElementIds(updates.idUpdates)
+            onUploadedEdit(edit, updates) // AVIV
 
             if (edit.action is IsRevertAction) {
                 statisticsController.subtractOne(edit.type.name, edit.position)

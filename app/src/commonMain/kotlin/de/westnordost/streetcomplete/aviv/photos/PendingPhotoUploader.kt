@@ -3,6 +3,9 @@ package de.westnordost.streetcomplete.aviv.photos
 import de.westnordost.streetcomplete.data.osm.edits.ElementEdit
 import de.westnordost.streetcomplete.data.osm.edits.ElementEditsDao
 import de.westnordost.streetcomplete.data.osm.edits.create.CreateNodeAction
+import de.westnordost.streetcomplete.data.osm.mapdata.ElementType
+import de.westnordost.streetcomplete.data.osm.mapdata.MapDataUpdates
+import kotlinx.coroutines.CancellationException
 import de.westnordost.streetcomplete.data.osm.edits.update_tags.StringMapChanges
 import de.westnordost.streetcomplete.data.osm.edits.update_tags.StringMapEntryAdd
 import de.westnordost.streetcomplete.data.osm.edits.update_tags.StringMapEntryChange
@@ -116,6 +119,28 @@ class PendingPhotoUploader(
         fileSystem.delete(path, mustExist = false)
         Log.d(TAG, "Uploaded the photo of edit ${edit.id}: $url")
         return uploaded
+    }
+
+    /** Called by upstream's ElementEditsUploader after an edit was uploaded: a new feature's node
+     *  now has its id, which is added to its photos on Panoramax (semantic "element_id", like the
+     *  photos of existing elements get at upload). Best effort, as in the old app: the edit is
+     *  uploaded already, so a failure is only logged. */
+    suspend fun onUploaded(edit: ElementEdit, updates: MapDataUpdates) {
+        val action = edit.action as? CreateNodeAction ?: return
+        val urls = action.tags.filterKeys { it.startsWith(NEW_FEATURE_IMAGE_TAG_PREFIX) }.values
+            .filterNot(::isPendingPhotoTagValue)
+        if (urls.isEmpty()) return
+        val nodeId = updates.idUpdates.firstOrNull { it.elementType == ElementType.NODE }?.newElementId ?: return
+        val semantics = mapOf(PanoramaxApiClient.ELEMENT_ID to "node/$nodeId")
+        for (url in urls) {
+            try {
+                panoramaxApiClient.addSemantics(url, semantics)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Could not add the node id to the photo $url of edit ${edit.id}: ${e.message}")
+            }
+        }
     }
 
     private fun persist(edit: ElementEdit): ElementEdit {

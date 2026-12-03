@@ -354,6 +354,20 @@ Sidewalks Way #6). Layout taken from the old `cell_long_form_item_image_grid` / 
   AVIV 94/94, edits/notes uploader tests pass, iOS compiles.
 - Edit history shows these edits as "Add new feature" with the pushpin (the old app showed the preset's icon: not yet).
 
+## F11/notes follow-ups (2026-12-03)
+- New node id → its Panoramax pictures: `PanoramaxApiClient.addSemantics` (PATCH api/pictures/{id}, `element_id=node/<id>`),
+  called by `PendingPhotoUploader.onUploaded` via a new optional `onUploadedEdit` hook of ElementEditsUploader; best
+  effort (logged). VERIFIED (DEV 1765): Streetlight + photo → node 31; picture 39605cc0… has semantics element_id=node/31,
+  feature_type=Streetlight, source=new_feature, workspace_id=1765 (GET /api/search?ids=…).
+- Edit history: new features show their preset's icon (built-in or custom SVG, `findPresetFor` = most specific preset
+  whose tags the node has), else the pushpin. VERIFIED (streetlight SVG in the sidebar). The map marker of the selected
+  edit still shows the pushpin.
+- Note photos with camera direction: NoteForm records `<photo>.aviv.json` (bearing via CameraBearingSensor, declination
+  from the map position; time) right after the shot; `PanoramaxNotePhotos` sends both and deletes the sidecar after the
+  Panoramax upload. VERIFIED: note #4, picture ce8aec11… azimuth 287 (sidecar 286.7), capture time from the sidecar.
+  (Emulator: its virtual sensors give a bearing.)
+- Tests: CreateFeatureTest 9, NotePhotoMetadataTest 2; AVIV + uploaders 112/112; iOS compiles.
+
 ## Next step (resume here, 2026-11-20)
 Continue the rest of Phase 2 in this order (user, 2026-11-19; Firebase LAST):
 1. **Proactive token refresh while the app runs** (now only at shell start + on 401): e.g. a coroutine in the shell

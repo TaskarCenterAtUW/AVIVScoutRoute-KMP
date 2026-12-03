@@ -26,19 +26,23 @@ class PanoramaxNotePhotos(
 ) : PhotoServiceApiClient, PositionedPhotoUploader {
 
     override suspend fun upload(imagePaths: List<String>, position: LatLon, captureTime: Long): List<String> {
-        val photos = imagePaths.mapNotNull { path ->
-            if (!fileSystem.exists(Path(path))) return@mapNotNull null
+        val existing = imagePaths.filter { fileSystem.exists(Path(it)) }
+        val photos = existing.map { path ->
+            // recorded by the note form when the photo was taken (see NotePhotoMetadata)
+            val metadata = readNotePhotoMetadata(fileSystem, path)
             PanoramaxPhoto(
                 image = fileSystem.source(Path(path)).buffered().use { it.readByteArray() },
-                // the note form doesn't record the camera direction
-                bearing = null,
-                captureTime = captureTime,
+                bearing = metadata?.bearing,
+                captureTime = metadata?.capturedAt ?: captureTime,
                 semantics = emptyMap(),
             )
         }
         if (photos.isEmpty()) return emptyList()
         try {
-            return panoramaxApiClient.upload(photos, position)
+            val urls = panoramaxApiClient.upload(photos, position)
+            // a retry finds the pictures on Panoramax already, with their direction
+            existing.forEach { deleteNotePhotoMetadata(fileSystem, it) }
+            return urls
         } catch (e: PanoramaxException) {
             // like a failure of StreetComplete's photo service: the note stays unsynced
             throw ConnectionException(e.message, e)

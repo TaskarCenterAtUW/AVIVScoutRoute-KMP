@@ -22,6 +22,11 @@ import dev.mokkery.answering.returns
 import dev.mokkery.every
 import dev.mokkery.matcher.any
 import dev.mokkery.mock
+import de.westnordost.streetcomplete.data.osm.mapdata.ElementIdUpdate
+import de.westnordost.streetcomplete.data.osm.mapdata.ElementType
+import de.westnordost.streetcomplete.data.osm.mapdata.MapDataUpdates
+import io.ktor.client.request.HttpRequestData
+import io.ktor.http.content.TextContent
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -156,5 +161,56 @@ class CreateFeatureTest {
         val edit = ElementEdit(1, AddFeaturePreset, ElementPointGeometry(position), "survey", 1000L, false, CreateNodeAction(position, tags), true)
 
         assertEquals(mapOf("amenity" to "bench"), (uploader.uploadPendingPhoto(edit).action as CreateNodeAction).tags)
+    }
+
+    @Test fun `the id of an uploaded new node is added to its photos`(): Unit = runBlocking {
+        val requests = mutableListOf<HttpRequestData>()
+        val panoramax = PanoramaxApiClient(
+            HttpClient(MockEngine { request ->
+                requests += request
+                respond("{}", HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
+            }),
+            CurrentWorkspaceStore(mock<Settings> { every { getStringOrNull(any()) } returns "DEV:1765" }),
+        )
+        val uploader = PendingPhotoUploader(panoramax, mock<ElementEditsDao>(), SystemFileSystem, dir)
+        val base = de.westnordost.streetcomplete.aviv.workspace.Environment.DEV.panoramaxBaseUrl
+        val position = LatLon(17.45, 78.36)
+        val tags = mapOf(
+            "amenity" to "bench",
+            "ext:image_url1" to "${base}api/pictures/pic1/hd.jpg",
+            "ext:image_url2" to "https://elsewhere.example/api/pictures/x/hd.jpg",
+        )
+        val edit = ElementEdit(1, AddFeaturePreset, ElementPointGeometry(position), "survey", 1000L, true, CreateNodeAction(position, tags), true)
+
+        uploader.onUploaded(edit, MapDataUpdates(idUpdates = listOf(ElementIdUpdate(ElementType.NODE, -1, 30))))
+
+        val request = requests.single()
+        assertEquals("PATCH", request.method.value)
+        assertTrue(request.url.toString().endsWith("api/pictures/pic1"))
+        assertEquals("""{"semantics":[{"key":"element_id","value":"node/30"}]}""", (request.body as TextContent).text)
+    }
+
+    @Test fun `a failure to add the node id is not an error`(): Unit = runBlocking {
+        val panoramax = PanoramaxApiClient(
+            HttpClient(MockEngine { respond("down", HttpStatusCode.InternalServerError) }),
+            CurrentWorkspaceStore(mock<Settings> { every { getStringOrNull(any()) } returns "DEV:1765" }),
+        )
+        val uploader = PendingPhotoUploader(panoramax, mock<ElementEditsDao>(), SystemFileSystem, dir)
+        val base = de.westnordost.streetcomplete.aviv.workspace.Environment.DEV.panoramaxBaseUrl
+        val position = LatLon(17.45, 78.36)
+        val tags = mapOf("amenity" to "bench", "ext:image_url1" to "${base}api/pictures/pic1/hd.jpg")
+        val edit = ElementEdit(1, AddFeaturePreset, ElementPointGeometry(position), "survey", 1000L, true, CreateNodeAction(position, tags), true)
+
+        uploader.onUploaded(edit, MapDataUpdates(idUpdates = listOf(ElementIdUpdate(ElementType.NODE, -1, 30))))
+    }
+
+    @Test fun `preset of a new feature's tags`() {
+        val lamp = FeaturePreset("Streetlight", "streetlight", mapOf("highway" to "street_lamp"))
+        val solarLamp = FeaturePreset("Solar light", null, mapOf("highway" to "street_lamp", "ext:power" to "solar"))
+        val presets = listOf(bench, lamp, solarLamp)
+        assertEquals(bench, presets.findPresetFor(mapOf("amenity" to "bench", "ext:notes" to "x", "ext:image_url1" to "u")))
+        assertEquals(lamp, presets.findPresetFor(mapOf("highway" to "street_lamp")))
+        assertEquals(solarLamp, presets.findPresetFor(mapOf("highway" to "street_lamp", "ext:power" to "solar")))
+        assertNull(presets.findPresetFor(mapOf("amenity" to "waste_basket")))
     }
 }

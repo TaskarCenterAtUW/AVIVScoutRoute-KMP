@@ -399,7 +399,7 @@ val commonModule = module {
     single {
         val pendingPhotoUploader = get<de.westnordost.streetcomplete.aviv.photos.PendingPhotoUploader>()
         // AVIV: + upload of long-form photos
-        ElementEditsUploader(get(), get(), get(), get(), get(), get(), pendingPhotoUploader::uploadPendingPhoto)
+        ElementEditsUploader(get(), get(), get(), get(), get(), get(), pendingPhotoUploader::uploadPendingPhoto, pendingPhotoUploader::onUploaded)
     }
 
     single<ElementEditsSource> { get<ElementEditsController>() }

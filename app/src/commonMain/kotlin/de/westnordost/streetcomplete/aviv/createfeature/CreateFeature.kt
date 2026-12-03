@@ -38,3 +38,9 @@ fun presetIconDrawable(icon: String?): DrawableResource? {
 fun List<CustomIcon>.presetIconUrl(icon: String?): String? =
     if (icon.isNullOrBlank()) null
     else firstOrNull { it.name == icon && it.type == "feature-preset" }?.url
+
+/** The preset a node with [tags] was added from: the one whose tags are all in [tags] (the node
+ *  has more, e.g. ext:notes), the most specific one if several match (as the old app) */
+fun List<FeaturePreset>.findPresetFor(tags: Map<String, String>): FeaturePreset? =
+    filter { it.tags.isNotEmpty() && tags.entries.containsAll(it.tags.entries) }
+        .maxByOrNull { it.tags.size }

@@ -508,6 +508,11 @@ fun MainScreen(
             overlay = {
                 sheet.formMapOverlay?.invoke(this)
 
+                // AVIV: the old app's pin where the map was long-pressed, while the menu is open
+                if (showMapContextMenu && de.westnordost.streetcomplete.aviv.AvivFeatures.hideUpstreamFeatures) {
+                    lastMapLongClick?.let { de.westnordost.streetcomplete.aviv.ui.LongPressPin(it.screenOffset) }
+                }
+
                 GeographicLayout(Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
                     val shownEdit = sheet.shownEdit?.edit
                     shownEdit?.position?.toPosition()?.let { position ->
@@ -693,7 +698,9 @@ fun MainScreen(
         onClickOpenLocation = {
             lastMapLongClick?.let { mapAppLauncher.openAt(it.position, mapState.cameraPosition.zoom) }
         },
-        offset = lastMapLongClick?.screenOffset ?: DpOffset.Zero,
+        // AVIV: right of the long-press pin (LongPressPin), not over it
+        offset = (lastMapLongClick?.screenOffset ?: DpOffset.Zero) +
+            if (de.westnordost.streetcomplete.aviv.AvivFeatures.hideUpstreamFeatures) DpOffset(28.dp, 0.dp) else DpOffset.Zero,
     )
 
     //endregion

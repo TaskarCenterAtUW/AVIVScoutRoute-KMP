@@ -367,6 +367,10 @@ Sidewalks Way #6). Layout taken from the old `cell_long_form_item_image_grid` / 
   Panoramax upload. VERIFIED: note #4, picture ce8aec11… azimuth 287 (sidecar 286.7), capture time from the sidecar.
   (Emulator: its virtual sensors give a bearing.)
 - Tests: CreateFeatureTest 9, NotePhotoMetadataTest 2; AVIV + uploaders 112/112; iOS compiles.
+- (user, 2026-12-03) Long-press: the old app's red pin (`aviv/ui/LongPressPin`, 48dp, ground shadow) at the pressed
+  point while the menu is open (gone on dismiss); the menu moved 28dp right so it doesn't cover it. Edit history: a
+  custom SVG preset icon was blurry (rememberAsyncImagePainter decoded it at its intrinsic size) → `FeatureEditIcon`
+  uses AsyncImage, which decodes at the shown size. Both VERIFIED on the emulator.
 
 ## Next step (resume here, 2026-11-20)
 Continue the rest of Phase 2 in this order (user, 2026-11-19; Firebase LAST):

@@ -371,6 +371,9 @@ Sidewalks Way #6). Layout taken from the old `cell_long_form_item_image_grid` / 
   point while the menu is open (gone on dismiss); the menu moved 28dp right so it doesn't cover it. Edit history: a
   custom SVG preset icon was blurry (rememberAsyncImagePainter decoded it at its intrinsic size) → `FeatureEditIcon`
   uses AsyncImage, which decodes at the shown size. Both VERIFIED on the emulator.
+- (user) The map pin of the selected edit (and its off-screen pointer) showed the pushpin for a new feature: now the
+  preset's icon (`rememberFeatureEditPinIcon`; custom SVGs via `rememberCustomIconPainter` = vector painter from
+  CustomIconCache). VERIFIED (streetlight pin).
 
 ## Next step (resume here, 2026-11-20)
 Continue the rest of Phase 2 in this order (user, 2026-11-19; Firebase LAST):

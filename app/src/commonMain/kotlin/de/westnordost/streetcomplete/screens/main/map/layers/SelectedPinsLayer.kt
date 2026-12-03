@@ -31,7 +31,12 @@ import org.maplibre.spatialk.geojson.MultiPoint
  *  */
 @MaplibreComposable
 @Composable
-fun SelectedPinsLayer(icon: DrawableResource, pinPositions: Collection<LatLon>) {
+fun SelectedPinsLayer(
+    icon: DrawableResource,
+    pinPositions: Collection<LatLon>,
+    // AVIV: an icon that isn't a resource (e.g. a new feature's preset icon), instead of [icon]
+    iconPainter: androidx.compose.ui.graphics.painter.Painter? = null,
+) {
     val pinsSize = remember { Animatable(0.1f) }
     LaunchedEffect(pinPositions, icon) {
         pinsSize.snapTo(0.1f)
@@ -48,7 +53,7 @@ fun SelectedPinsLayer(icon: DrawableResource, pinPositions: Collection<LatLon>) 
     SymbolLayer(
         id = "selected-pins-layer",
         source = source,
-        iconImage = image(pinPainter(painterResource(icon)), size = DpSize(71.dp, 71.dp)),
+        iconImage = image(pinPainter(iconPainter ?: painterResource(icon)), size = DpSize(71.dp, 71.dp)),
         iconSize = const(pinsSize.value),
         iconPadding = const(DpPadding(
             left = 2.5.dp,

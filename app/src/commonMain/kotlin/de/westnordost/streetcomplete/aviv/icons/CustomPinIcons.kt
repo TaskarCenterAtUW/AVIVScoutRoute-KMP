@@ -2,6 +2,8 @@ package de.westnordost.streetcomplete.aviv.icons
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalDensity
@@ -55,6 +57,18 @@ fun CustomPinIconsEffect(
             missing = missing - done
         }
     }
+}
+
+/** The custom icon at [url] (downloaded or from disk) as a painter (SVG: a vector painter, sharp
+ *  at any size), or null while loading or if it can't be loaded */
+@Composable
+fun rememberCustomIconPainter(url: String, cache: CustomIconCache = koinInject()): Painter? {
+    val density = LocalDensity.current
+    val painter by produceState<Painter?>(null, url, density) {
+        val bytes = cache.get(url) ?: return@produceState
+        value = withContext(Dispatchers.Default) { bytes.toPainter(density) }
+    }
+    return painter
 }
 
 private fun ByteArray.toPainter(density: Density): Painter? =

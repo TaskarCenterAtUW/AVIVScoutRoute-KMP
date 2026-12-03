@@ -70,3 +70,5 @@ Keep this list short and up to date: these are the places to check during each u
 | `app/src/commonMain/.../screens/main/edithistory/EditImage.kt` | new-feature edits show their preset's icon (`rememberFeatureEditIcon`) | F11, like the old app | yes |
 | `app/src/commonMain/.../quests/note_comments/NoteForm.kt` | after a photo is taken: `rememberNotePhotoMetadataRecorder` writes `<photo>.aviv.json` (camera direction, time) when `hideUpstreamFeatures` | note photos on Panoramax with direction | yes |
 | `app/src/commonMain/.../screens/main/MainScreen.kt` (again) | `LongPressPin` in the map overlay while the long-press menu is open; the menu's offset +28dp right so it doesn't cover the pin | the old app's pin at the long-pressed point | yes |
+| `app/src/commonMain/.../screens/main/map/layers/SelectedPinsLayer.kt` | optional `iconPainter` instead of the resource `icon` | F11: the selected new-feature edit's map pin shows its preset icon | yes |
+| `app/src/commonMain/.../screens/main/map/MainMapContent.kt`, `MainScreen.kt` (again) | selected edit's map pin and off-screen pointer use `rememberFeatureEditPinIcon` | F11 | yes |

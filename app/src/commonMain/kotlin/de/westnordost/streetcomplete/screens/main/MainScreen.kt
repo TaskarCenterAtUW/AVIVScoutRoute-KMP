@@ -517,12 +517,14 @@ fun MainScreen(
                     val shownEdit = sheet.shownEdit?.edit
                     shownEdit?.position?.toPosition()?.let { position ->
                         val icon = shownEdit.icon ?: Res.drawable.empty_128
+                        // AVIV: a new feature shows its preset's icon (F11)
+                        val avivIcon = de.westnordost.streetcomplete.aviv.createfeature.rememberFeatureEditPinIcon(shownEdit)
                         PointerPinButton(
                             targetPosition = position,
                             onClick = ::jumpToEdit,
                             contentPadding = PaddingValues(6.dp),
                         ) {
-                            Image(painterResource(icon), null, modifier = Modifier.size(36.dp))
+                            Image(avivIcon ?: painterResource(icon), null, modifier = Modifier.size(36.dp))
                         }
                     }
 

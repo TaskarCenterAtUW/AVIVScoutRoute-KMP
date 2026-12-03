@@ -221,7 +221,9 @@ internal fun MainMapContent(
                 if (icon != null) {
                     SelectedPinsLayer(
                         icon = icon,
-                        pinPositions = listOf(selectedEdit.edit.position)
+                        pinPositions = listOf(selectedEdit.edit.position),
+                        // AVIV: a new feature shows its preset's icon (F11)
+                        iconPainter = de.westnordost.streetcomplete.aviv.createfeature.rememberFeatureEditPinIcon(selectedEdit.edit),
                     )
                 }
             } else if (selectedOverlayElement?.element != null) {

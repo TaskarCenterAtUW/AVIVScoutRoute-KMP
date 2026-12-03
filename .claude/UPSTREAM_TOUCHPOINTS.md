@@ -73,3 +73,4 @@ Keep this list short and up to date: these are the places to check during each u
 | `app/src/commonMain/.../screens/main/map/layers/SelectedPinsLayer.kt` | optional `iconPainter` instead of the resource `icon` | F11: the selected new-feature edit's map pin shows its preset icon | yes |
 | `app/src/commonMain/.../screens/main/map/MainMapContent.kt`, `MainScreen.kt` (again) | selected edit's map pin and off-screen pointer use `rememberFeatureEditPinIcon` | F11 | yes |
 | `.github/workflows/*.yml` | renamed to `*.yml.disabled` (as upstream's own `lint.yml.disabled`) | own GitHub repo (user, 2026-12-03): upstream's CI not wanted; tests run in the Android repo's actions. On a merge, an upstream change to one of these gives a rename/modify conflict: keep it disabled | until we add our own CI |
+| `README.md` | replaced with the AVIV ScoutRoute README (StreetComplete credited under "License and credits") | own GitHub repo (user, 2026-12-03) | yes: on a merge, keep ours |

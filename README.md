@@ -1,85 +1,77 @@
-![StreetComplete](.github/images/feature_graphic.png)
+# AVIV ScoutRoute (Kotlin Multiplatform)
 
-StreetComplete is an easy to use editor of OpenStreetMap data available for Android and iOS. It can be used without any OpenStreetMap-specific knowledge. It asks simple questions, with answers directly used to edit and improve OpenStreetMap data. The app is aimed at users who do not know anything about OSM tagging schemes but still want to contribute to OpenStreetMap.
+AVIV ScoutRoute is a field data collection app from the [Taskar Center for Accessible Technology](https://tcat.cs.washington.edu/) (University of Washington). Surveyors log in with their TDEI account and open a workspace. They then answer questions about sidewalks, crossings, kerbs and other features on the map, and attach photos. Their answers are saved as OpenStreetMap-style edits in the workspace.
 
-StreetComplete automatically looks for nearby places where a survey is needed and shows them as quest markers on its map. Each of these quests can then be solved on site by answering a simple question. For example, tapping on a marker may show the question "What is the name of this road?", with a text field to answer it.
-More examples are shown in the screenshots below.
+This repository is the next version of the app, for **Android and iOS** from one codebase. It is a fork of [StreetComplete](https://github.com/streetcomplete/StreetComplete) (from release `v64.1`), which already runs on both platforms with Kotlin Multiplatform and Compose Multiplatform. It replaces the Android-only [GoInfoGame-Android](https://github.com/TaskarCenterAtUW/GoInfoGame-Android) app and the separate iOS app. The Android app keeps the same app id (`net.opentoall.aviv.scoutroute`), so it installs as an update of the current Play Store app.
 
-The user's answer is automatically processed and uploaded directly into the OSM database. Edits are done in meaningful changesets using the user's OSM account.
-Since the app is meant to be used on a survey, it can be used offline and is
-economic with data usage.
+> **Status: in development.** The Android app is tested on the emulator against the DEV and STAGE environments. The iOS target compiles but has not been tested on a device yet.
 
-To make the app easy to use, quests are limited to those answerable by asking simple questions.
+## Features
 
-- See the [latest release notes](https://github.com/streetcomplete/StreetComplete/releases).
+- **Login and workspaces:** TDEI login (DEV / STAGE / PROD; the environment can only be changed in debug builds), the list of nearby workspaces, and switching between them. Each workspace has its own local database.
+- **Long-form quests:** each workspace's schema defines its quest types (element types, questions, dependent questions, numeric limits, images), and the quests appear as map pins. Pins use the workspace's custom icons.
+- **Photos:** photos taken for quests, notes and new features are uploaded to [Panoramax](https://panoramax.fr/), with their position, camera direction and capture time.
+- **Long-press menu:** create a note, or add a new feature from the workspace's feature presets.
+- **Imagery:** the layers button lists the background imagery that covers the map area.
+- **Edit history:** undo your edits. New features show their preset's icon.
+- **Own UI:** top bar with workspace, upload and Manage Quests; My Profile screen.
 
-## Screenshots
+StreetComplete features AVIV doesn't use (its built-in quests, overlays, tracks, statistics, achievements, etc.) are hidden instead of deleted, with `AvivFeatures.hideUpstreamFeatures`. This keeps merges from StreetComplete small.
 
-<img src="metadata/en/images/phoneScreenshots/1_quests.png" width="240"/> <img src="metadata/en/images/phoneScreenshots/2_cycleway.png" width="240"/> <img src="metadata/en/images/phoneScreenshots/3_surface.png" width="240"/> <img src="metadata/en/images/phoneScreenshots/4_places.png" width="240"/> <img src="metadata/en/images/phoneScreenshots/5_note.png" width="240"/> <img src="metadata/en/images/phoneScreenshots/6_collection_times.png" width="240"/> <img src="metadata/en/images/phoneScreenshots/7_parking.png" width="240"/> <img src="metadata/en/images/phoneScreenshots/8_statistics.png" width="240"/>
+Not done yet: proactive token refresh, force-update check, `avivscr://` deep-link login, biometric login, Firebase, and testing on an iOS device.
 
-## Download
+## Project layout
 
-[<img src=".github/images/google-play-badge.svg" alt="Get it on Google Play" height="40">](https://play.google.com/store/apps/details?id=de.westnordost.streetcomplete)
-[<img src=".github/images/f-droid-badge.svg" alt="Get it on F-Droid" height="40">](https://f-droid.org/packages/de.westnordost.streetcomplete/)
-[<img src=".github/images/github-badge.png" alt="Download APK from GitHub" height="40">](https://github.com/streetcomplete/StreetComplete/releases/latest)
-[<img src=".github/images/app-store-badge.svg" alt="Download on the App Store" height="40">](https://testflight.apple.com/join/K1u3eUU5) <!-- https://apps.apple.com/app/id6808344816 -->
+| Path | What it is |
+|---|---|
+| `app/src/commonMain/kotlin/de/westnordost/streetcomplete/aviv/` | the AVIV code: `auth`, `workspace`, `shell`, `longform`, `photos`, `createfeature`, `imagery`, `icons`, `ui`, … |
+| `app/src/commonTest/.../aviv/` | tests for the AVIV code |
+| `androidApp/` | the Android app; AVIV's app id and version are at the end of `build.gradle.kts` |
+| `iosApp/` | the Xcode project of the iOS app |
+| `.claude/PROGRESS.md` | the development log: what is done, how it was tested, what's next |
+| `.claude/UPSTREAM_TOUCHPOINTS.md` | **every change to StreetComplete's own files**, and why. Keep it up to date: merges from StreetComplete depend on it |
 
-## Quests
+The app's version is `aviv.versionName` / `aviv.versionCode` in `gradle.properties`.
 
-There are quite a few different quest types now and more will be added over time.
-You can see a community-managed [list of all quests in the OSM wiki](https://wiki.openstreetmap.org/wiki/StreetComplete/Quests).
+## Building
 
-## FAQ
+**Requirements:** JDK 25 (Android Studio's bundled JBR is fine) and the Android SDK. For iOS you also need a Mac with Xcode.
 
-You can find a list of [frequently asked questions in the wiki](https://wiki.openstreetmap.org/wiki/StreetComplete/FAQ).
+1. Copy `secrets.properties.example` to `secrets.properties` and fill in the Panoramax tokens. This file is gitignored. Environment variables with the same name in UPPER_SNAKE_CASE (e.g. `PANORAMAX_DEV_ACCESS_TOKEN`) take precedence, e.g. in CI.
+2. Android:
+   ```sh
+   JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" ./gradlew :androidApp:assembleDebug
+   ```
+   The debug build installs next to the production app (id suffix `.debug`).
+3. iOS: open `iosApp/iosApp.xcodeproj` in Xcode and run. Xcode's build phase runs Gradle, which needs JDK 25. If Gradle can't find it, add this line to `~/.gradle/gradle.properties`:
+   ```
+   org.gradle.java.installations.paths=/Applications/Android Studio.app/Contents/jbr/Contents/Home
+   ```
+   If the app on the device still looks like plain StreetComplete, the Gradle step failed: check the Xcode build log.
 
-## Contributing
+**Tests** (the desktop JVM target is the fastest):
+```sh
+./gradlew :app:desktopTest --tests 'de.westnordost.streetcomplete.aviv.*'
+```
+Tests never contact real OpenStreetMap or TDEI servers; they use Ktor's `MockEngine`.
 
-This is an active open-source project, so you can get involved in it easily!
-You can do so **without any programming or OpenStreetMap knowledge**! Just choose a task that you like.
+## Branches and updates from StreetComplete
 
-Here are a few things you can do:
+- `kmp-port` is the main branch.
+- `master` is an unchanged copy of StreetComplete's `master`.
 
-- 🐛 [Test and report issues](CONTRIBUTING.md#testing-and-reporting-issues)
-- 📃 [Translate the app into your language](CONTRIBUTING.md#translating-the-app)
-- 🕵️ [Solve notes left by StreetComplete users](CONTRIBUTING.md#solving-notes)
-- 💡 [Suggest new quests](CONTRIBUTING.md#suggesting-new-quests), or, even better, [implement them](CONTRIBUTING.md#developing-new-quests).
-- ➕ [and more…](CONTRIBUTING.md)
+StreetComplete's GitHub Actions workflows are disabled (`.github/workflows/*.yml.disabled`); tests run in the Android repository's actions for now.
 
-Also, if you like StreetComplete, **spread the word**! ❤️
+To bring in a new StreetComplete release, merge its **release tag**, not `master`:
 
-## License
+```sh
+git remote add upstream https://github.com/streetcomplete/StreetComplete.git   # once
+git fetch upstream --tags
+git merge v65.0
+```
 
-This software is released under the terms of the [GNU General Public License v3.0 only](http://www.gnu.org/licenses/gpl-3.0.html).
+Conflicts should only be in the files listed in `.claude/UPSTREAM_TOUCHPOINTS.md`. Don't open pull requests from this fork to StreetComplete.
 
-## Sponsors
+## License and credits
 
-<a href="https://nlnet.nl/discovery/"><img src=".github/images/logo_nlnet.svg" alt="nlnet" height="100"/></a><br/>
-The **NLnet foundation** sponsored development on this app in four individual grants with funds from the European Commission:<br/>
-
-- A grant from <a href="https://nlnet.nl/project/StreetComplete-multiplatform/">2025</a> allowed Tobias Zwick to finish migrating the app to a multiplatform, so that it runs also on iOS (see <a href="https://github.com/streetcomplete/StreetComplete/issues/5421">ticket</a>)
-- In <a href="https://nlnet.nl/project/StreetComplete-Together/">2021</a>, a grant enabled Tobias Zwick to work about five months on the app - most notably, implement the overlays functionality and measuring with AR.
-- In <a href="https://www.openstreetmap.org/user/Mateusz%20Konieczny/diary/368849">2019</a> and <a href="https://www.openstreetmap.org/user/Mateusz%20Konieczny/diary/397825">2021</a>, Mateusz Konieczny each got a grant to work on StreetComplete with a focus on improvements on UI and data collection
-
-<br/>
-
-<a href="https://github.com/sponsors/westnordost"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/images/logo_github_dark.svg"><img alt="GitHub Sponsors" width="80" src=".github/images/logo_github.svg"></picture></a> <a href="https://liberapay.com/westnordost"><img src=".github/images/logo_liberapay.svg" alt="Liberapay" width="80"/></a> <a href="https://www.patreon.com/westnordost"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/images/logo_patreon_dark.svg"><img alt="Patreon" width="80" src=".github/images/logo_patreon.svg"></picture></a><br/>
-Many users are currently supporting this app through <a href="https://github.com/sponsors/westnordost">GitHub sponsors</a>, <a href="https://liberapay.com/westnordost">Liberapay</a> and <a href="https://www.patreon.com/westnordost">Patreon</a>. If you like the app, you can join them ☺️ to support the continued development and maintenance of the app.
-
-<br/>
-
-<a href="https://www.jawg.io"><img src=".github/images/logo_jawgmaps.png" alt="JawgMaps" height="58"/></a><br>
-Since mid 2020, **JawgMaps** provides their vector map tiles service to StreetComplete for free, i.e. the background map displayed in the app.
-
-<br/>
-
-## Past Sponsors
-
-<a href="https://bmbf.de/"><img src=".github/images/logo_bmbf.png" alt="German Federal Ministry of Education and Research" height="140"/></a><a href="https://prototypefund.de/"><img src=".github/images/logo_prototypefund.svg" alt="Prototype Fund" height="140"/></a><br/>
-Within the frame of **Prototype Fund** <a href="https://www.prototypefund.de/projects/streetcomplete-fuer-ios">round 15</a> (March 2024 to August 2024), the German Federal Ministry of Education and Research sponsored Tobias Zwick to work on StreetComplete for iOS (see [progress report](https://github.com/streetcomplete/StreetComplete/issues/5421#issuecomment-2332402123))<br/><br>
-Development on this app was also sponsored in <a href="https://prototypefund.de/en/project/streetcomplete/">round 8</a> (September 2020 to February 2021) of the Prototype fund, with focus on collecting more data points and on general improvements of this app.
-
-<br/>
-
-<a href="https://osmfoundation.org/"><img src=".github/images/logo_osmf.png" alt="OpenStreetMap foundation" height="70"/></a><br/>
-In August 2020, the **OpenStreetMap foundation** funded the development of <a href="https://wiki.openstreetmap.org/wiki/Microgrants/Microgrants_2020/Proposal/Map_Maintenance_with_StreetComplete">Map Maintenance with StreetComplete</a> within the frame of the <a href="https://blog.openstreetmap.org/2020/07/01/osmf-microgrants-program-congratulations-to-selected-projects/">microgrants program</a>.<br/>
+Built on [StreetComplete](https://github.com/streetcomplete/StreetComplete) by Tobias Zwick and contributors. Like StreetComplete, this software is released under the terms of the [GNU General Public License v3.0 only](http://www.gnu.org/licenses/gpl-3.0.html) (see `LICENSE`).

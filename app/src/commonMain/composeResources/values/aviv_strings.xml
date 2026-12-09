@@ -209,4 +209,5 @@
     <string name="aviv_grant_permission">Grant Permission</string>
     <string name="aviv_location_services_off">%1$s needs location to be enabled to fetch workspaces nearby</string>
     <string name="aviv_enable_location">Enable location</string>
+    <string name="aviv_location_services_off_hint">Turn on Location Services in Settings → Privacy &amp; Security → Location Services.</string>
 </resources>

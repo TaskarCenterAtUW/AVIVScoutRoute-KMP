@@ -473,6 +473,13 @@ Sidewalks Way #6). Layout taken from the old `cell_long_form_item_image_grid` / 
 - VERIFIED on the emulator: reset permission → system dialog on start; deny → Access denied; Grant → dialog;
   deny again → Grant opens app settings; grant + back → workspace list; location off → Enable location opens
   location settings; on + back → list loads. iOS compiles.
+- iOS (maplibre-compose location sources): never asked = NotGranted(canRequest=true) → asked on start; denied =
+  canRequest=false → Grant opens the app's Settings page (iOS asks only once anyway). Two differences handled:
+  location services off globally reports the permission as DENIED → the gate collects the location updates also
+  without permission (`ServicesDisabled` when CLLocationManager.locationServicesEnabled() is false) and shows the
+  "turn it on" screen first; iOS can't open the Location Services settings (canOpenLocationServicesSettings =
+  false) → hint text "Settings → Privacy & Security → Location Services" instead of the button. Info.plist has
+  NSLocationWhenInUseUsageDescription. Android re-verified after this change (all cases incl. off/on on resume).
 
 ## Next step (resume here, 2026-11-20)
 Continue the rest of Phase 2 in this order (user, 2026-11-19; Firebase LAST):

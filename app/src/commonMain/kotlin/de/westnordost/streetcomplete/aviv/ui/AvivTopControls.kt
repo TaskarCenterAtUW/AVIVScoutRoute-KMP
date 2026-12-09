@@ -101,6 +101,7 @@ fun AvivTopControls(
     onClickProfile: () -> Unit,
     onClickUpload: () -> Unit,
     onClickDownload: () -> Unit,
+    onClickScreenReaderMode: () -> Unit,
     /** the position in the middle of the map, for the imagery available there */
     mapCenter: () -> LatLon,
     modifier: Modifier = Modifier,
@@ -172,6 +173,14 @@ fun AvivTopControls(
                     } else {
                         Icon(painterResource(Res.drawable.ic_aviv_sync_24), null)
                     }
+                }
+                Spacer(Modifier.width(8.dp))
+                // old app: between upload and manage quests
+                RoundBarButton(
+                    onClick = onClickScreenReaderMode,
+                    contentDescription = stringResource(Res.string.aviv_open_screen_reader_mode),
+                ) {
+                    Icon(painterResource(Res.drawable.ic_aviv_accessibility_24), null)
                 }
                 Spacer(Modifier.width(8.dp))
                 RoundBarButton(

@@ -165,4 +165,48 @@
     <string name="aviv_loading_workspace_details">Loading workspace details...</string>
     <string name="aviv_error_message">Error: %1$s</string>
     <string name="aviv_no_email_app">No email app found. Please contact us directly at: helpdesk@tdei.us</string>
+
+    <!-- screen reader mode (old app: FollowModeScreen, UndoEditsScreen) -->
+    <string name="aviv_screen_reader_mode">Screen Reader Mode</string>
+    <string name="aviv_open_screen_reader_mode">Open Screen Reader Mode</string>
+    <string name="aviv_close_screen_reader_mode">Close Screen Reader Mode</string>
+    <string name="aviv_nearest_quests">Nearest Quests: %1$s</string>
+    <string name="aviv_select_quest_to_answer">Select the quest and start answering.</string>
+    <string name="aviv_refresh_list">Refresh list</string>
+    <string name="aviv_no_quests_found">No Quests Found!</string>
+    <string name="aviv_no_quests_found_hint">Try moving to a different location to discover more quests.</string>
+    <string name="aviv_loading_quests">Loading quests…</string>
+    <string name="aviv_nearby_quest">You are %1$d meters from '%2$s' Quest, to the %3$s</string>
+    <string name="aviv_direction_north">North</string>
+    <string name="aviv_direction_north_east">North-East</string>
+    <string name="aviv_direction_east">East</string>
+    <string name="aviv_direction_south_east">South-East</string>
+    <string name="aviv_direction_south">South</string>
+    <string name="aviv_direction_south_west">South-West</string>
+    <string name="aviv_direction_west">West</string>
+    <string name="aviv_direction_north_west">North-West</string>
+    <string name="aviv_undo_edits">Undo Edits</string>
+    <string name="aviv_go_back_to_map">Go back to map view</string>
+    <string name="aviv_selected_type">Selected Type:</string>
+    <string name="aviv_start_answering">Start answering the questions</string>
+    <string name="aviv_hide_this_quest">Hide this quest</string>
+    <string name="aviv_not_now">Not now</string>
+    <string name="aviv_close_dialog">Close dialog</string>
+    <string name="aviv_close_undo_edits">Close undo edits screen</string>
+    <string name="aviv_undo_recent_changes">Undo your recent changes</string>
+    <string name="aviv_undo_select_hint">Select the quest based on date and time for preview &amp; revert</string>
+    <string name="aviv_no_edits_found">No Edits Found!</string>
+    <string name="aviv_no_edits_hint">New edits will appear here when a quest is answered</string>
+    <string name="aviv_go_back_previous">Go back to previous screen</string>
+    <string name="aviv_edit_type">Type: %1$s</string>
+    <string name="aviv_undo_following_changes">Undo the following changes?</string>
+    <string name="aviv_date_and_time">Date &amp; Time: %1$s</string>
+    <string name="aviv_revert_changes">Revert Changes</string>
+
+    <!-- location permission + location services on app start (old app: WorkSpaceActivity, PermissionHandler) -->
+    <string name="aviv_access_denied">Access denied</string>
+    <string name="aviv_location_rationale">Access to location is required to use the app</string>
+    <string name="aviv_grant_permission">Grant Permission</string>
+    <string name="aviv_location_services_off">%1$s needs location to be enabled to fetch workspaces nearby</string>
+    <string name="aviv_enable_location">Enable location</string>
 </resources>

@@ -140,18 +140,23 @@ fun AvivShell(
     val isProfileShown by viewModel.isProfileShown.collectAsState()
 
     when (screen) {
-        ShellScreen.Login -> AvivMaterial3Theme { LoginScreen(viewModel) }
-        ShellScreen.WorkspaceList ->
-            if (isProfileShown) {
-                NonPredictiveBackHandler { viewModel.hideProfile() }
-                AvivProfileScreen(
-                    viewModel = koinViewModel<SettingsViewModel>(),
-                    onClickShowQuestForms = null,
-                    onClickBack = viewModel::hideProfile,
-                )
-            } else {
-                AvivMaterial3Theme { WorkspaceListScreen(viewModel) }
+        // like the old app, location permission (and location turned on) first; in the main
+        // screen, upstream's own handling takes over
+        ShellScreen.Login -> AvivMaterial3Theme { LocationGate { LoginScreen(viewModel) } }
+        ShellScreen.WorkspaceList -> AvivMaterial3Theme {
+            LocationGate {
+                if (isProfileShown) {
+                    NonPredictiveBackHandler { viewModel.hideProfile() }
+                    AvivProfileScreen(
+                        viewModel = koinViewModel<SettingsViewModel>(),
+                        onClickShowQuestForms = null,
+                        onClickBack = viewModel::hideProfile,
+                    )
+                } else {
+                    WorkspaceListScreen(viewModel)
+                }
             }
+        }
         ShellScreen.Main -> content()
     }
 

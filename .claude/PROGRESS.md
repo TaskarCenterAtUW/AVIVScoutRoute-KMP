@@ -442,6 +442,38 @@ Sidewalks Way #6). Layout taken from the old `cell_long_form_item_image_grid` / 
   old app, which was all M3). Considered migrating AVIV's own screens to M3; user: leave it, both in parallel is fine.
   New AVIV screens: either works; M3 ones go inside `AvivMaterial3Theme` (colours derived from AvivColors).
 
+## Screen Reader Mode (old app's accessibility mode) (2026-12-09, user)
+- Old app: `screens/main/accessibility/FollowModeScreen.kt`, `UndoEditsScreen.kt`, `UndoChangesBottomSheet.kt`
+  (aviv-dev-latest; ArrivedBottomSheet + AccessibilityOverlayView were unused there, not ported), opened from a
+  toolbar button between upload and manage quests.
+- Port: `aviv/accessibility/ScreenReaderMode.kt` (M3, inside AvivMaterial3Theme, old layout and texts) +
+  `NearbyQuests.kt` (pure: 5 nearest visible quests within 250 m, tested in NearbyQuestsTest). Top bar button
+  `ic_aviv_accessibility_24` ("Open Screen Reader Mode"). Card → sheet Start answering (opens the quest form over
+  the list) / Hide this quest (no confirmation, as the old app) / Not now. Undo Edits: by day, newest first,
+  "Type: Sidewalks", sheet with upstream EditDescription + Revert Changes (disabled if not undoable).
+- Differences to the old app, on purpose: the direction is from the user TO the quest (old: the user's own
+  heading, the same for every quest); the list also refreshes when quests change (answered/hidden/downloaded);
+  back closes undo edits → mode; strings are resources.
+- VERIFIED on the emulator (geo fix 78.3770 17.4583 next to DEV 1765's sidewalks): list of 5 with plausible
+  distances/directions, start answering opens Way #2's form over the list, back closes the form then the mode,
+  undo edits list + sheet. Hide this quest and Revert not tried (would change the user's data). iOS compiles.
+
+## Location permission + location on, on app start (2026-12-09, user)
+- Old app (WorkSpaceActivity + PermissionHandler): on every start, before login, asks location (+ notifications)
+  itself; refused → "Access denied" + "Grant Permission" (asks again, or app settings when the system won't ask);
+  location off → "…needs location to be enabled…" + "Enable location"; re-checked on resume.
+- Port: `aviv/shell/LocationGate.kt` around Login and WorkspaceList in AvivShell (M3, old texts). Uses
+  maplibre-compose's LocationProvider (`permission`, `NotGranted.canRequest`, `requestPermission`), the
+  `ServicesDisabled` location event (collection restarted on each ON_RESUME) and `rememberSystemSettingsLauncher`.
+  Main screen: upstream's own handling as before.
+- Notifications: NOT asked (user agreed). The old app's only notification is WorkManager's sync progress one,
+  shown only on Android < 12 (expedited work as foreground service), where there is no such permission; its
+  "share feedback" reason matched no code. Background work doesn't need it (Android 13+: missing permission only
+  hides a foreground service's notification). Add with F13 Firebase if that brings feedback / push.
+- VERIFIED on the emulator: reset permission → system dialog on start; deny → Access denied; Grant → dialog;
+  deny again → Grant opens app settings; grant + back → workspace list; location off → Enable location opens
+  location settings; on + back → list loads. iOS compiles.
+
 ## Next step (resume here, 2026-11-20)
 Continue the rest of Phase 2 in this order (user, 2026-11-19; Firebase LAST):
 1. ~~Proactive token refresh while the app runs~~ **DROPPED (user, 2026-12-07)**: the TDEI hosts answer an expired

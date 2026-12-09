@@ -178,6 +178,8 @@ fun MainScreen(
     var shownMessage by remember { mutableStateOf<Message?>(null) }
     var showToast by remember { mutableStateOf<Toast?>(null) }
     var showMapContextMenu by remember { mutableStateOf(false) }
+    // AVIV: the old app's screen reader mode is shown instead of the map
+    var showScreenReaderMode by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     // retained while the context menu is dismissed so that it does not move during its exit animation
     var lastMapLongClick by remember { mutableStateOf<MapClick?>(null) }
     var lastQuestSolved by remember { mutableStateOf<QuestSolvedEvent?>(null) }
@@ -612,6 +614,7 @@ fun MainScreen(
                                 onClickProfile = onClickSettings,
                                 onClickUpload = ::onClickUpload,
                                 onClickDownload = ::onClickDownload,
+                                onClickScreenReaderMode = { showScreenReaderMode = true },
                                 mapCenter = { mapState.cameraPosition.center.toLatLon() },
                             )
                         }
@@ -619,6 +622,16 @@ fun MainScreen(
                 )
             },
         )
+
+        // AVIV: the old app's screen reader mode, over the map but below a quest form opened from it
+        if (showScreenReaderMode) {
+            de.westnordost.streetcomplete.aviv.accessibility.ScreenReaderMode(
+                position = location?.position?.toLatLon(),
+                editHistoryViewModel = editHistoryViewModel,
+                onClickQuest = { pendingSheetSelection = MainSheetSelection.Quest(it) },
+                onClose = { showScreenReaderMode = false },
+            )
+        }
 
         val dir = LocalLayoutDirection.current.dir
         AnimatedVisibility(

@@ -51,7 +51,9 @@ fun LazyQuestColumn(
                         modifier = Modifier.size(32.dp),
                     )
                     Text(
-                        text = stringResource(item.title),
+                        // AVIV: the quest type's name, as in Manage Quests (e.g. "Sidewalks")
+                        text = if (de.westnordost.streetcomplete.aviv.AvivFeatures.hideUpstreamFeatures) item.name
+                            else stringResource(item.title),
                         style = MaterialTheme.typography.body1
                     )
                 }

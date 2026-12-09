@@ -103,7 +103,10 @@ class ShowQuestFormsViewModelImpl(
         // are not reloaded automatically since there is no listenable callback from the
         // system for when the language changes
         launch(Default) {
-            questTitles.value = questTypeRegistry.associate { it.name to getString(it.title) }
+            // AVIV: search by the shown name (the quest type's name, see LazyQuestColumn)
+            questTitles.value = questTypeRegistry.associate {
+                it.name to if (de.westnordost.streetcomplete.aviv.AvivFeatures.hideUpstreamFeatures) it.name else getString(it.title)
+            }
         }
     }
 

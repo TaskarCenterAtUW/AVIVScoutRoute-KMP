@@ -125,7 +125,13 @@ class AddLongForm(
         var confirmHide by remember { mutableStateOf(false) }
         var confirmDiscard by remember { mutableStateOf(false) }
         val hasErrors = questions.hasErrors(answers)
-        val hasChanges = answers != seeded || photoState != initialPhotoState
+        // whether the user changed anything that a submit would apply (asks before discarding):
+        // not the raw state, which differs e.g. after selecting and deselecting a choice
+        val hasChanges = questions.tagChanges(seeded, answers, recheckEnabled = false).isNotEmpty() ||
+            photoState != initialPhotoState
+        // what a submit would apply now; nothing → submit button disabled (incl. the recheck, see tagChanges)
+        val pendingChanges = questions.tagChanges(seeded, answers) +
+            computePhotoSubmission(questions, answers, photoState, element.tags).tagChanges
 
         val photosDir: Path = koinInject(named("avivPhotosDir"))
         val fileSystem: FileSystem = koinInject()
@@ -179,6 +185,7 @@ class AddLongForm(
                 answers = answers,
                 onAnswersChange = { answers = it },
                 hasErrors = hasErrors,
+                canSubmit = pendingChanges.isNotEmpty(),
                 onClickSubmit = {
                     val photo = computePhotoSubmission(questions, answers, photoState, element.tags)
                     // an orphaned photo (no selected choice asks for it any more) is discarded

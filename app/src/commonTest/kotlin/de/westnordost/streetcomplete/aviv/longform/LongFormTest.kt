@@ -68,6 +68,13 @@ class LongFormTest {
         assertEquals(emptyMap(), questions.tagChanges(seeded, mapOf(4 to listOf("vegetation", "pole")), recheckEnabled = false))
     }
 
+    @Test fun `an answer emptied again is no change`() {
+        // e.g. a choice selected and deselected again, or text typed and deleted again
+        val seeded = questions.seedAnswers(mapOf("surface" to "asphalt"))
+        assertEquals(emptyMap(), questions.tagChanges(seeded, seeded + (4 to emptyList()), recheckEnabled = false))
+        assertEquals(emptyMap(), questions.tagChanges(seeded, seeded + (7 to listOf("")), recheckEnabled = false))
+    }
+
     @Test fun `clearing an answer removes the tag`() {
         val seeded = questions.seedAnswers(mapOf("width" to "36"))
         assertEquals(mapOf("width" to null), questions.tagChanges(seeded, seeded + (3 to listOf(""))))

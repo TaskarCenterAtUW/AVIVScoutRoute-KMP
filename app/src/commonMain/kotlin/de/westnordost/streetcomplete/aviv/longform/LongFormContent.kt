@@ -122,13 +122,15 @@ private data class ShownImage(val url: String, val question: LongFormQuestion, v
  *  and a workspace form has tens of questions, not thousands.
  *
  *  [hasErrors]: the submit button is drawn half transparent, but stays clickable (like the old
- *  app), so that [onClickSubmit] can tell the user why nothing happens. */
+ *  app), so that [onClickSubmit] can tell the user why nothing happens.
+ *  [canSubmit]: false if submitting would change nothing: then the submit button is disabled. */
 @Composable
 fun LongFormContent(
     questions: List<LongFormQuestion>,
     answers: LongFormAnswers,
     onAnswersChange: (LongFormAnswers) -> Unit,
     hasErrors: Boolean,
+    canSubmit: Boolean,
     onClickSubmit: () -> Unit,
     photoAttachment: PhotoAttachment,
     onTakePhoto: () -> Unit,
@@ -208,6 +210,7 @@ fun LongFormContent(
         // old quest_long_form_list: MaterialButton, 16dp margins, 16dp corners
         Button(
             onClick = onClickSubmit,
+            enabled = canSubmit,
             shape = RoundedCornerShape(16.dp),
             colors = ButtonDefaults.buttonColors(
                 backgroundColor = colors.primary,
@@ -643,6 +646,7 @@ private fun LongFormContentPreview() {
             answers = answers,
             onAnswersChange = { answers = it },
             hasErrors = false,
+            canSubmit = true,
             onClickSubmit = {},
             photoAttachment = PhotoAttachment.None,
             onTakePhoto = {},

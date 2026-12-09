@@ -57,6 +57,16 @@ class WorkspacesApiTest {
         assertEquals("true", url.parameters["gig_only"])
     }
 
+    @Test fun `user project groups`() = runBlocking {
+        val groups = api(body = """[{"tdei_project_group_id":"g1","project_group_name":"Group 1","roles":["member"],"x":1}]""")
+            .getUserProjectGroups(ENV, "user-1")
+        assertEquals(listOf(UserProjectGroup("g1", "Group 1", listOf("member"))), groups)
+        val url = requests.single().url
+        assertEquals(ENV.tdeiBaseUrl + "/project-group-roles/user-1", url.toString().substringBefore('?'))
+        assertEquals("100", url.parameters["page_size"])
+        assertEquals("1", url.parameters["page_no"])
+    }
+
     @Test fun `workspace details returns the body to store`() = runBlocking {
         val body = details("[" + element("Sidewalks") + "]")
         val (parsed, raw) = api(body = body).getWorkspaceDetails(ENV, 42)
@@ -88,7 +98,7 @@ class WorkspaceLongFormTest {
         assertEquals(1, longForm.customIcons.size)
     }
 
-    @Test fun `old shape is just the elements, with 90 days recency`() {
+    @Test fun `old shape is just the elements with 90 days recency`() {
         val longForm = parseWorkspaceDetails(details("[" + element("Sidewalks") + "]")).parseLongForm()!!
         assertEquals(90, longForm.recencyPeriodInDays)
         assertEquals(listOf("Sidewalks"), longForm.elements.map { it.elementType })

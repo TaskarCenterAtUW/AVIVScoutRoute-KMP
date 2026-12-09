@@ -22,7 +22,9 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
+import de.westnordost.streetcomplete.aviv.AvivPreferences
 
 /** Lets other screens (e.g. the main menu) ask the app shell to show the workspace list. A
  *  singleton, because upstream's navigation gives screens their own view model stores.
@@ -50,7 +52,12 @@ sealed interface ShellError {
 sealed interface WorkspacesState {
     data object WaitingForLocation : WorkspacesState
     data object Loading : WorkspacesState
-    data class Loaded(val workspaces: List<Workspace>) : WorkspacesState
+    /** [workspaces]: the ones the app can open (like the old app: external app access, OSW),
+     *  newest first. [projectGroupNames]: names of the user's project groups by id. */
+    data class Loaded(
+        val workspaces: List<Workspace>,
+        val projectGroupNames: Map<String, String> = emptyMap(),
+    ) : WorkspacesState
     data class Failed(val error: ShellError) : WorkspacesState
 }
 
@@ -62,6 +69,7 @@ class AvivShellViewModel(
     private val workspaceDetailsStore: WorkspaceDetailsStore,
     private val workspaceSwitcher: WorkspaceSwitcher,
     private val navigator: AvivShellNavigator,
+    private val preferences: AvivPreferences,
     private val now: () -> Long = ::nowAsEpochMilliseconds,
 ) : ViewModel() {
 
@@ -87,7 +95,11 @@ class AvivShellViewModel(
         return workspace.environment == s.environment
     }
 
-    val sessionExpired = loginController.sessionExpired
+    /** Show "Session expired" (the session ended without the user logging out) */
+    val isSessionExpiredShown = MutableStateFlow(false)
+
+    /** The old app's debug mode: environment selection on the login screen */
+    val debugMode: StateFlow<Boolean> = preferences.debugMode
 
     // login
     val environment = MutableStateFlow(Environment.PROD)
@@ -98,10 +110,19 @@ class AvivShellViewModel(
     val workspaces = MutableStateFlow<WorkspacesState>(WorkspacesState.WaitingForLocation)
     val openingWorkspaceId = MutableStateFlow<Long?>(null)
     val openWorkspaceError = MutableStateFlow<ShellError?>(null)
+    /** The project groups could not be loaded (the list itself is shown without their names) */
+    val projectGroupsError = MutableStateFlow<ShellError?>(null)
+    private var lastPosition: Pair<Double, Double>? = null
+
+    /** The profile is shown in front of the workspace list (the old app's avatar → UserActivity) */
+    val isProfileShown = MutableStateFlow(false)
 
     private val loginListener = object : UserLoginSource.Listener {
         override fun onLoggedIn() { session.value = loginController.session }
-        override fun onLoggedOut() { session.value = null }
+        override fun onLoggedOut() {
+            session.value = null
+            isProfileShown.value = false
+        }
     }
 
     init {
@@ -109,7 +130,11 @@ class AvivShellViewModel(
         loginController.checkSessionOnStart()
         session.value = loginController.session
         loginController.session?.let { environment.value = it.environment }
+        if (!preferences.debugMode.value) environment.value = Environment.PROD
         refreshIfAccessTokenExpiresSoon()
+        viewModelScope.launch {
+            loginController.sessionExpired.collect { isSessionExpiredShown.value = true }
+        }
     }
 
     override fun onCleared() {
@@ -138,7 +163,21 @@ class AvivShellViewModel(
         workspaces.value = WorkspacesState.WaitingForLocation
     }
 
-    fun consumeSessionExpired() = loginController.consumeSessionExpired()
+    fun consumeLoginError() { loginError.value = null }
+
+    /** Like the old app: switching debug mode off or on goes back to PROD */
+    fun setDebugMode(enabled: Boolean) {
+        preferences.setDebugMode(enabled)
+        environment.value = Environment.PROD
+    }
+
+    fun showProfile() { isProfileShown.value = true }
+    fun hideProfile() { isProfileShown.value = false }
+
+    fun consumeSessionExpired() {
+        loginController.consumeSessionExpired()
+        isSessionExpiredShown.value = false
+    }
 
     fun showWorkspaceList() { workspaceListRequested.value = true }
 
@@ -147,19 +186,58 @@ class AvivShellViewModel(
         workspaceListRequested.value = false
     }
 
+    /** Loads the workspaces around the position and the user's project groups (at the same time,
+     *  both results are applied together, like the old app) */
     fun loadWorkspaces(latitude: Double, longitude: Double) {
         val s = session.value ?: return
+        lastPosition = latitude to longitude
         viewModelScope.launch {
             workspaces.value = WorkspacesState.Loading
-            workspaces.value = try {
-                WorkspacesState.Loaded(workspacesApi.getMyWorkspaces(s.environment, latitude, longitude))
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: TdeiAuthException) {
-                WorkspacesState.Failed(ShellError.Api(e))
+            projectGroupsError.value = null
+            val groups = async { runCatchingApi { workspacesApi.getUserProjectGroups(s.environment, s.userId) } }
+            val list = async { runCatchingApi { workspacesApi.getMyWorkspaces(s.environment, latitude, longitude) } }
+            val groupsResult = groups.await()
+            val listResult = list.await()
+            groupsResult.exceptionOrNull()?.let { Log.w(TAG, "Loading project groups failed: $it", it.cause ?: it) }
+            listResult.exceptionOrNull()?.let { Log.w(TAG, "Loading workspaces failed: $it", it.cause ?: it) }
+            workspaces.value = listResult.fold(
+                onSuccess = { all ->
+                    WorkspacesState.Loaded(
+                        workspaces = all
+                            .filter { it.externalAppAccess == 1 && it.type == "osw" }
+                            .sortedByDescending { it.createdAt.orEmpty() },
+                        projectGroupNames = groupsResult.getOrNull().orEmpty()
+                            .associate { it.tdeiProjectGroupId to it.projectGroupName },
+                    )
+                },
+                onFailure = { WorkspacesState.Failed(ShellError.Api(it as TdeiAuthException)) }
+            )
+            // shown only if the list itself loaded (both usually fail together, e.g. offline)
+            if (listResult.isSuccess) {
+                projectGroupsError.value = groupsResult.exceptionOrNull()?.let { ShellError.Api(it as TdeiAuthException) }
             }
         }
     }
+
+    /** Loads the workspaces again at the last position (pull to refresh, retry). Returns false if
+     *  there is no position yet. */
+    fun refreshWorkspaces(): Boolean {
+        val (latitude, longitude) = lastPosition ?: return false
+        loadWorkspaces(latitude, longitude)
+        return true
+    }
+
+    fun consumeProjectGroupsError() { projectGroupsError.value = null }
+    fun consumeOpenWorkspaceError() { openWorkspaceError.value = null }
+
+    private suspend fun <T> runCatchingApi(block: suspend () -> T): Result<T> =
+        try {
+            Result.success(block())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: TdeiAuthException) {
+            Result.failure(e)
+        }
 
     /** Gets the workspace's details, stores them and opens the workspace (the app restarts) */
     fun openWorkspace(workspace: Workspace) {

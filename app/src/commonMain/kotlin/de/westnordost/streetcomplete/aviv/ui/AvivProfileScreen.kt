@@ -68,7 +68,6 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
-import org.koin.core.qualifier.named
 
 /** "My Profile", the old app's settings screen: the user, preferences, debug, log out, version.
  *  Uses upstream's [SettingsViewModel] for the preferences that upstream has.
@@ -77,17 +76,18 @@ import org.koin.core.qualifier.named
 @Composable
 fun AvivProfileScreen(
     viewModel: SettingsViewModel,
-    onClickShowQuestForms: () -> Unit,
+    /** null: no "Show Quest Forms" entry (the profile opened from the workspace list) */
+    onClickShowQuestForms: (() -> Unit)?,
     onClickBack: () -> Unit,
 ) {
     val loginController: TdeiLoginController = koinInject()
-    val isDebuggable: Boolean = koinInject(named("avivDebuggable"))
     val session = loginController.session
     val theme by viewModel.theme.collectAsState()
     val keepScreenOn by viewModel.keepScreenOn.collectAsState()
     val showZoomButtons by viewModel.showZoomButtons.collectAsState()
     val avivPreferences: AvivPreferences = koinInject()
     val lowBandwidthMode by avivPreferences.lowBandwidthMode.collectAsState()
+    val debugMode by avivPreferences.debugMode.collectAsState()
     var showThemeSelect by remember { mutableStateOf(false) }
     var showDeleteCacheConfirmation by remember { mutableStateOf(false) }
 
@@ -166,7 +166,7 @@ fun AvivProfileScreen(
                             ) { Text(stringResource(it.title)) }
                         }
                     }
-                    if (isDebuggable) {
+                    if (debugMode && onClickShowQuestForms != null) {
                         Divider()
                         SectionTitle(stringResource(Res.string.aviv_debug))
                         Preference(name = "Show Quest Forms", onClick = onClickShowQuestForms) {

@@ -183,6 +183,8 @@ kotlin {
                 // AVIV: image loading (long-form quest images)
                 implementation(libs.coil.compose)
                 implementation(libs.coil.svg)
+                // AVIV: Material 3 for the screens that copy the old app's (Material 3) look
+                implementation(libs.compose.material3)
                 // SHA256 hashing, used during OAuth authentication
                 implementation(libs.kotlincrypto.sha2)
 

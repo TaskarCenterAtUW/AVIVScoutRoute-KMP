@@ -375,12 +375,80 @@ Sidewalks Way #6). Layout taken from the old `cell_long_form_item_image_grid` / 
   preset's icon (`rememberFeatureEditPinIcon`; custom SVGs via `rememberCustomIconPainter` = vector painter from
   CustomIconCache). VERIFIED (streetlight pin).
 
+## Login + workspace list exactly like the old app (2026-12-07, user asked)
+- Copied the old `WorkspaceLoginScreen` / `WorkspaceListScreen` layouts in `aviv/shell/AvivShell.kt`, in **Material 3**
+  (new dependency `compose-material3` 1.9.0 = the old app's Jetpack material3 1.4.0) with the old theme
+  (`aviv/theme/AvivMaterial3Theme.kt`: old color scheme, typography, 10dp shapes; light/dark follows upstream's theme
+  setting) and the old ProximaNova font (`composeResources/font/aviv_proximanova_*.otf`) for the word mark. The old
+  round logo PNG replaced our squircle `aviv_logo.webp`.
+- Login: grey header (logo + "AVIV ScoutRoute"), outlined fields with password visibility toggle, "Environment : X"
+  in debug mode, pill "Login", "Forgot password?", "I'm a new user" / "Questions? Contact Us" / "Looking for AccessMap
+  Route?", "Exit debug mode", "Version x" (7 taps → enable debug mode dialog). Errors as an indefinite snackbar,
+  empty fields → toast. Insets like the old Scaffold: status bar height as top padding of header, form and version
+  separately. VERIFIED pixel-identical to the old app 1.2.12 on emulator-5554 (screenshots side by side).
+- Debug mode = `AvivPreferences.debugMode` (on by default in debuggable builds, unlike the old app); off → PROD. The
+  profile's "Show Quest Forms" now also follows it.
+- Workspace list: toolbar (avatar → profile, word mark, search), "Please select a workspace to continue", project group
+  filter (new `WorkspacesApi.getUserProjectGroups` = old `project-group-roles/{userId}?page_size=100&page_no=1`, that
+  was what the call was for), cards "title / Created MMM d, yyyy", pull to refresh, "Loading project groups..." /
+  "Loading workspace details...", errors with Retry (snackbar "Error: …" for project groups / opening). Filtered like
+  the old app (`externalAppAccess == 1 && type == "osw"`), newest first. Avatar opens our `AvivProfileScreen` (logout
+  there); system back closes the profile / the list when opened from the map.
+- Fixed: the "Session expired" dialog could not be closed (`collectAsState` of the replaying SharedFlow kept the value
+  after `consumeSessionExpired`). Now `AvivShellViewModel.isSessionExpiredShown`.
+
+## Restore hidden quests in Manage Quests (2026-12-09, user: "the UI to unhide the quest is missing")
+- The old app's "Hidden Elements" section under the quest types of Manage Quests (old `HiddenQuestsSection` in
+  `QuestSelectionBottomSheet`): "ID: <element id>" + quest type, restore button each, "Restore All" with upstream's
+  confirmation. `aviv/ui/HiddenQuestsSection.kt` (+ `rememberHiddenQuests`, listens to `QuestsHiddenController`),
+  shown in `ManageQuestsSheet` (AvivTopControls). Upstream's settings "Restore hidden quests" stays hidden (F16).
+- VERIFIED on the emulator (DEV 1765): the earlier hidden way 4 (Sidewalks) was listed; restore removed it and the
+  section.
+- Workspace list VERIFIED on DEV with the user's login: cards, dates ("Created Nov 9, 2026"), project group filter,
+  search icon. `AvivShellViewModel` now logs load failures (tag AvivShell). Seen: project-group-roles connect/request
+  timeouts on emulator-5554 = the emulator's network (1 of 5 TCP connects to the same host fail from the emulator,
+  0 from the Mac), not the app.
+
+## No on-site pop-up, Submit only when there is something to submit (2026-12-09, user)
+- Upstream's "Are you sure you checked this on-site?" confirmation (MainBottomSheet, when the user is far from the
+  element) is off in AVIV mode: `MainBottomSheetViewModel.isSurvey` returns true. The edit's `isNearUserLocation`
+  still comes from the real SurveyChecker.
+- Long form (user, same day: "disable it instead of hiding it"): the Submit button is always shown but enabled only if
+  a submit would apply something (`tagChanges` + photo changes are
+  non-empty); this includes the recheck case (all answered, resurfaced by the recency period → resubmit unchanged),
+  so that one keeps its Submit. The "no changes" toast can't happen any more. Errors: button stays, half
+  transparent, with the "fix errors" toast (unchanged).
+- VERIFIED via Debug → Show Quest Forms (Sidewalks): Submit greyed out before answering, enabled after "No".
+- (user) "Discard input?" on close although nothing changed: `hasChanges` compared the raw form state
+  (`answers != seeded`), which differs after e.g. selecting + deselecting a choice (empty list vs. no entry) or
+  typing + deleting text. Now `tagChanges(seeded, answers, recheckEnabled = false).isNotEmpty()` || photo changed.
+  Test `an answer emptied again is no change`. VERIFIED: select + deselect "No" → ✕ closes without the dialog.
+  The on-site pop-up removal not seen on a real quest (no quest pins downloaded on DEV 1765 that day).
+
+## Show Quest Forms lists names like Manage Quests (2026-12-09, user)
+- Debug → Show Quest Forms showed upstream's question title ("Does this street have a sidewalk?"); now the quest
+  type's name ("Sidewalks") in AVIV mode, also for its search. VERIFIED on the emulator.
+- Same for the undo dialog (EditDetails, the only place the edit history shows a title): `Edit.longFormTitle`
+  for long form edits and hidings, else upstream's title. VERIFIED: "Undo the following edit?" shows "Sidewalks".
+
+## Upload button badge like the old app (2026-12-09, user)
+- The unsynced-edits count was drawn inside the 48dp round button, which clips to its circle: cut off and on top of
+  the sync icon / progress spinner. Now `RoundBarButton(badgeCount)` draws it outside the circle as the old
+  WorkspaceCard did: 20dp red circle (grows for long numbers), offset 6dp up/right, 11sp bold white.
+  VERIFIED offline on the emulator (edit made, "1" badge seen, edit undone).
+
+## Material 2 + 3 side by side: decided to keep (2026-12-09, user)
+- Upstream (292 files) and most AVIV screens are Material 2; login + workspace list are Material 3 (copied from the
+  old app, which was all M3). Considered migrating AVIV's own screens to M3; user: leave it, both in parallel is fine.
+  New AVIV screens: either works; M3 ones go inside `AvivMaterial3Theme` (colours derived from AvivColors).
+
 ## Next step (resume here, 2026-11-20)
 Continue the rest of Phase 2 in this order (user, 2026-11-19; Firebase LAST):
-1. **Proactive token refresh while the app runs** (now only at shell start + on 401): e.g. a coroutine in the shell
-   view model / an app-scope job that calls `TdeiLoginController.refreshProactively()` shortly before
-   `accessTokenExpiresAt`.
-2. **Force-update check** (was being read when stopped; nothing coded yet). Old app: `AppForceUpdateHandler.kt` +
+1. ~~Proactive token refresh while the app runs~~ **DROPPED (user, 2026-12-07)**: the TDEI hosts answer an expired
+   token with 401 (not 403), and `installTdeiAuth` already refreshes once and repeats the request on 401. Kept: the
+   check at shell start (`refreshIfAccessTokenExpiresSoon`). If a server ever answers 403 for an expired token,
+   add 403 to the reactive check in `TdeiHttpAuth.kt` (today a 403 passes through without a refresh).
+2. **Force-update check: SKIPPED for now (user, 2026-12-07)**, notes kept below for later. (Nothing coded yet.) Old app: `AppForceUpdateHandler.kt` +
    `WorkspaceViewModel.getAppUpdateInfo()` + `WorkspaceApiService.getForceUpdateInfo()`:
    - GET `Environment.appUpdateVersionCheckUrl` (raw.githubusercontent.com/TaskarCenterAtUW/asr-config/.../
      app-force-update.json), cached 6 h in prefs (`configJson`, `configLastFetchTime`; parse before caching).

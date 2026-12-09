@@ -13,6 +13,7 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.JsonArray
@@ -36,6 +37,19 @@ class WorkspacesApi(private val httpClient: HttpClient) {
         }
         if (response.status != HttpStatusCode.OK) throw response.statusException()
         return response.parse(ListSerializer(Workspace.serializer()))
+    }
+
+    /** The user's project groups (of the old app's workspace list filter). The old app asked for
+     *  the first 100. */
+    suspend fun getUserProjectGroups(environment: Environment, userId: String): List<UserProjectGroup> {
+        val response = call {
+            httpClient.get("${environment.tdeiBaseUrl}/project-group-roles/$userId") {
+                parameter("page_size", 100)
+                parameter("page_no", 1)
+            }
+        }
+        if (response.status != HttpStatusCode.OK) throw response.statusException()
+        return response.parse(ListSerializer(UserProjectGroup.serializer()))
     }
 
     /** The workspace's details incl. its long form. Also returns the response body as it is, to
@@ -90,6 +104,14 @@ data class Workspace(
     val createdAt: String? = null,
     val createdByName: String? = null,
     val tdeiProjectGroupId: String? = null,
+)
+
+/** A project group of the user, as listed by `project-group-roles` */
+@Serializable
+data class UserProjectGroup(
+    @SerialName("tdei_project_group_id") val tdeiProjectGroupId: String,
+    @SerialName("project_group_name") val projectGroupName: String,
+    val roles: List<String> = emptyList(),
 )
 
 /** Details of one workspace. Only what the app uses; the imagery list stays raw JSON until it

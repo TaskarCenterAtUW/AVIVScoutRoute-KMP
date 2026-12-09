@@ -160,8 +160,11 @@ class MainBottomSheetViewModelImpl(
         }
     }
 
+    // AVIV: no "Are you sure you checked this on-site?" confirmation (the edit still records
+    // whether the user was nearby, see submitEdit)
     override fun isSurvey(geometry: ElementGeometry): Boolean =
-        surveyChecker.checkIsSurvey(geometry)
+        de.westnordost.streetcomplete.aviv.AvivFeatures.hideUpstreamFeatures ||
+            surveyChecker.checkIsSurvey(geometry)
 
     override fun submitEdit(
         elementEditType: ElementEditType,

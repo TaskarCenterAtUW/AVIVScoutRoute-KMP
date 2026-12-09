@@ -116,7 +116,7 @@
     <string name="aviv_location_needed">AVIV ScoutRoute needs your location to find workspaces nearby.</string>
     <string name="aviv_grant_location">Allow location access</string>
     <string name="aviv_getting_location">Getting your location…</string>
-    <string name="aviv_retry">Try again</string>
+    <string name="aviv_retry">Retry</string>
     <string name="aviv_workspace_no_long_form">No long form quests are configured for this workspace. Please contact the admin of the workspace.</string>
     <string name="aviv_workspace_invalid">The workspace is not configured properly. Please contact the admin of the workspace.</string>
 
@@ -132,4 +132,37 @@
     <string name="aviv_quest_type">Quest type</string>
     <string name="aviv_enabled">Enabled</string>
     <string name="aviv_logout_button">LOGOUT</string>
+    <string name="aviv_hidden_elements">Hidden Elements</string>
+    <string name="aviv_restore_all">Restore All</string>
+    <!-- login and workspace list screens: the old app's texts -->
+    <string name="aviv_login">Login</string>
+    <string name="aviv_login_screen_description">You're in the login page, Please enter your credentials in the edit boxes below</string>
+    <string name="aviv_enter_email_and_password">Please enter email and password</string>
+    <string name="aviv_toggle_password_visibility">Toggle password visibility</string>
+    <string name="aviv_environment_value">Environment : %1$s</string>
+    <string name="aviv_new_user">I'm a new user</string>
+    <string name="aviv_contact_us">Questions? Contact Us</string>
+    <string name="aviv_accessmap_route">Looking for AccessMap Route?</string>
+    <string name="aviv_exit_debug_mode">Exit debug mode</string>
+    <string name="aviv_enable_debug_mode">Enable Debug Mode</string>
+    <string name="aviv_disable_debug_mode">Disable Debug Mode</string>
+    <string name="aviv_enable_debug_mode_message">Are you sure you want to enable debug mode?</string>
+    <string name="aviv_disable_debug_mode_message">Are you sure you want to disable debug mode?</string>
+    <string name="aviv_confirm">Confirm</string>
+    <string name="aviv_cancel">Cancel</string>
+    <string name="aviv_navigate_to_profile">Navigate to profile screen</string>
+    <string name="aviv_search_workspaces">Search workspaces</string>
+    <string name="aviv_close_search">Close search</string>
+    <string name="aviv_select_workspace_to_continue">Please select a workspace to continue</string>
+    <string name="aviv_filter_by_project_group">Filter by Project Group</string>
+    <string name="aviv_all">All</string>
+    <string name="aviv_nothing_found">Nothing found</string>
+    <string name="aviv_workspace_created">Created %1$s</string>
+    <string name="aviv_date_unknown">date unknown</string>
+    <string name="aviv_no_workspaces_in_area">No workspaces available in your area</string>
+    <string name="aviv_loading_workspaces">Loading workspaces...</string>
+    <string name="aviv_loading_project_groups">Loading project groups...</string>
+    <string name="aviv_loading_workspace_details">Loading workspace details...</string>
+    <string name="aviv_error_message">Error: %1$s</string>
+    <string name="aviv_no_email_app">No email app found. Please contact us directly at: helpdesk@tdei.us</string>
 </resources>

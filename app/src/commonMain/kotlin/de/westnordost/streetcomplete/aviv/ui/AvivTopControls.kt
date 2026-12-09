@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -43,6 +45,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import de.westnordost.streetcomplete.data.visiblequests.QuestsHiddenController
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,6 +65,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import de.westnordost.streetcomplete.aviv.auth.TdeiLoginController
@@ -74,7 +82,6 @@ import de.westnordost.streetcomplete.data.quest.QuestTypeRegistry
 import de.westnordost.streetcomplete.data.visiblequests.VisibleEditTypeController
 import de.westnordost.streetcomplete.resources.*
 import de.westnordost.streetcomplete.screens.main.controls.MapButton
-import de.westnordost.streetcomplete.screens.main.controls.NotificationBox
 import de.westnordost.streetcomplete.ui.common.DownloadIcon
 import de.westnordost.streetcomplete.ui.common.ToastPopup
 import de.westnordost.streetcomplete.ui.common.dialogs.ConfirmationDialog
@@ -158,16 +165,12 @@ fun AvivTopControls(
                 RoundBarButton(
                     onClick = onClickUpload,
                     contentDescription = stringResource(Res.string.aviv_upload_answers),
+                    badgeCount = unsyncedEditsCount,
                 ) {
                     if (isUploadingOrDownloading) {
                         CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
                     } else {
                         Icon(painterResource(Res.drawable.ic_aviv_sync_24), null)
-                    }
-                    if (unsyncedEditsCount > 0) {
-                        NotificationBox(Modifier.align(Alignment.TopEnd)) {
-                            Text(unsyncedEditsCount.toString(), textAlign = TextAlign.Center)
-                        }
                     }
                 }
                 Spacer(Modifier.width(8.dp))
@@ -252,9 +255,12 @@ fun AvivTopControls(
 private fun RoundBarButton(
     onClick: () -> Unit,
     contentDescription: String,
+    badgeCount: Int = 0,
     content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit,
 ) {
     val background = MaterialTheme.colors.primary.copy(alpha = 0.12f).compositeOver(MaterialTheme.colors.surface)
+    // the badge sits outside the (clipped) circle, over its top right edge, as in the old app
+    Box(contentAlignment = Alignment.TopEnd) {
     Surface(
         shape = CircleShape,
         color = background,
@@ -267,6 +273,27 @@ private fun RoundBarButton(
             .semantics { this.contentDescription = contentDescription },
     ) {
         Box(contentAlignment = Alignment.Center, content = content)
+    }
+    if (badgeCount > 0) {
+        // old app: 20dp red circle, offset 6dp up and right, 11sp bold white text
+        Box(
+            modifier = Modifier
+                .offset(x = 6.dp, y = (-6).dp)
+                .defaultMinSize(minWidth = 20.dp, minHeight = 20.dp)
+                .background(Color.Red, CircleShape)
+                .padding(horizontal = 4.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = badgeCount.toString(),
+                color = Color.White,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                lineHeight = 11.sp,
+            )
+        }
+    }
     }
 }
 
@@ -302,6 +329,9 @@ internal fun initials(name: String?): String {
 private fun ManageQuestsSheet(onDismissRequest: () -> Unit) {
     val registry: QuestTypeRegistry = koinInject()
     val visibilityController: VisibleEditTypeController = koinInject()
+    val hiddenQuestsController: QuestsHiddenController = koinInject()
+    val hiddenQuests by rememberHiddenQuests(hiddenQuestsController)
+    val scope = rememberCoroutineScope()
     val visibilities = remember {
         mutableStateMapOf<String, Boolean>().apply {
             registry.forEach { put(it.name, visibilityController.isVisible(it)) }
@@ -352,7 +382,7 @@ private fun ManageQuestsSheet(onDismissRequest: () -> Unit) {
                         Text(stringResource(Res.string.aviv_enabled), fontWeight = FontWeight.Bold)
                     }
                     Divider()
-                    LazyColumn {
+                    LazyColumn(Modifier.weight(1f)) {
                         items(registry.toList(), key = { it.name }) { questType ->
                             val visible = visibilities[questType.name] ?: true
                             Row(
@@ -378,6 +408,13 @@ private fun ManageQuestsSheet(onDismissRequest: () -> Unit) {
                             }
                         }
                     }
+                    // like the old app: the quests hidden one by one, to restore them
+                    HiddenQuestsSection(
+                        items = hiddenQuests,
+                        onUnhide = { key -> scope.launch(Dispatchers.IO) { hiddenQuestsController.unhide(key) } },
+                        onUnhideAll = { scope.launch(Dispatchers.IO) { hiddenQuestsController.unhideAll() } },
+                        modifier = Modifier.weight(1f),
+                    )
                 }
             }
         }

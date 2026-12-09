@@ -1,5 +1,6 @@
 package de.westnordost.streetcomplete.screens.main.edithistory
 
+import de.westnordost.streetcomplete.aviv.longform.longFormTitle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -61,9 +62,10 @@ fun EditDetails(
                 edit = edit,
                 modifier = Modifier.size(64.dp)
             )
-            edit.title?.let {
+            // AVIV: a long form quest by its name as in Manage Quests ("Sidewalks"), not the question
+            (edit.longFormTitle ?: edit.title?.let { stringResource(it) })?.let {
                 Text(
-                    text = stringResource(it),
+                    text = it,
                     style = MaterialTheme.typography.body1,
                     color = LocalContentColor.current.copy(alpha = ContentAlpha.high),
                 )

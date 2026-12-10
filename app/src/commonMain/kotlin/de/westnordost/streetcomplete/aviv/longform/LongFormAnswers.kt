@@ -15,7 +15,8 @@ private const val MULTI_VALUE_SEPARATOR = ";"
 
 /** The answers already present on an element with [tags], so the form opens pre-filled. */
 fun List<LongFormQuestion>.seedAnswers(tags: Map<String, String>): LongFormAnswers =
-    mapNotNull { question ->
+    // AutoCapture always starts with no captures (as in the iOS app)
+    filter { it.kind != LongFormQuestionKind.AutoCapture }.mapNotNull { question ->
         val value = question.tag?.let { tags[it] } ?: return@mapNotNull null
         val values = if (question.kind == LongFormQuestionKind.MultipleChoice) {
             value.split(MULTI_VALUE_SEPARATOR)
@@ -83,14 +84,46 @@ fun List<LongFormQuestion>.hasErrors(answers: LongFormAnswers): Boolean {
  *    element was resurfaced only because of the recency period), all those answers are
  *    resubmitted unchanged, so the edit bumps the element's timestamp. Off in multi-select.
  *
+ *  - **AutoCapture** (iOS app's `handleAutoCaptureTags`): each OSM tag gets its values of all
+ *    captures, comma separated, and `ext:autoCapture:ignored=no`. Without captures, on a device
+ *    that can capture, `ext:autoCapture:ignored=yes` is added to an otherwise non-empty submit
+ *    (it never makes an edit on its own).
+ *
  *  An empty result means there is nothing to submit. */
 fun List<LongFormQuestion>.tagChanges(
     seeded: LongFormAnswers,
     current: LongFormAnswers,
     recheckEnabled: Boolean = true,
+    autoCaptureSupported: Boolean = isAutoCaptureSupported,
+): Map<String, String?> {
+    val changes = choiceTagChanges(seeded, current, recheckEnabled)
+    val visible = visibleQuestionIds(current)
+    val autoCaptureQuestions = filter { it.kind == LongFormQuestionKind.AutoCapture && it.id in visible }
+    if (autoCaptureQuestions.isEmpty()) return changes
+
+    val captures = autoCaptureQuestions.flatMap { current[it.id].orEmpty() }.map { decodeCapture(it) }
+    val valuesByTag = LinkedHashMap<String, MutableList<String>>()
+    for (capture in captures) {
+        for ((tag, value) in capture) valuesByTag.getOrPut(tag) { ArrayList() }.add(value)
+    }
+    return when {
+        valuesByTag.isNotEmpty() ->
+            changes + valuesByTag.mapValues { it.value.joinToString(",") } + (AUTO_CAPTURE_IGNORED_TAG to "no")
+        autoCaptureSupported && changes.isNotEmpty() ->
+            changes + (AUTO_CAPTURE_IGNORED_TAG to "yes")
+        else -> changes
+    }
+}
+
+private fun List<LongFormQuestion>.choiceTagChanges(
+    seeded: LongFormAnswers,
+    current: LongFormAnswers,
+    recheckEnabled: Boolean,
 ): Map<String, String?> {
     val visible = visibleQuestionIds(current)
-    val answerable = filter { it.tag != null && it.kind != LongFormQuestionKind.Unknown }
+    val answerable = filter {
+        it.tag != null && it.kind != LongFormQuestionKind.Unknown && it.kind != LongFormQuestionKind.AutoCapture
+    }
 
     fun valueOf(question: LongFormQuestion, answers: LongFormAnswers): String? =
         answers[question.id].orEmpty()
@@ -125,12 +158,23 @@ fun List<LongFormQuestion>.tagChanges(
  *  visibility rules as the form, so the map and the form always agree.
  *
  *  Unlike the old app, questions without a tag or of an unknown kind don't count: they can never
- *  be answered, so they would keep the pin on the map forever. */
-fun List<LongFormQuestion>.hasUnansweredQuestions(tags: Map<String, String>): Boolean {
+ *  be answered, so they would keep the pin on the map forever.
+ *
+ *  An AutoCapture question (iOS app's `LongFormElement+Completion`) is answered when any of its
+ *  OSM tags is set, and never blocks on a device that can't capture. */
+fun List<LongFormQuestion>.hasUnansweredQuestions(
+    tags: Map<String, String>,
+    autoCaptureSupported: Boolean = isAutoCaptureSupported,
+): Boolean {
     val answers = seedAnswers(tags)
     val visible = visibleQuestionIds(answers)
     return any {
-        it.id in visible && it.tag != null && it.kind != LongFormQuestionKind.Unknown &&
-            tags[it.tag].isNullOrBlank()
+        it.id in visible && when (it.kind) {
+            LongFormQuestionKind.Unknown -> false
+            LongFormQuestionKind.AutoCapture ->
+                autoCaptureSupported && it.autoCaptureAttributes.isNotEmpty() &&
+                    it.autoCaptureAttributes.values.all { tag -> tags[tag].isNullOrBlank() }
+            else -> it.tag != null && tags[it.tag].isNullOrBlank()
+        }
     }
 }

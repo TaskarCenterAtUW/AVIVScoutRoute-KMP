@@ -210,4 +210,18 @@
     <string name="aviv_location_services_off">%1$s needs location to be enabled to fetch workspaces nearby</string>
     <string name="aviv_enable_location">Enable location</string>
     <string name="aviv_location_services_off_hint">Turn on Location Services in Settings → Privacy &amp; Security → Location Services.</string>
+
+    <!-- AutoCapture long-form question (PointNMap LiDAR camera, iOS only), texts as in the iOS app -->
+    <string name="aviv_auto_capture_open_camera">Open Camera</string>
+    <string name="aviv_auto_capture_hint">Capture a photo to estimate sidewalk width and slope</string>
+    <string name="aviv_auto_capture_analyzing">Analyzing image may take few seconds…</string>
+    <string name="aviv_auto_capture_captured">Captured Measurements</string>
+    <string name="aviv_auto_capture_delete">Delete this capture</string>
+    <string name="aviv_auto_capture_ac_width">Width</string>
+    <string name="aviv_auto_capture_ac_incline">Running Slope</string>
+    <string name="aviv_auto_capture_ac_cross_slope">Cross Slope</string>
+    <string name="aviv_auto_capture_ac_surface_integrity">Surface Integrity</string>
+    <string name="aviv_auto_capture_ac_surface_disruption">Surface Disruption</string>
+    <string name="aviv_auto_capture_ac_height_from_ground">Height From Ground</string>
+    <string name="aviv_auto_capture_ac_lidar_depth">LiDAR Depth</string>
 </resources>

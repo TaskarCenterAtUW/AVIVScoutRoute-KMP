@@ -1,0 +1,4 @@
+[submodule "iosApp/Frameworks/PointNMap"]
+	path = iosApp/Frameworks/PointNMap
+	url = https://github.com/himanshunaidu/PointNMap.git
+	branch = main

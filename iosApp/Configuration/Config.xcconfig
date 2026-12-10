@@ -7,3 +7,10 @@ PRODUCT_BUNDLE_IDENTIFIER=app.streetcomplete
 
 CURRENT_PROJECT_VERSION=6406
 MARKETING_VERSION=64.1.0
+
+// AVIV: PointNMap SDK (iosApp/Frameworks/PointNMap, a git submodule), same settings as GoInfoGame-iOS.
+// The frameworks need iOS 16; the PointNMap Swift interface uses the shader types header.
+IPHONEOS_DEPLOYMENT_TARGET=16.0
+HEADER_SEARCH_PATHS=$(inherited) $(SRCROOT)/Frameworks/PointNMap/PointNMapShaderTypes $(SRCROOT)/Frameworks/PointNMap/PointNMapShared
+OTHER_CFLAGS=$(inherited) -DACCELERATE_NEW_LAPACK
+SWIFT_OBJC_BRIDGING_HEADER=Frameworks/PointNMap/PointNMap/PointNMap-Bridging-Header.h

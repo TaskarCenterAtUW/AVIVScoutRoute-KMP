@@ -69,17 +69,20 @@ data class LongFormQuestion(
     @Serializable(with = DependenciesSerializer::class)
     val dependencies: List<LongFormDependency> = emptyList(),
     @SerialName("quest_answer_validation") val validation: LongFormValidation? = null,
+    /** AutoCapture only: PointNMap attribute key (e.g. "ac_width") → OSM tag to write */
+    @SerialName("auto_capture_attributes") val autoCaptureAttributes: Map<String, String> = emptyMap(),
 ) {
     val kind: LongFormQuestionKind get() = when (type) {
         "ExclusiveChoice" -> LongFormQuestionKind.ExclusiveChoice
         "MultipleChoice" -> LongFormQuestionKind.MultipleChoice
         "Numeric" -> LongFormQuestionKind.Numeric
         "TextEntry" -> LongFormQuestionKind.TextEntry
+        "AutoCapture" -> LongFormQuestionKind.AutoCapture
         else -> LongFormQuestionKind.Unknown
     }
 }
 
-enum class LongFormQuestionKind { ExclusiveChoice, MultipleChoice, Numeric, TextEntry, Unknown }
+enum class LongFormQuestionKind { ExclusiveChoice, MultipleChoice, Numeric, TextEntry, AutoCapture, Unknown }
 
 @Serializable
 data class LongFormChoice(

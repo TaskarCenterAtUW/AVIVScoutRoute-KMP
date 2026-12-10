@@ -203,6 +203,20 @@ fun LongFormContent(
                         onLongClickQuestionImage = onLongClickQuestionImage,
                     )
                 }
+                LongFormQuestionKind.AutoCapture -> {
+                    // only on devices that can capture (iOS with LiDAR), like the iOS app
+                    val launcher = autoCaptureLauncher?.takeIf { it.isSupported }
+                    if (launcher != null) {
+                        AutoCaptureQuestion(
+                            question = question,
+                            captures = values,
+                            onCapturesChange = onValuesChange,
+                            launcher = launcher,
+                            primaryColor = colors.primary,
+                            accentColor = colors.accent,
+                        )
+                    }
+                }
                 LongFormQuestionKind.Unknown -> {}
             }
         }

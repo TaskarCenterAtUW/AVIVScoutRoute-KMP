@@ -4,13 +4,15 @@ import SwiftUI
 @main
 struct iOSApp: App {
     private let links = IosAppLinks()
+    // AVIV: the PointNMap camera for AutoCapture questions, kept alive for the app's lifetime
+    private static let autoCaptureLauncher = PointNMapAutoCaptureLauncher()
 
     init() {
         // AVIV: debug builds show the environment selector on the login screen
         #if DEBUG
-        KoinKt.doInitKoin(debuggable: true)
+        KoinKt.doInitKoin(debuggable: true, autoCaptureLauncher: Self.autoCaptureLauncher)
         #else
-        KoinKt.doInitKoin(debuggable: false)
+        KoinKt.doInitKoin(debuggable: false, autoCaptureLauncher: Self.autoCaptureLauncher)
         #endif
     }
 

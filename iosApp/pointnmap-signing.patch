@@ -1,0 +1,92 @@
+diff --git a/PointNMap.xcodeproj/project.pbxproj b/PointNMap.xcodeproj/project.pbxproj
+index 685dd5b..c1eca3e 100644
+--- a/PointNMap.xcodeproj/project.pbxproj
++++ b/PointNMap.xcodeproj/project.pbxproj
+@@ -14,7 +14,6 @@
+ 		A3D78DDE2FAC04360010116D /* PointNMapShared.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A3D78DD62FAC04360010116D /* PointNMapShared.framework */; };
+ 		A3D78DDF2FAC04360010116D /* PointNMapShared.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = A3D78DD62FAC04360010116D /* PointNMapShared.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+ 		A3D78EF12FAC04810010116D /* PointNMapShaderTypes.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A3D78DA52FAC03140010116D /* PointNMapShaderTypes.framework */; };
+-		A3D78EF22FAC04810010116D /* PointNMapShaderTypes.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = A3D78DA52FAC03140010116D /* PointNMapShaderTypes.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+ 		A3D78EF72FAC04970010116D /* DequeModule in Frameworks */ = {isa = PBXBuildFile; productRef = A3D78EF62FAC04970010116D /* DequeModule */; };
+ 		A3D78EFA2FAC07840010116D /* DequeModule in Frameworks */ = {isa = PBXBuildFile; productRef = A3D78EF92FAC07840010116D /* DequeModule */; };
+ 		A3D78EFC2FAC07840010116D /* OrderedCollections in Frameworks */ = {isa = PBXBuildFile; productRef = A3D78EFB2FAC07840010116D /* OrderedCollections */; };
+@@ -81,7 +80,6 @@
+ 			dstPath = "";
+ 			dstSubfolderSpec = 10;
+ 			files = (
+-				A3D78EF22FAC04810010116D /* PointNMapShaderTypes.framework in Embed Frameworks */,
+ 			);
+ 			name = "Embed Frameworks";
+ 			runOnlyForDeploymentPostprocessing = 0;
+@@ -773,7 +771,7 @@
+ 				CODE_SIGN_STYLE = Automatic;
+ 				CURRENT_PROJECT_VERSION = 1;
+ 				DEFINES_MODULE = YES;
+-				DEVELOPMENT_TEAM = UB6LB27Z2X;
++				DEVELOPMENT_TEAM = G8MQVE5WWW;
+ 				DYLIB_COMPATIBILITY_VERSION = 1;
+ 				DYLIB_CURRENT_VERSION = 1;
+ 				DYLIB_INSTALL_NAME_BASE = "@rpath";
+@@ -790,7 +788,7 @@
+ 				MARKETING_VERSION = 1.0;
+ 				MODULE_VERIFIER_SUPPORTED_LANGUAGES = "objective-c objective-c++";
+ 				MODULE_VERIFIER_SUPPORTED_LANGUAGE_STANDARDS = "gnu17 gnu++20";
+-				PRODUCT_BUNDLE_IDENTIFIER = himanshunaidu.PointNMapShaderTypes;
++				PRODUCT_BUNDLE_IDENTIFIER = tech.opentoall.aviv.scoutroute.PointNMapShaderTypes;
+ 				PRODUCT_NAME = "$(TARGET_NAME:c99extidentifier)";
+ 				SKIP_INSTALL = YES;
+ 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+@@ -811,7 +809,7 @@
+ 				CODE_SIGN_STYLE = Automatic;
+ 				CURRENT_PROJECT_VERSION = 1;
+ 				DEFINES_MODULE = YES;
+-				DEVELOPMENT_TEAM = UB6LB27Z2X;
++				DEVELOPMENT_TEAM = G8MQVE5WWW;
+ 				DYLIB_COMPATIBILITY_VERSION = 1;
+ 				DYLIB_CURRENT_VERSION = 1;
+ 				DYLIB_INSTALL_NAME_BASE = "@rpath";
+@@ -828,7 +826,7 @@
+ 				MARKETING_VERSION = 1.0;
+ 				MODULE_VERIFIER_SUPPORTED_LANGUAGES = "objective-c objective-c++";
+ 				MODULE_VERIFIER_SUPPORTED_LANGUAGE_STANDARDS = "gnu17 gnu++20";
+-				PRODUCT_BUNDLE_IDENTIFIER = himanshunaidu.PointNMapShaderTypes;
++				PRODUCT_BUNDLE_IDENTIFIER = tech.opentoall.aviv.scoutroute.PointNMapShaderTypes;
+ 				PRODUCT_NAME = "$(TARGET_NAME:c99extidentifier)";
+ 				SKIP_INSTALL = YES;
+ 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+@@ -849,7 +847,7 @@
+ 				BUILD_LIBRARY_FOR_DISTRIBUTION = NO;
+ 				CODE_SIGN_STYLE = Automatic;
+ 				CURRENT_PROJECT_VERSION = 1;
+-				DEVELOPMENT_TEAM = UB6LB27Z2X;
++				DEVELOPMENT_TEAM = G8MQVE5WWW;
+ 				DYLIB_COMPATIBILITY_VERSION = 1;
+ 				DYLIB_CURRENT_VERSION = 1;
+ 				DYLIB_INSTALL_NAME_BASE = "@rpath";
+@@ -871,7 +869,7 @@
+ 				MODULE_VERIFIER_SUPPORTED_LANGUAGES = "objective-c objective-c++";
+ 				MODULE_VERIFIER_SUPPORTED_LANGUAGE_STANDARDS = "gnu17 gnu++20";
+ 				MTL_HEADER_SEARCH_PATHS = "$(SRCROOT)/PointNMapShared $(SRCROOT)/PointNMapShaderTypes";
+-				PRODUCT_BUNDLE_IDENTIFIER = himanshunaidu.PointNMap.PointNMapShared;
++				PRODUCT_BUNDLE_IDENTIFIER = tech.opentoall.aviv.scoutroute.PointNMapShared;
+ 				PRODUCT_NAME = "$(TARGET_NAME:c99extidentifier)";
+ 				SKIP_INSTALL = YES;
+ 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+@@ -898,7 +896,7 @@
+ 				BUILD_LIBRARY_FOR_DISTRIBUTION = NO;
+ 				CODE_SIGN_STYLE = Automatic;
+ 				CURRENT_PROJECT_VERSION = 1;
+-				DEVELOPMENT_TEAM = UB6LB27Z2X;
++				DEVELOPMENT_TEAM = G8MQVE5WWW;
+ 				DYLIB_COMPATIBILITY_VERSION = 1;
+ 				DYLIB_CURRENT_VERSION = 1;
+ 				DYLIB_INSTALL_NAME_BASE = "@rpath";
+@@ -920,7 +918,7 @@
+ 				MODULE_VERIFIER_SUPPORTED_LANGUAGES = "objective-c objective-c++";
+ 				MODULE_VERIFIER_SUPPORTED_LANGUAGE_STANDARDS = "gnu17 gnu++20";
+ 				MTL_HEADER_SEARCH_PATHS = "$(SRCROOT)/PointNMapShared $(SRCROOT)/PointNMapShaderTypes";
+-				PRODUCT_BUNDLE_IDENTIFIER = himanshunaidu.PointNMap.PointNMapShared;
++				PRODUCT_BUNDLE_IDENTIFIER = tech.opentoall.aviv.scoutroute.PointNMapShared;
+ 				PRODUCT_NAME = "$(TARGET_NAME:c99extidentifier)";
+ 				SKIP_INSTALL = YES;
+ 				STRING_CATALOG_GENERATE_SYMBOLS = YES;

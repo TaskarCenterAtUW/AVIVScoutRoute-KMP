@@ -6,12 +6,66 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		A7A1C0DE000000000000000B /* PointNMapShaderTypes.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A7A1C0DE0000000000000003 /* PointNMapShaderTypes.framework */; };
+		A7A1C0DE000000000000000C /* PointNMapShaderTypes.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = A7A1C0DE0000000000000003 /* PointNMapShaderTypes.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		A7A1C0DE000000000000000D /* PointNMapShared.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A7A1C0DE0000000000000004 /* PointNMapShared.framework */; };
+		A7A1C0DE000000000000000E /* PointNMapShared.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = A7A1C0DE0000000000000004 /* PointNMapShared.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		A7A1C0DE0000000000000005 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A7A1C0DE0000000000000001 /* PointNMap.xcodeproj */;
+			proxyType = 2;
+			remoteGlobalIDString = A3D78DA52FAC03140010116D;
+			remoteInfo = PointNMapShaderTypes;
+		};
+		A7A1C0DE0000000000000006 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A7A1C0DE0000000000000001 /* PointNMap.xcodeproj */;
+			proxyType = 2;
+			remoteGlobalIDString = A3D78DD62FAC04360010116D;
+			remoteInfo = PointNMapShared;
+		};
+		A7A1C0DE0000000000000007 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A7A1C0DE0000000000000001 /* PointNMap.xcodeproj */;
+			proxyType = 1;
+			remoteGlobalIDString = A3D78DA42FAC03140010116D;
+			remoteInfo = PointNMapShaderTypes;
+		};
+		A7A1C0DE0000000000000008 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A7A1C0DE0000000000000001 /* PointNMap.xcodeproj */;
+			proxyType = 1;
+			remoteGlobalIDString = A3D78DD52FAC04360010116D;
+			remoteInfo = PointNMapShared;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		A7A1C0DE000000000000000F /* Embed Frameworks */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 10;
+			files = (
+				A7A1C0DE000000000000000C /* PointNMapShaderTypes.framework in Embed Frameworks */,
+				A7A1C0DE000000000000000E /* PointNMapShared.framework in Embed Frameworks */,
+			);
+			name = "Embed Frameworks";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
+		A7A1C0DE0000000000000001 /* PointNMap.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; name = PointNMap.xcodeproj; path = Frameworks/PointNMap/PointNMap.xcodeproj; sourceTree = "<group>"; };
 		B9DA97B12DC1472C00A4DA20 /* StreetComplete.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = StreetComplete.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		B99700CA2DC9B8D800C7335B /* Exceptions for "iosApp" folder in "iosApp" target */ = {
+		B99700CA2DC9B8D800C7335B /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
@@ -24,13 +78,21 @@
 		B9DA97B32DC1472C00A4DA20 /* iosApp */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
-				B99700CA2DC9B8D800C7335B /* Exceptions for "iosApp" folder in "iosApp" target */,
+				B99700CA2DC9B8D800C7335B /* PBXFileSystemSynchronizedBuildFileExceptionSet */,
+			);
+			explicitFileTypes = {
+			};
+			explicitFolders = (
 			);
 			path = iosApp;
 			sourceTree = "<group>";
 		};
 		B9DA98002DC14AA900A4DA20 /* Configuration */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			explicitFileTypes = {
+			};
+			explicitFolders = (
+			);
 			path = Configuration;
 			sourceTree = "<group>";
 		};
@@ -41,18 +103,30 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A7A1C0DE000000000000000B /* PointNMapShaderTypes.framework in Frameworks */,
+				A7A1C0DE000000000000000D /* PointNMapShared.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		A7A1C0DE0000000000000002 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				A7A1C0DE0000000000000003 /* PointNMapShaderTypes.framework */,
+				A7A1C0DE0000000000000004 /* PointNMapShared.framework */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
 		B9DA97A82DC1472C00A4DA20 = {
 			isa = PBXGroup;
 			children = (
 				B9DA98002DC14AA900A4DA20 /* Configuration */,
 				B9DA97B32DC1472C00A4DA20 /* iosApp */,
 				B9DA97B22DC1472C00A4DA20 /* Products */,
+				A7A1C0DE0000000000000001 /* PointNMap.xcodeproj */,
 			);
 			sourceTree = "<group>";
 		};
@@ -75,10 +149,13 @@
 				B9DA97AD2DC1472C00A4DA20 /* Sources */,
 				B9DA97AE2DC1472C00A4DA20 /* Frameworks */,
 				B9DA97AF2DC1472C00A4DA20 /* Resources */,
+				A7A1C0DE000000000000000F /* Embed Frameworks */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				A7A1C0DE0000000000000009 /* PBXTargetDependency */,
+				A7A1C0DE000000000000000A /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				B9DA97B32DC1472C00A4DA20 /* iosApp */,
@@ -117,12 +194,35 @@
 			preferredProjectObjectVersion = 77;
 			productRefGroup = B9DA97B22DC1472C00A4DA20 /* Products */;
 			projectDirPath = "";
+			projectReferences = (
+				{
+					ProductGroup = A7A1C0DE0000000000000002 /* Products */;
+					ProjectRef = A7A1C0DE0000000000000001 /* PointNMap.xcodeproj */;
+				},
+			);
 			projectRoot = "";
 			targets = (
 				B9DA97B02DC1472C00A4DA20 /* iosApp */,
 			);
 		};
 /* End PBXProject section */
+
+/* Begin PBXReferenceProxy section */
+		A7A1C0DE0000000000000003 /* PointNMapShaderTypes.framework */ = {
+			isa = PBXReferenceProxy;
+			fileType = wrapper.framework;
+			path = PointNMapShaderTypes.framework;
+			remoteRef = A7A1C0DE0000000000000005 /* PBXContainerItemProxy */;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		A7A1C0DE0000000000000004 /* PointNMapShared.framework */ = {
+			isa = PBXReferenceProxy;
+			fileType = wrapper.framework;
+			path = PointNMapShared.framework;
+			remoteRef = A7A1C0DE0000000000000006 /* PBXContainerItemProxy */;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+/* End PBXReferenceProxy section */
 
 /* Begin PBXResourcesBuildPhase section */
 		B9DA97AF2DC1472C00A4DA20 /* Resources */ = {
@@ -165,6 +265,19 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		A7A1C0DE0000000000000009 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = PointNMapShaderTypes;
+			targetProxy = A7A1C0DE0000000000000007 /* PBXContainerItemProxy */;
+		};
+		A7A1C0DE000000000000000A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = PointNMapShared;
+			targetProxy = A7A1C0DE0000000000000008 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		B9DA97BD2DC1472D00A4DA20 /* Debug */ = {
@@ -296,7 +409,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_ASSET_PATHS = "\"iosApp/Preview Content\"";
-				DEVELOPMENT_TEAM = "${TEAM_ID}";
+				DEVELOPMENT_TEAM = G8MQVE5WWW;
 				ENABLE_PREVIEWS = YES;
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",

@@ -5,6 +5,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -42,7 +44,16 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -139,13 +150,52 @@ fun LongFormContent(
     modifier: Modifier = Modifier,
 ) {
     val colors = longFormColors()
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
     // the (one) question whose selected choice asks for a photo shows the prompt / the photo card
     val photoQuestionId = questions.photoQuestion(answers)?.id
     val showImages = showQuestImages()
     var shownImage by remember { mutableStateOf<ShownImage?>(null) }
 
     val visible = questions.visibleQuestionIds(answers)
-    Column(modifier = modifier.fillMaxWidth()) {
+    // where the text fields are (in root coordinates, by question id), so that a tap on one of
+    // them does not hide the keyboard. Plain holders, not state: only read by the tap handler.
+    val textFieldBounds = remember { mutableMapOf<Int, Rect>() }
+    val columnCoordinates = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    val textFieldModifier = { questionId: Int ->
+        Modifier.onGloballyPositioned { textFieldBounds[questionId] = it.boundsInRoot() }
+    }
+    // a tap outside a text field hides the keyboard: Compose does not do that by itself, and the
+    // iOS decimal pad has no return key. pointerInput, not clickable, so that the form does not
+    // become one button for screen readers. The touch is only watched, never consumed, so
+    // scrolling and taps on children still work. Whether another node consumed it is ignored on
+    // purpose: on iOS the sheet's scrolling consumes the down of every touch, so a tap is told by
+    // the finger lifting again without having moved more than the touch slop.
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .onGloballyPositioned { columnCoordinates[0] = it }
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    val downInRoot = columnCoordinates[0]?.takeIf { it.isAttached }?.localToRoot(down.position)
+                    val onTextField = downInRoot != null &&
+                        textFieldBounds.filterKeys { it in visible }.values.any { it.contains(downInRoot) }
+                    if (onTextField) return@awaitEachGesture
+                    var isTap = false
+                    while (true) {
+                        val change = awaitPointerEvent(PointerEventPass.Initial)
+                            .changes.firstOrNull { it.id == down.id } ?: break
+                        if (change.changedToUpIgnoreConsumed()) { isTap = true; break }
+                        if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop) break
+                    }
+                    if (isTap) {
+                        focusManager.clearFocus(force = true)
+                        keyboardController?.hide()
+                    }
+                }
+            },
+    ) {
         for (question in questions) {
             if (question.id !in visible || question.kind == LongFormQuestionKind.Unknown) continue
             val values = answers[question.id].orEmpty()
@@ -191,6 +241,7 @@ fun LongFormContent(
                         questionImageUrl = questionImageUrl,
                         colors = colors,
                         onLongClickQuestionImage = onLongClickQuestionImage,
+                        textFieldModifier = textFieldModifier(question.id),
                     )
                 }
                 LongFormQuestionKind.TextEntry -> {
@@ -201,6 +252,7 @@ fun LongFormContent(
                         questionImageUrl = questionImageUrl,
                         colors = colors,
                         onLongClickQuestionImage = onLongClickQuestionImage,
+                        textFieldModifier = textFieldModifier(question.id),
                     )
                 }
                 LongFormQuestionKind.AutoCapture -> {
@@ -542,6 +594,7 @@ private fun NumericQuestion(
     questionImageUrl: String?,
     colors: LongFormColors,
     onLongClickQuestionImage: (String) -> Unit,
+    textFieldModifier: Modifier = Modifier,
 ) {
     val error = question.numericError(value)
     Column(Modifier.fillMaxWidth()) {
@@ -565,7 +618,7 @@ private fun NumericQuestion(
                         keyboardType = KeyboardType.Decimal,
                         imeAction = ImeAction.Next,
                     ),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().then(textFieldModifier),
                 )
                 if (error != null) {
                     Text(
@@ -609,6 +662,7 @@ private fun TextEntryQuestion(
     questionImageUrl: String?,
     colors: LongFormColors,
     onLongClickQuestionImage: (String) -> Unit,
+    textFieldModifier: Modifier = Modifier,
 ) {
     Column(Modifier.fillMaxWidth()) {
         QuestionTitle(question.title)
@@ -625,7 +679,7 @@ private fun TextEntryQuestion(
                     textStyle = MaterialTheme.typography.body1.copy(fontSize = 14.sp),
                     colors = longFormTextFieldColors(colors),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default),
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 140.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 140.dp).then(textFieldModifier),
                 )
                 CompositionLocalProvider(LocalContentAlpha provides ContentAlpha.medium) {
                     Text(

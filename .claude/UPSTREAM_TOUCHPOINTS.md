@@ -15,6 +15,7 @@ Keep this list short and up to date: these are the places to check during each u
 | `app/src/commonMain/.../screens/main/map/sources/MapQuestPinsSource.kt` | `toPins` passes `HasCustomPinIcon.customPinIconUrl` | custom quest pin icons | yes |
 | `androidApp/build.gradle.kts` | AVIV block **appended at the end**: applicationId `net.opentoall.aviv.scoutroute` (debug keeps upstream's `.debug` suffix), versionCode/Name from `gradle.properties` | F1 branding; appended so upstream's own lines merge cleanly | yes |
 | `androidApp/src/main/AndroidManifest.xml` | `icon`/`roundIcon`/`label` → `@mipmap/aviv_launcher_icon(_round)`, `@string/aviv_app_name` (our new res files) | F1 branding | yes |
+| `iosApp/iosApp/Assets.xcassets/AppIcon.appiconset/` (`Contents.json`, `app-icon-1024{,-dark}.png`) | replaced by the AVIV logo, same image for light and dark; tinted variant (`-grayscale`) removed | F1 branding | yes |
 | `app/src/commonMain/.../screens/MainNavViewModel.kt` | `shouldShowIntroTutorial` false when `hideUpstreamFeatures` | F16: no tutorial | yes |
 | `app/src/commonMain/.../screens/main/MainViewModelImpl.kt` | `ensureLoggedIn` skipped when `hideUpstreamFeatures` | F16: no automatic OSM login prompt (TDEI login in Phase 2) | until Phase 2 decides |
 | `app/src/commonMain/.../screens/main/MainMenuDialog.kt` | profile/login, about, team mode entries hidden when `hideUpstreamFeatures` | F16: menu = Settings + Download, like the old app | yes |

@@ -81,6 +81,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -674,7 +675,8 @@ private fun WorkspaceToolbar(
                 name = userName,
                 size = 48.dp,
                 modifier = Modifier
-                    .clickable { onProfileClick() }
+                    .clip(CircleShape)
+                    .clickable(role = Role.Button) { onProfileClick() }
                     .semantics { contentDescription = profileDescription },
             )
 

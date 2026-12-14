@@ -55,7 +55,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -148,7 +150,9 @@ fun AvivTopControls(
                         .weight(1f)
                         .heightIn(min = 48.dp)
                         .clickable(role = Role.Button) { showSwitchWorkspace = true }
-                        .semantics(mergeDescendants = true) { contentDescription = workspaceDescription }
+                        // only "Current workspace: X", not also the visible "Workspace" and "X"
+                        // (after the clickable, so that its click action is kept)
+                        .clearAndSetSemantics { contentDescription = workspaceDescription }
                         .padding(horizontal = 8.dp),
                     verticalArrangement = Arrangement.Center,
                 ) {
@@ -320,6 +324,9 @@ fun InitialsAvatar(name: String?, size: Dp, modifier: Modifier = Modifier) {
             color = MaterialTheme.colors.onPrimary,
             fontWeight = FontWeight.Bold,
             fontSize = (size.value * 0.36f).sp,
+            // not read out: "R K" means nothing; where the avatar is a button, its label says
+            // what it does (and is then not followed by the initials again)
+            modifier = Modifier.clearAndSetSemantics {},
         )
     }
 }
@@ -394,12 +401,13 @@ private fun ManageQuestsSheet(onDismissRequest: () -> Unit) {
                     LazyColumn(Modifier.weight(1f)) {
                         items(registry.toList(), key = { it.name }) { questType ->
                             val visible = visibilities[questType.name] ?: true
+                            // one control for screen readers: "<quest type>, checkbox, checked"
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clickable {
-                                        visibilities[questType.name] = !visible
-                                        visibilityController.setVisibility(questType, !visible)
+                                    .toggleable(value = visible, role = Role.Checkbox) {
+                                        visibilities[questType.name] = it
+                                        visibilityController.setVisibility(questType, it)
                                     }
                                     .padding(horizontal = 16.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -409,10 +417,7 @@ private fun ManageQuestsSheet(onDismissRequest: () -> Unit) {
                                 Checkbox(
                                     colors = CheckboxDefaults.colors(checkedColor = MaterialTheme.colors.primary),
                                     checked = visible,
-                                    onCheckedChange = {
-                                        visibilities[questType.name] = it
-                                        visibilityController.setVisibility(questType, it)
-                                    },
+                                    onCheckedChange = null,
                                 )
                             }
                         }

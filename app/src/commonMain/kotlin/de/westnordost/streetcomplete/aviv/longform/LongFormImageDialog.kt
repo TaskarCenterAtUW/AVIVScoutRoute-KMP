@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -22,6 +23,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -37,7 +40,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /** The old app's dialog_full_image: a long press on a question or choice image shows it bigger,
  *  with the question title and description above and (for a choice) the choice's name below.
- *  Tapping the image, outside the box or the close button closes it. */
+ *  Tapping the image, outside the box or the close button (top right of the box) closes it. */
 @Composable
 fun LongFormImageDialog(
     imageUrl: String,
@@ -72,16 +75,27 @@ fun LongFormImageDialog(
                     )
                     .background(popupBackground, RoundedCornerShape(16.dp))
                     .border(2.dp, textColor, RoundedCornerShape(16.dp))
-                    .padding(horizontal = 8.dp, vertical = 44.dp)
+                    .padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 44.dp)
                     .width(300.dp)
             ) {
-                Text(
-                    text = title.orEmpty(),
-                    color = textColor,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(8.dp),
-                )
+                // title row with the close button on top, like the other dialogs and sheets, so it
+                // is the first thing a screen reader reaches and is always inside the card
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = title.orEmpty(),
+                        color = textColor,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f).padding(8.dp).semantics { heading() },
+                    )
+                    IconButton(onClick = onDismissRequest) {
+                        Icon(
+                            painter = painterResource(Res.drawable.ic_aviv_close_24),
+                            contentDescription = stringResource(Res.string.aviv_close_image),
+                            tint = textColor,
+                        )
+                    }
+                }
                 Text(
                     text = description.orEmpty(),
                     color = textColor,
@@ -103,16 +117,6 @@ fun LongFormImageDialog(
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(8.dp).width(300.dp),
-                )
-            }
-            IconButton(
-                onClick = onDismissRequest,
-                modifier = Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 8.dp),
-            ) {
-                Icon(
-                    painter = painterResource(Res.drawable.ic_aviv_close_24),
-                    contentDescription = stringResource(Res.string.aviv_close_image),
-                    tint = textColor,
                 )
             }
         }

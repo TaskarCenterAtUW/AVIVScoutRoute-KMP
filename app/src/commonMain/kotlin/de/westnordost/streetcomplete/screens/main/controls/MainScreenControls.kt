@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material.ButtonDefaults
+import androidx.compose.material.Icon
 import androidx.compose.material.LocalContentColor
 import androidx.compose.material.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -28,12 +29,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.unit.dp
 import de.westnordost.streetcomplete.data.overlays.Overlay
 import de.westnordost.streetcomplete.screens.main.overlays.OverlaySelectionDropdownMenu
 import de.westnordost.streetcomplete.ui.common.LargeCreateIcon
 import de.westnordost.streetcomplete.ui.common.StopRecordingIcon
 import de.westnordost.streetcomplete.ui.common.UndoIcon
+import de.westnordost.streetcomplete.resources.Res
+import de.westnordost.streetcomplete.resources.aviv_undo_edits
+import de.westnordost.streetcomplete.resources.ic_undo_24
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 
 /** Map controls shown on top of the map, a.k.a. the map HUD */
 @Composable
@@ -174,7 +184,9 @@ fun MainScreenControls(
                     .fillMaxWidth()
                     .align(Alignment.BottomStart)
                 ) {
-                    Box(Modifier.fillMaxWidth()) {
+                    // AVIV (as in the old app): one traversal group, so a screen reader reaches
+                    // the undo button first, then the map buttons on the right
+                    Box(Modifier.fillMaxWidth().semantics { isTraversalGroup = true }) {
                         // bottom-end controls
                         Column(
                             modifier = Modifier
@@ -241,8 +253,14 @@ fun MainScreenControls(
                                 MapButton(
                                     onClick = onClickUndo,
                                     enabled = isUndoEnabled,
+                                    modifier = if (hideUpstreamFeatures) Modifier.semantics { traversalIndex = -1f } else Modifier,
                                 ) {
-                                    UndoIcon()
+                                    // AVIV: it opens the edit history, so "Undo edits" as in the old app
+                                    if (hideUpstreamFeatures) {
+                                        Icon(painterResource(Res.drawable.ic_undo_24), stringResource(Res.string.aviv_undo_edits))
+                                    } else {
+                                        UndoIcon()
+                                    }
                                 }
                             }
                         }
@@ -256,6 +274,8 @@ fun MainScreenControls(
                             metersPerDp = metersPerDp,
                             modifier = Modifier
                                 .align(Alignment.CenterEnd)
+                                // AVIV (as in the old app): not read out by screen readers
+                                .then(if (hideUpstreamFeatures) Modifier.clearAndSetSemantics {} else Modifier)
                                 .padding(horizontal = 12.dp),
                             alignment = Alignment.End,
                         )

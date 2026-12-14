@@ -46,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -110,7 +111,8 @@ fun AvivProfileScreen(
                 val description = listOfNotNull(session?.email, session?.userName).joinToString(", ")
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = description },
+                    // the description once, not also the email and name it is made of
+                    modifier = Modifier.clearAndSetSemantics { contentDescription = description },
                 ) {
                     session?.email?.let { Text(it, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center) }
                     session?.userName?.takeIf { it != session.email }?.let {

@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -18,6 +20,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.ContentAlpha
 import androidx.compose.material.Divider
+import androidx.compose.material.Icon
+import androidx.compose.material.IconButton
 import androidx.compose.material.LocalContentAlpha
 import androidx.compose.material.LocalTextStyle
 import androidx.compose.material.MaterialTheme
@@ -36,6 +40,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import de.westnordost.streetcomplete.data.edithistory.Edit
 import de.westnordost.streetcomplete.data.osm.mapdata.Element
@@ -51,8 +57,10 @@ import de.westnordost.streetcomplete.util.ktx.toLocalDateTime
 import de.westnordost.streetcomplete.util.locale.DateTimeFormatStyle
 import de.westnordost.streetcomplete.util.locale.LocalDateFormatter
 import de.westnordost.streetcomplete.util.locale.LocalTimeFormatter
+import de.westnordost.streetcomplete.aviv.AvivFeatures.hideUpstreamFeatures
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Instant
 
@@ -71,6 +79,9 @@ fun EditHistorySidebar(
     val scope = rememberCoroutineScope()
 
     var showUndoDialog by remember { mutableStateOf(false) }
+    // AVIV: the edit to undo, not whichever is selected when the dialog shows: a screen reader's
+    // double tap on an item selects it and asks to undo it at once
+    var undoEdit by remember { mutableStateOf<Edit?>(null) }
     var editElement by rememberSerializable { mutableStateOf<Element?>(null) }
     var showUndoNotAvailable by remember { mutableStateOf(false) }
 
@@ -95,6 +106,7 @@ fun EditHistorySidebar(
 
     fun onClickUndoEdit(edit: Edit) {
         if (edit.isUndoable) {
+            undoEdit = edit
             scope.launch {
                 editElement = getEditElement(edit)
                 showUndoDialog = true
@@ -104,8 +116,11 @@ fun EditHistorySidebar(
         }
     }
 
+    val paneTitle = stringResource(Res.string.aviv_undo_edits)
     Surface(
         modifier = modifier
+            // AVIV: announced like a dialog when it opens ("Undo Edits"), see MainScreen
+            .then(if (hideUpstreamFeatures) Modifier.semantics { this.paneTitle = paneTitle } else Modifier)
             .graphicsLayer {
                 translationX = -backProgress * size.width * dir
                 alpha = 1f - backProgress
@@ -117,16 +132,28 @@ fun EditHistorySidebar(
         // color to gray in dark mode
     ) {
         val verticalInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical)
-        LazyColumn(
+        // AVIV: a close button at the bottom, where the thumb is, so that the sidebar is easy to
+        // dismiss (also for screen reader users: it is the last item, right after the edits)
+        val showCloseButton = hideUpstreamFeatures
+        Column(
             modifier = Modifier
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start))
-                .consumeWindowInsets(verticalInsets)
                 .width(80.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+        LazyColumn(
+            modifier = Modifier
+                .weight(1f)
+                .consumeWindowInsets(verticalInsets),
             state = state,
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Bottom,
             // bottom 24 dp to align with undo button
-            contentPadding = verticalInsets.asPaddingValues() + PaddingValues(bottom = 56.dp)
+            contentPadding = if (showCloseButton) {
+                WindowInsets.safeDrawing.only(WindowInsetsSides.Top).asPaddingValues() + PaddingValues(bottom = 8.dp)
+            } else {
+                verticalInsets.asPaddingValues() + PaddingValues(bottom = 56.dp)
+            }
         ) {
             items(
                 items = editItems,
@@ -150,17 +177,35 @@ fun EditHistorySidebar(
                 }
             }
         }
+        if (showCloseButton) {
+            Divider()
+            IconButton(
+                onClick = onDismissRequest,
+                modifier = Modifier
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
+                    .padding(vertical = 8.dp)
+                    .size(56.dp),
+            ) {
+                Icon(
+                    painter = painterResource(Res.drawable.ic_aviv_close_24),
+                    contentDescription = stringResource(Res.string.aviv_close_edit_history),
+                )
+            }
+        }
+        }
     }
 
-    if (showUndoDialog && selectedEdit != null) {
+    val editToUndo = undoEdit ?: selectedEdit
+    if (showUndoDialog && editToUndo != null) {
         UndoDialog(
-            edit = selectedEdit,
+            edit = editToUndo,
             element = editElement,
             onDismissRequest = {
                 showUndoDialog = false
                 editElement = null
+                undoEdit = null
             },
-            onConfirmed = { onUndoEdit(selectedEdit) }
+            onConfirmed = { onUndoEdit(editToUndo) }
         )
     }
 

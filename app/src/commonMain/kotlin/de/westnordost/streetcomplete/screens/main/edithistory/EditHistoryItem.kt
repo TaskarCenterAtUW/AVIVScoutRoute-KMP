@@ -8,7 +8,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import de.westnordost.streetcomplete.aviv.longform.longFormTitle
+import de.westnordost.streetcomplete.resources.Res
+import de.westnordost.streetcomplete.resources.aviv_undo_this_edit
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.material.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -30,7 +39,7 @@ import de.westnordost.streetcomplete.ui.common.UndoIcon
 import de.westnordost.streetcomplete.ui.ktx.selectionFrame
 
 /** One item in the edit history sidebar list. Selectable and when selected, an undo button is
- *  clickable. */
+ *  clickable. AVIV: for screen readers it is one "Undo <name> edit" button. */
 @Composable
 fun EditHistoryItem(
     selected: Boolean,
@@ -39,6 +48,11 @@ fun EditHistoryItem(
     edit: Edit,
     modifier: Modifier = Modifier,
 ) {
+    // for screen readers, one item per edit: "Undo Sidewalks edit, button" (the name as in Manage
+    // Quests), and a double tap asks to undo it right away. Selecting first, as on screen, was
+    // a step that seemed to do nothing for screen reader users.
+    val name = edit.longFormTitle ?: edit.title?.let { stringResource(it) }.orEmpty()
+    val undoLabel = stringResource(Res.string.aviv_undo_this_edit, name).replace("  ", " ")
     val backgroundColor = when {
         edit.isSynced == true -> MaterialTheme.colors.onSurface.copy(alpha = 0.1f)
         else -> MaterialTheme.colors.surface
@@ -48,10 +62,18 @@ fun EditHistoryItem(
         modifier = modifier
             .background(backgroundColor)
             .selectionFrame(selected)
-            .selectable(
-                selected = selected,
-                onClick = onSelect
-            ),
+            // before the clickable, so that its (and the undo button's) semantics are replaced;
+            // touch input is not affected: a tap still selects, then the undo button undoes
+            .clearAndSetSemantics {
+                role = Role.Button
+                contentDescription = undoLabel
+                onClick {
+                    onSelect()
+                    onUndo()
+                    true
+                }
+            }
+            .clickable(onClick = onSelect),
     ) {
         Box(
             Modifier

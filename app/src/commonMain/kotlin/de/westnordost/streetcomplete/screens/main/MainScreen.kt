@@ -87,6 +87,7 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.maplibre.compose.interaction.ClickEvent
@@ -483,11 +484,24 @@ fun MainScreen(
 
     //region content
 
+    // AVIV: while the edit history sidebar is open, it is the only thing screen readers can go to
+    // (like a dialog): first its edits, then its close button, and only after closing it the map
+    // and its buttons again
+    val hiddenBehindEditHistory =
+        if (de.westnordost.streetcomplete.aviv.AvivFeatures.hideUpstreamFeatures &&
+            sheetSelection is MainSheetSelection.EditHistory && sheet.hasEdits
+        ) {
+            Modifier.clearAndSetSemantics {}
+        } else {
+            Modifier
+        }
+
     Box(modifier) {
         MainMap(
             state = mapState,
             modifier = Modifier
                 .fillMaxSize()
+                .then(hiddenBehindEditHistory)
                 .onGloballyPositioned { mapPositionInWindow = it.positionInWindow() },
             onPan = { cameraState.onPan(location != null) },
             onRotate = { cameraState.onRotate(location != null) },
@@ -543,12 +557,14 @@ fun MainScreen(
                     val position = location?.position
                     if (position != null) {
                         PointerPinButton(targetPosition = position, onClick = ::followPosition) {
-                            Image(painterResource(Res.drawable.location_dot_small), null)
+                            // AVIV: labelled for screen readers, as in the old app
+                            Image(painterResource(Res.drawable.location_dot_small), stringResource(Res.string.aviv_show_my_location))
                         }
                     }
                 }
 
                 MainScreenControls(
+                    modifier = hiddenBehindEditHistory,
                     starsCount = starsCount,
                     isShowingStarsCurrentWeek = isShowingStarsCurrentWeek,
                     isUploadingOrDownloading = isUploadingOrDownloading,

@@ -55,6 +55,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
@@ -77,6 +79,7 @@ import de.westnordost.streetcomplete.resources.aviv_enter_value
 import de.westnordost.streetcomplete.resources.aviv_long_form_choose_one
 import de.westnordost.streetcomplete.resources.aviv_long_form_choose_one_or_more
 import de.westnordost.streetcomplete.resources.aviv_long_form_invalid_number
+import de.westnordost.streetcomplete.resources.aviv_show_image_larger
 import de.westnordost.streetcomplete.resources.aviv_long_form_value_at_least
 import de.westnordost.streetcomplete.resources.aviv_long_form_value_at_most
 import de.westnordost.streetcomplete.resources.aviv_submit
@@ -305,23 +308,28 @@ fun LongFormContent(
 
 /* ------------------------------------- question parts ------------------------------------- */
 
-/** old: TextView with TextAppearance.AppCompat.Title, 16dp top margin */
+/** old: TextView with TextAppearance.AppCompat.Title, 16dp top margin.
+ *  For screen readers (only, nothing changes on screen) the question's one heading item, read as
+ *  [spoken], e.g. "Surface. What is it made of? Choose one", see [spokenQuestion]. */
 @Composable
-private fun QuestionTitle(text: String?, contentDescription: String? = null) {
+private fun QuestionTitle(text: String?, spoken: String) {
     Text(
         text = text.orEmpty(),
         style = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.Medium),
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 16.dp)
-            .semantics {
-                heading()
-                if (contentDescription != null) this.contentDescription = contentDescription
+            .clearAndSetSemantics {
+                if (spoken.isNotEmpty()) {
+                    heading()
+                    contentDescription = spoken
+                }
             },
     )
 }
 
-/** old: plain TextView (secondary text color), 8dp top margin. Keeps its place when empty. */
+/** old: plain TextView (secondary text color), 8dp top margin. Keeps its place when empty.
+ *  Not read by screen readers on its own: the title reads it with the rest of the question. */
 @Composable
 private fun QuestionDescription(text: String?) {
     CompositionLocalProvider(LocalContentAlpha provides ContentAlpha.medium) {
@@ -330,12 +338,24 @@ private fun QuestionDescription(text: String?) {
         Text(
             text = text.orEmpty(),
             style = TextStyle(fontSize = 14.sp),
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp)
+                .clearAndSetSemantics {},
         )
     }
 }
 
-/** An image with the old app's black_image_border (1dp, 8dp corners), long press shows it big. */
+/** What a screen reader says for a question, as one item: "Surface" + "What is it made of?" +
+ *  "Choose one" → "Surface. What is it made of? Choose one". Empty parts are left out. */
+private fun spokenQuestion(vararg parts: String?): String =
+    parts.mapNotNull { it?.trim()?.takeIf { it.isNotEmpty() } }
+        .reduceOrNull { acc, part -> if (acc.last() in ".?!:") "$acc $part" else "$acc. $part" }
+        .orEmpty()
+
+/** An image with the old app's black_image_border (1dp, 8dp corners), long press shows it big.
+ *  Hidden from screen readers, as in the old app: it has no description, and with only a long
+ *  press it was an unlabelled "button" that did nothing on a double tap. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun QuestionImage(
@@ -345,7 +365,7 @@ private fun QuestionImage(
     modifier: Modifier = Modifier,
 ) {
     // old: the border is the ImageView's background, i.e. drawn behind the image
-    Box(modifier.combinedClickable(onClick = {}, onLongClick = { onLongClick(url) })) {
+    Box(modifier.clearAndSetSemantics {}.combinedClickable(onClick = {}, onLongClick = { onLongClick(url) })) {
         Box(Modifier.matchParentSize().border(1.dp, colors.invertedBackground, RoundedCornerShape(8.dp)))
         RemoteImage(
             url = url,
@@ -375,13 +395,15 @@ private fun ChoiceQuestion(
     photo: (@Composable () -> Unit)?,
 ) {
     val isMultiple = question.kind == LongFormQuestionKind.MultipleChoice
-    val title = question.title.orEmpty()
     Column(Modifier.fillMaxWidth()) {
         QuestionTitle(
-            text = title,
-            contentDescription = stringResource(
-                if (isMultiple) Res.string.aviv_long_form_choose_one_or_more else Res.string.aviv_long_form_choose_one,
-                title
+            text = question.title,
+            spoken = spokenQuestion(
+                question.title,
+                question.description,
+                stringResource(
+                    if (isMultiple) Res.string.aviv_long_form_choose_one_or_more else Res.string.aviv_long_form_choose_one
+                ),
             ),
         )
         if (questionImageUrl != null) {
@@ -449,19 +471,23 @@ private fun ChoiceTile(
     val url = choice.imageUrl?.takeIf { it.isNotBlank() && showImage }
     var imageFailed by remember(url) { mutableStateOf(false) }
     val hasImage = url != null && !imageFailed
+    val showImageLarger = stringResource(Res.string.aviv_show_image_larger)
 
     Box(
         modifier
             .padding(2.dp)
-            .semantics(mergeDescendants = true) {
+            .combinedClickable(
+                onClick = onClick,
+                onLongClickLabel = if (url != null) showImageLarger else null,
+                onLongClick = if (url != null) ({ onLongClick(url) }) else null,
+            )
+            // the label once: the visible text below is drawn twice (outline + fill) and would be
+            // read again after it. After the clickable, so that its click actions are kept.
+            .clearAndSetSemantics {
                 selected = isSelected
                 role = if (isMultiple) Role.Checkbox else Role.RadioButton
                 contentDescription = label
             }
-            .combinedClickable(
-                onClick = onClick,
-                onLongClick = if (url != null) ({ onLongClick(url) }) else null,
-            )
     ) {
         Box(
             Modifier
@@ -597,8 +623,17 @@ private fun NumericQuestion(
     textFieldModifier: Modifier = Modifier,
 ) {
     val error = question.numericError(value)
+    val errorText = when (error) {
+        null -> null
+        NumericError.NotANumber ->
+            stringResource(Res.string.aviv_long_form_invalid_number)
+        NumericError.TooSmall ->
+            stringResource(Res.string.aviv_long_form_value_at_least, "${question.validation?.min ?: 0}")
+        NumericError.TooLarge ->
+            stringResource(Res.string.aviv_long_form_value_at_most, "${question.validation?.max}")
+    }
     Column(Modifier.fillMaxWidth()) {
-        QuestionTitle(question.title)
+        QuestionTitle(question.title, spokenQuestion(question.title, question.description))
         QuestionDescription(question.description)
         // old: the field is constrained between description and bottom, so it is vertically
         // centered next to the (taller) image
@@ -618,18 +653,16 @@ private fun NumericQuestion(
                         keyboardType = KeyboardType.Decimal,
                         imeAction = ImeAction.Next,
                     ),
-                    modifier = Modifier.fillMaxWidth().then(textFieldModifier),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        // the field itself tells screen readers what is wrong (as the old app's
+                        // TextInputLayout error), not just a generic "invalid input"
+                        .semantics { if (errorText != null) error(errorText) }
+                        .then(textFieldModifier),
                 )
-                if (error != null) {
+                if (errorText != null) {
                     Text(
-                        text = when (error) {
-                            NumericError.NotANumber ->
-                                stringResource(Res.string.aviv_long_form_invalid_number)
-                            NumericError.TooSmall ->
-                                stringResource(Res.string.aviv_long_form_value_at_least, "${question.validation?.min ?: 0}")
-                            NumericError.TooLarge ->
-                                stringResource(Res.string.aviv_long_form_value_at_most, "${question.validation?.max}")
-                        },
+                        text = errorText,
                         color = MaterialTheme.colors.error,
                         style = MaterialTheme.typography.caption,
                         modifier = Modifier.padding(start = 16.dp, top = 4.dp),
@@ -665,7 +698,7 @@ private fun TextEntryQuestion(
     textFieldModifier: Modifier = Modifier,
 ) {
     Column(Modifier.fillMaxWidth()) {
-        QuestionTitle(question.title)
+        QuestionTitle(question.title, spokenQuestion(question.title, question.description))
         QuestionDescription(question.description)
         Row(
             verticalAlignment = Alignment.CenterVertically,

@@ -229,4 +229,20 @@
     <string name="aviv_show_image_larger">show the image larger</string>
     <string name="aviv_close_edit_history">Close edit history</string>
     <string name="aviv_undo_this_edit">Undo %1$s edit</string>
+    <!-- F6: tag conflicts and dropped edits -->
+    <string name="aviv_resolve_conflicts">Resolve conflicts</string>
+    <string name="aviv_conflict_explanation">Someone else changed this while you were answering, so your answer has not been submitted yet. For each answer below, choose which value to keep. Everything is submitted together once you confirm.</string>
+    <string name="aviv_conflict_your_answer">Your answer:</string>
+    <string name="aviv_conflict_existing_value">Existing value:</string>
+    <string name="aviv_conflict_removed">(removed)</string>
+    <string name="aviv_element_node">Node #%1$s</string>
+    <string name="aviv_element_way">Way #%1$s</string>
+    <string name="aviv_element_relation">Relation #%1$s</string>
+    <string name="aviv_answer_not_saved_title">Answer could not be saved</string>
+    <string name="aviv_answer_not_saved_message">Your answer for %1$s on %2$s could not be saved. %3$s</string>
+    <string name="aviv_answer_not_saved_message_new">Your answer for %1$s could not be saved. %2$s</string>
+    <string name="aviv_discard_reason_deleted">Someone else deleted it in the meantime.</string>
+    <string name="aviv_discard_reason_geometry">Someone else changed its shape a lot in the meantime.</string>
+    <string name="aviv_discard_reason_other">It could not be applied to the current map data (%1$s).</string>
+    <string name="aviv_ok">OK</string>
 </resources>

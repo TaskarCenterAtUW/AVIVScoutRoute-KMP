@@ -9,7 +9,6 @@ import de.westnordost.streetcomplete.data.Database
 import de.westnordost.streetcomplete.data.DatabaseImpl
 import de.westnordost.streetcomplete.data.DesktopPeriodicCleaner
 import de.westnordost.streetcomplete.data.PeriodicCleaner
-import de.westnordost.streetcomplete.data.StreetCompleteDatabaseConfigurator
 import de.westnordost.streetcomplete.data.connection.ActiveNetworkConnection
 import de.westnordost.streetcomplete.data.connection.DesktopActiveNetworkConnection
 import de.westnordost.streetcomplete.data.download.DesktopDownloadController
@@ -85,7 +84,7 @@ val desktopModule = module {
     single<Database> {
         val databaseFile = Path(FileKit.filesDir.path, /* AVIV: one DB per workspace */ de.westnordost.streetcomplete.aviv.workspace.workspaceDatabaseName(get<de.westnordost.streetcomplete.aviv.workspace.CurrentWorkspaceStore>().current))
         DatabaseImpl(BundledSQLiteDriver().open(databaseFile.toString())).apply {
-            initialize(StreetCompleteDatabaseConfigurator)
+            initialize(de.westnordost.streetcomplete.aviv.data.AvivDatabaseConfigurator) /* AVIV: + own tables */
         }
     } onClose { it?.close() }
 

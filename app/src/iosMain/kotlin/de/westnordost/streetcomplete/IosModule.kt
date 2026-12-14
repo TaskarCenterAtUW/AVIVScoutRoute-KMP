@@ -9,7 +9,6 @@ import de.westnordost.streetcomplete.data.Database
 import de.westnordost.streetcomplete.data.DatabaseImpl
 import de.westnordost.streetcomplete.data.IosPeriodicCleaner
 import de.westnordost.streetcomplete.data.PeriodicCleaner
-import de.westnordost.streetcomplete.data.StreetCompleteDatabaseConfigurator
 import de.westnordost.streetcomplete.data.connection.ActiveNetworkConnection
 import de.westnordost.streetcomplete.data.connection.IosActiveNetworkConnection
 import de.westnordost.streetcomplete.data.download.DownloadController
@@ -87,7 +86,7 @@ val iosModule = module {
         val databaseUrl = appSupportUrl.URLByAppendingPathComponent(/* AVIV: one DB per workspace */ de.westnordost.streetcomplete.aviv.workspace.workspaceDatabaseName(get<de.westnordost.streetcomplete.aviv.workspace.CurrentWorkspaceStore>().current))!!
         val databaseFilePath = databaseUrl.path!!
         val databaseConnection = BundledSQLiteDriver().open(databaseFilePath)
-        DatabaseImpl(databaseConnection).apply { initialize(StreetCompleteDatabaseConfigurator) }
+        DatabaseImpl(databaseConnection).apply { initialize(de.westnordost.streetcomplete.aviv.data.AvivDatabaseConfigurator) /* AVIV: + own tables */ }
     } onClose { it?.close() }
 
     // avatars cache dir

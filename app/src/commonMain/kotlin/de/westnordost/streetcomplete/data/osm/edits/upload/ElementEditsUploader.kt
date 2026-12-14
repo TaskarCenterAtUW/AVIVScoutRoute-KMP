@@ -1,5 +1,6 @@
 package de.westnordost.streetcomplete.data.osm.edits.upload
 
+import de.westnordost.streetcomplete.aviv.conflicts.HeldForConflictResolutionException
 import de.westnordost.streetcomplete.data.ConflictException
 import de.westnordost.streetcomplete.data.osm.edits.ElementEdit
 import de.westnordost.streetcomplete.data.osm.edits.ElementEditsController
@@ -41,6 +42,8 @@ class ElementEditsUploader(
     private val uploadPendingPhoto: suspend (ElementEdit) -> ElementEdit = { it },
     // AVIV: after an edit was uploaded, e.g. to add a new node's id to its photos (best effort)
     private val onUploadedEdit: suspend (ElementEdit, MapDataUpdates) -> Unit = { _, _ -> },
+    // AVIV (F6): an edit was dropped (with the reason), to tell the user, see DiscardedEditNotices
+    private val onDiscardedEdit: (ElementEdit, String?) -> Unit = { _, _ -> },
 ) {
     var uploadedChangeListener: OnUploadedChangeListener? = null
 
@@ -82,11 +85,18 @@ class ElementEditsUploader(
             } else {
                 statisticsController.addOne(edit.type.name, edit.position)
             }
+        } catch (e: HeldForConflictResolutionException) {
+            // AVIV (F6): nothing uploaded, nothing dropped: the edit waits (skipped by the upload
+            // queue) until the user has resolved its tag conflicts. The local data is updated
+            // to the element as it is on the server, which the conflicts were found against.
+            Log.d(TAG, "Held a $editActionClassName for conflict resolution")
+            mapDataController.updateAll(MapDataUpdates(updated = listOf(e.currentElement)))
         } catch (e: ConflictException) {
             Log.d(TAG, "Dropped a $editActionClassName: ${e.message}")
             uploadedChangeListener?.onDiscarded(edit.type.name, edit.position)
 
             elementEditsController.markSyncFailed(edit)
+            onDiscardedEdit(edit, e.message) // AVIV
 
             /* fetching the current version of the element(s) edited on conflict and persisting
                them is not really optional, as when the edit has been deleted due to the conflict,
@@ -111,6 +121,7 @@ class ElementEditsUploader(
             uploadedChangeListener?.onDiscarded(edit.type.name, edit.position)
 
             elementEditsController.markSyncFailed(edit)
+            onDiscardedEdit(edit, e.message) // AVIV
         }
     }
 

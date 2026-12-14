@@ -18,7 +18,13 @@ import kotlinx.io.files.SystemTemporaryDirectory
 import kotlin.random.Random
 import kotlin.test.AfterTest
 import kotlin.test.Test
+import dev.mokkery.answering.calls
+import dev.mokkery.mock
+import dev.mokkery.matcher.any
+import dev.mokkery.every
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 
@@ -158,9 +164,72 @@ class WorkspaceDetailsStoreTest {
         assertNull(store.get(ws2))
     }
 
+    @Test fun `put says whether the long form changed`() {
+        val ws = WorkspaceRef(Environment.DEV, 7)
+        val sidewalks = details("[" + element("Sidewalks") + "]")
+        assertTrue(store.put(ws, sidewalks)) // nothing stored before
+        assertFalse(store.put(ws, sidewalks))
+        // other details, same long form
+        assertFalse(store.put(ws, sidewalks.replace("Seattle sidewalks", "Renamed")))
+        assertTrue(store.put(ws, details("[" + element("Crossings") + "]")))
+    }
+
+    @Test fun `other details are stored also when the long form did not change`() {
+        val ws = WorkspaceRef(Environment.DEV, 8)
+        val sidewalks = details("[" + element("Sidewalks") + "]")
+        store.put(ws, sidewalks)
+        assertEquals(true, store.get(ws)?.overrideConflicts)
+        val changesBefore = store.changes.value
+
+        assertFalse(store.put(ws, sidewalks.replace("\"overrideConflicts\":true", "\"overrideConflicts\":false")))
+
+        assertEquals(false, store.get(ws)?.overrideConflicts)
+        assertEquals(changesBefore + 1, store.changes.value)
+    }
+
+    @Test fun `long form changed flag is per workspace and read once`() {
+        val settings = fakeSettings()
+        val workspaceStore = CurrentWorkspaceStore(settings)
+        val switcher = WorkspaceSwitcher(workspaceStore) {}
+        val ws1 = WorkspaceRef(Environment.DEV, 1)
+        val ws2 = WorkspaceRef(Environment.DEV, 2)
+        switcher.switchTo(ws1)
+        switcher.onLongFormChanged(ws2)
+        assertFalse(workspaceStore.consumeLongFormChanged())
+        switcher.switchTo(ws2)
+        assertTrue(workspaceStore.consumeLongFormChanged())
+        assertFalse(workspaceStore.consumeLongFormChanged())
+    }
+
+    @Test fun `reopen restarts also with the same workspace`() {
+        var restarts = 0
+        val workspaceStore = CurrentWorkspaceStore(fakeSettings())
+        val switcher = WorkspaceSwitcher(workspaceStore) { restarts++ }
+        val ws = WorkspaceRef(Environment.DEV, 1)
+        switcher.switchTo(ws)
+        switcher.switchTo(ws)
+        assertEquals(1, restarts)
+        workspaceStore.consumeJustOpened()
+        switcher.reopen()
+        assertEquals(2, restarts)
+        assertTrue(workspaceStore.consumeJustOpened())
+    }
+
     @Test fun `unreadable file counts as missing`() {
         val ws = WorkspaceRef(Environment.DEV, 1)
         store.put(ws, "not json")
         assertNull(store.get(ws))
     }
+}
+
+/** a Settings in memory, enough for CurrentWorkspaceStore */
+private fun fakeSettings(): com.russhwolf.settings.Settings {
+    val values = HashMap<String, Any>()
+    val settings = mock<com.russhwolf.settings.Settings>()
+    every { settings.getStringOrNull(any()) } calls { (k: String) -> values[k] as String? }
+    every { settings.putString(any(), any()) } calls { (k: String, v: String) -> values[k] = v }
+    every { settings.getBoolean(any(), any()) } calls { (k: String, d: Boolean) -> values[k] as Boolean? ?: d }
+    every { settings.putBoolean(any(), any()) } calls { (k: String, v: Boolean) -> values[k] = v }
+    every { settings.remove(any()) } calls { (k: String) -> values.remove(k); Unit }
+    return settings
 }

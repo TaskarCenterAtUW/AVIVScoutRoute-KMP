@@ -112,8 +112,11 @@ fun AvivTopControls(
     val workspaceStore: CurrentWorkspaceStore = koinInject()
     val detailsStore: WorkspaceDetailsStore = koinInject()
     val shellNavigator: AvivShellNavigator = koinInject()
+    val conflictReviewRequests: de.westnordost.streetcomplete.aviv.conflicts.ConflictReviewRequests = koinInject()
     val session = loginController.session
-    val workspaceTitle = remember(workspaceStore.current) {
+    // read again when the details were fetched again (on each open of a workspace)
+    val detailsChanges by detailsStore.changes.collectAsState()
+    val workspaceTitle = remember(workspaceStore.current, detailsChanges) {
         workspaceStore.current?.let { detailsStore.get(it)?.title }.orEmpty()
     }
     val profileDescription = stringResource(Res.string.aviv_profile_icon)
@@ -168,7 +171,11 @@ fun AvivTopControls(
                     )
                 }
                 RoundBarButton(
-                    onClick = onClickUpload,
+                    onClick = {
+                        // also shows the conflict sheet again if the user put it off (F6)
+                        conflictReviewRequests.request()
+                        onClickUpload()
+                    },
                     contentDescription = stringResource(Res.string.aviv_upload_answers),
                     badgeCount = unsyncedEditsCount,
                 ) {

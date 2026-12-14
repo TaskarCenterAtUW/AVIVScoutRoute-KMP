@@ -58,6 +58,24 @@ val avivModule = module {
     single { PanoramaxApiClient(get(), get()) }
     single { PendingPhotoUploader(get(), get(), get(), get(named("avivPhotosDir"))) }
 
+    // F6: tag conflicts held for the user (or the app's values win: the workspace's
+    // "overrideConflicts"), notices about dropped edits
+    factory { de.westnordost.streetcomplete.aviv.conflicts.PendingTagConflictsDao(get(), get()) }
+    single {
+        val workspaceStore = get<CurrentWorkspaceStore>()
+        val detailsStore = get<WorkspaceDetailsStore>()
+        de.westnordost.streetcomplete.aviv.conflicts.PendingTagConflictsController(get(), get(), get()) {
+            workspaceStore.current?.let { detailsStore.get(it) }?.overrideConflicts == true
+        }
+    }
+    factory { de.westnordost.streetcomplete.aviv.conflicts.DiscardedEditNoticesDao(get(), get()) }
+    single { de.westnordost.streetcomplete.aviv.conflicts.DiscardedEditNoticesController(get()) }
+    single { de.westnordost.streetcomplete.aviv.conflicts.ConflictReviewRequests() }
+
+    // the quest's element is fetched before its form opens
+    single { de.westnordost.streetcomplete.aviv.quests.QuestFreshCheck(get(), get()) }
+    factory { de.westnordost.streetcomplete.aviv.quests.LongFormChangeRefresh(get(), get()) }
+
     // "Add new feature" from the long-press menu (F11)
     single { de.westnordost.streetcomplete.aviv.createfeature.FeaturePresetsSource(get(), get()) }
 

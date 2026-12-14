@@ -709,6 +709,15 @@ fun MainScreen(
 
     lastQuestSolved?.let { LastQuestSolvedEffect(it) }
 
+    // AVIV (F6): edits held because of tag conflicts, notices about dropped edits
+    if (de.westnordost.streetcomplete.aviv.AvivFeatures.hideUpstreamFeatures) {
+        de.westnordost.streetcomplete.aviv.conflicts.AvivConflictNotices(onUpload = ::onClickUpload)
+        // "Fetching latest details…" before a quest's form opens
+        de.westnordost.streetcomplete.aviv.quests.QuestFreshCheckSheet()
+        // the workspace's long form changed: download its map data again (quests anew)
+        de.westnordost.streetcomplete.aviv.quests.LongFormChangeRefreshEffect()
+    }
+
     val avivFeaturePresets: de.westnordost.streetcomplete.aviv.createfeature.FeaturePresetsSource = org.koin.compose.koinInject()
     MapContextMenu(
         expanded = showMapContextMenu,

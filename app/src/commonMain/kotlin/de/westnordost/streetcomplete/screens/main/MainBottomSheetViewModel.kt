@@ -81,9 +81,18 @@ class MainBottomSheetViewModelImpl(
     private val visibleQuestsSource: VisibleQuestsSource,
     private val overlayRegistry: OverlayRegistry,
     private val featureDictionary: Lazy<FeatureDictionary>,
+    // AVIV: fetch the quest's element before its form opens (null = upstream)
+    private val questFreshCheck: de.westnordost.streetcomplete.aviv.quests.QuestFreshCheck? = null,
 ) : MainBottomSheetViewModel() {
     override suspend fun getBottomSheet(selection: MainSheetSelection): ShownBottomSheet? =
-        withContext(Dispatchers.IO) { load(selection) }
+        withContext(Dispatchers.IO) {
+            // AVIV: the form shows the latest tags; not opened if someone else answered it
+            val key = (selection as? MainSheetSelection.Quest)?.key
+            if (questFreshCheck != null && key is OsmQuestKey) {
+                if (!questFreshCheck.check(key, osmQuestSource.get(key)?.type)) return@withContext null
+            }
+            load(selection)
+        }
 
     private fun load(selection: MainSheetSelection): ShownBottomSheet? = when (selection) {
         is MainSheetSelection.Quest -> getQuestBottomSheet(selection)

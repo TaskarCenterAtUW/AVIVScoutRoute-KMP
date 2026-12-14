@@ -48,6 +48,9 @@ fun HttpClientConfig<*>.installTdeiAuth(
 
             val newToken = loginController.refreshAfterUnauthorized(token)
                 ?: return@on call
+            // the account was switched meanwhile: never repeat a request of the old one as the new one
+            val current = loginController.session
+            if (current?.userId != session.userId || current.environment != session.environment) return@on call
             request.headers[HttpHeaders.Authorization] = "Bearer $newToken"
             proceed(request)
         }

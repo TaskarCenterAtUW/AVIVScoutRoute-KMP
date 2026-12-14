@@ -56,6 +56,7 @@ import de.westnordost.streetcomplete.ApplicationConstants.DELETE_OLD_DATA_AFTER
 import de.westnordost.streetcomplete.ApplicationConstants.REFRESH_DATA_AFTER
 import de.westnordost.streetcomplete.BuildConfig
 import de.westnordost.streetcomplete.aviv.auth.TdeiLoginController
+import de.westnordost.streetcomplete.aviv.auth.biometric.BiometricSwitch
 import de.westnordost.streetcomplete.data.preferences.Theme
 import de.westnordost.streetcomplete.resources.*
 import de.westnordost.streetcomplete.screens.settings.SettingsViewModel
@@ -71,9 +72,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
 /** "My Profile", the old app's settings screen: the user, preferences, debug, log out, version.
- *  Uses upstream's [SettingsViewModel] for the preferences that upstream has.
- *
- *  Not yet (not ported yet): "Enable biometric authentication" (F3). */
+ *  Uses upstream's [SettingsViewModel] for the preferences that upstream has. */
 @Composable
 fun AvivProfileScreen(
     viewModel: SettingsViewModel,
@@ -133,6 +132,7 @@ fun AvivProfileScreen(
                 Column {
                     SectionTitle(stringResource(Res.string.aviv_preferences).uppercase())
                     Column {
+                        BiometricSwitch()
                         SwitchRow(
                             title = stringResource(Res.string.aviv_low_bandwidth),
                             description = stringResource(Res.string.aviv_low_bandwidth_message),
@@ -236,7 +236,7 @@ private fun SectionTitle(text: String) {
 
 /** A compact setting with a switch, like in the old app: title, small description, switch */
 @Composable
-private fun SwitchRow(title: String, description: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+internal fun SwitchRow(title: String, description: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()

@@ -197,6 +197,34 @@ class TdeiLoginControllerTest {
         assertNull(store.session)
     }
 
+    @Test fun `log in with the refresh token of a login link`() = runBlocking {
+        val server = Server { request ->
+            if (request.url.encodedPath.endsWith("/refresh-token")) json(tokensJson()) else json(PROFILE_JSON)
+        }
+        val store = MemoryStore()
+        val listener = RecordingListener()
+        val controller = controller(store, server).apply { addListener(listener) }
+
+        val session = controller.logInWithRefreshToken(ENV, "link-code")
+
+        assertEquals(ENV.tdeiBaseUrl + "/refresh-token", server.requests.first().url.toString())
+        assertEquals("link-code", server.requests.first().headers["refresh_token"])
+        assertEquals(session, store.session)
+        assertEquals(ENV, session.environment)
+        assertEquals("user-1", session.userId)
+        assertEquals("ann@example.org", session.email)
+        assertEquals("refresh1", session.refreshToken) // the new one, not the link's
+        assertEquals(listOf("in"), listener.events)
+    }
+
+    @Test fun `rejected login link stores nothing and isn't a session expiry`() = runBlocking {
+        val store = MemoryStore()
+        val controller = controller(store, Server { respondError(HttpStatusCode.Unauthorized) })
+        assertFailsWith<TdeiAuthException.Rejected> { controller.logInWithRefreshToken(ENV, "old") }
+        assertNull(store.session)
+        assertNull(controller.sessionExpired.replayCache.firstOrNull())
+    }
+
     @Test fun `proactive refresh updates tokens`() = runBlocking {
         val store = MemoryStore(session())
         val ok = controller(store, Server { json(tokensJson(access = "access1", refresh = "refresh1")) })
@@ -251,6 +279,23 @@ class TdeiLoginControllerTest {
         val store = MemoryStore(session(access = "access1"))
         assertEquals("access1", controller(store, server).refreshAfterUnauthorized("access0"))
         assertTrue(server.requests.isEmpty())
+    }
+
+    @Test fun `a refresh that ends after the account was switched changes nothing`() = runBlocking {
+        val other = session(access = "other").copy(userId = "user-2")
+        for (status in listOf(HttpStatusCode.OK, HttpStatusCode.Unauthorized)) {
+            val store = MemoryStore(session())
+            val server = Server {
+                store.session = other // switched while the old session is being refreshed
+                if (status == HttpStatusCode.OK) json(tokensJson()) else respondError(status)
+            }
+            controller(store, server).refreshAfterUnauthorized("access0")
+            assertEquals(other, store.session)
+
+            store.session = session()
+            assertFalse(controller(store, server).refreshProactively())
+            assertEquals(other, store.session)
+        }
     }
 
     @Test fun `expired refresh token ends the session at start`() {

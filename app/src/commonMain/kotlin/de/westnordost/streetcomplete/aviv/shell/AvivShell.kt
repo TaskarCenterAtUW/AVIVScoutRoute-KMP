@@ -99,8 +99,16 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import de.westnordost.streetcomplete.BuildConfig
 import de.westnordost.streetcomplete.aviv.auth.TdeiAuthException
+import de.westnordost.streetcomplete.aviv.auth.biometric.BiometricKind
+import de.westnordost.streetcomplete.aviv.auth.biometric.biometricIcon
+import de.westnordost.streetcomplete.aviv.auth.biometric.biometricLoginText
+import de.westnordost.streetcomplete.aviv.auth.biometric.biometricOfferText
+import de.westnordost.streetcomplete.aviv.auth.isLoginLink
 import de.westnordost.streetcomplete.aviv.theme.AvivMaterial3Theme
 import de.westnordost.streetcomplete.aviv.theme.proximaNovaFontFamily
 import de.westnordost.streetcomplete.aviv.ui.AvivProfileScreen
@@ -130,15 +138,35 @@ import androidx.compose.material.Text as Material2Text
 
 /** The app shell: shows the login or the workspace list in front of upstream's app ([content])
  *  until the user is logged in and a workspace is open. Replaces the old app's WorkSpaceActivity.
- *  The login and the workspace list look exactly like the old app's (Material 3, its layout). */
+ *  The login and the workspace list look exactly like the old app's (Material 3, its layout).
+ *
+ *  [uri] is the link the app was opened with: login links are handled here, others are passed on to
+ *  [content]. */
 @Composable
 fun AvivShell(
+    uri: String?,
+    onConsumedUri: () -> Unit,
     viewModel: AvivShellViewModel = koinViewModel(),
-    content: @Composable () -> Unit,
+    content: @Composable (uri: String?) -> Unit,
 ) {
+    val loginLink = uri?.takeIf { isLoginLink(it) }
+    LaunchedEffect(loginLink) {
+        if (loginLink != null) {
+            viewModel.openLoginLink(loginLink)
+            onConsumedUri()
+        }
+    }
+
+    // the user may come back from enrolling a fingerprint in the device's settings
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refreshBiometricAvailability() }
+
     val screen by viewModel.screen.collectAsState()
     val isSessionExpiredShown by viewModel.isSessionExpiredShown.collectAsState()
     val isProfileShown by viewModel.isProfileShown.collectAsState()
+    val isSwitchingAccount by viewModel.isSwitchingAccount.collectAsState()
+    val switchAccountError by viewModel.switchAccountError.collectAsState()
+    val biometricOffer by viewModel.biometricOffer.collectAsState()
+    val biometricSaveError by viewModel.biometricSaveError.collectAsState()
 
     when (screen) {
         // like the old app, location permission (and location turned on) first; in the main
@@ -158,7 +186,52 @@ fun AvivShell(
                 }
             }
         }
-        ShellScreen.Main -> content()
+        ShellScreen.Main -> content(uri.takeIf { loginLink == null })
+    }
+
+    if (isSwitchingAccount) {
+        // not dismissable: the app restarts with the new account, or an error is shown
+        Dialog(onDismissRequest = {}) {
+            AvivMaterial3Theme {
+                Surface(shape = MaterialTheme.shapes.large) {
+                    Row(
+                        modifier = Modifier.padding(24.dp),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        CircularProgressIndicator()
+                        Text(stringResource(Res.string.aviv_switching_account))
+                    }
+                }
+            }
+        }
+    }
+
+    switchAccountError?.let { error ->
+        InfoDialog(
+            onDismissRequest = viewModel::consumeSwitchAccountError,
+            title = { Material2Text(stringResource(Res.string.aviv_switch_account_failed_title)) },
+            text = { Material2Text(
+                errorText(error) + "\n\n" + stringResource(Res.string.aviv_switch_account_failed_message)
+            ) },
+        )
+    }
+
+    biometricOffer?.let { offer ->
+        AvivMaterial3Theme {
+            BiometricOfferDialog(
+                kind = offer.kind,
+                onAccept = viewModel::acceptBiometricOffer,
+                onDecline = viewModel::declineBiometricOffer,
+            )
+        }
+    }
+
+    biometricSaveError?.let { error ->
+        InfoDialog(
+            onDismissRequest = viewModel::consumeBiometricSaveError,
+            text = { Material2Text(error.message ?: stringResource(Res.string.aviv_biometric_save_failed)) },
+        )
     }
 
     if (isSessionExpiredShown) {
@@ -171,6 +244,24 @@ fun AvivShell(
 }
 
 /* ---------------------------------------- login ---------------------------------------------- */
+
+/** Shown after logging in with a password, in front of the workspace list */
+@Composable
+private fun BiometricOfferDialog(kind: BiometricKind, onAccept: () -> Unit, onDecline: () -> Unit) {
+    AlertDialog(
+        // only the buttons are an answer: "not now" is remembered, so it must not be accidental
+        onDismissRequest = {},
+        icon = { Icon(biometricIcon(kind), null, Modifier.size(32.dp)) },
+        title = { Text(biometricOfferText(kind)) },
+        text = { Text(stringResource(Res.string.aviv_save_credentials_message)) },
+        confirmButton = {
+            Button(onClick = onAccept) { Text(stringResource(Res.string.aviv_biometric_offer_enable)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDecline) { Text(stringResource(Res.string.aviv_biometric_offer_not_now)) }
+        },
+    )
+}
 
 /** The old app's LoginScreen + LoginCard */
 @Composable
@@ -214,6 +305,7 @@ private fun LoginScreen(viewModel: AvivShellViewModel) {
 private fun LoginCard(viewModel: AvivShellViewModel) {
     val environment by viewModel.environment.collectAsState()
     val debugMode by viewModel.debugMode.collectAsState()
+    val savedLoginKind by viewModel.savedLoginKind.collectAsState()
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
     var passwordVisible by rememberSaveable { mutableStateOf(false) }
@@ -350,6 +442,23 @@ private fun LoginCard(viewModel: AvivShellViewModel) {
                             style = MaterialTheme.typography.titleMedium,
                             modifier = Modifier.padding(vertical = 4.dp),
                         )
+                    }
+                    savedLoginKind?.let { kind ->
+                        OutlinedButton(
+                            onClick = {
+                                focusManager.clearFocus()
+                                viewModel.logInWithBiometrics()
+                            },
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Icon(biometricIcon(kind), null, Modifier.size(24.dp))
+                            Text(
+                                text = biometricLoginText(kind),
+                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.padding(start = 8.dp, top = 4.dp, bottom = 4.dp),
+                            )
+                        }
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
                         TextButton(onClick = { uriHandler.openUri(environment.tdeiWebUrl + "/ForgotPassword") }) {
@@ -954,8 +1063,12 @@ private fun CenteredMessage(text: String, buttonText: String, onClick: () -> Uni
 }
 
 @Composable
-private fun errorText(error: ShellError): String = when (error) {
+internal fun errorText(error: ShellError): String = when (error) {
+    is ShellError.BiometricFailed -> error.message ?: stringResource(Res.string.aviv_biometric_failed)
+    ShellError.BiometricInvalidated -> stringResource(Res.string.aviv_biometric_invalidated)
+    ShellError.SavedPasswordRejected -> stringResource(Res.string.aviv_biometric_password_rejected)
     ShellError.NoLongForm -> stringResource(Res.string.aviv_workspace_no_long_form)
+    ShellError.InvalidLoginLink -> stringResource(Res.string.aviv_error_invalid_login_link)
     is ShellError.Api -> when (val e = error.exception) {
         is TdeiAuthException.InvalidCredentials -> stringResource(Res.string.aviv_error_invalid_credentials)
         is TdeiAuthException.NoConnection -> stringResource(Res.string.aviv_error_no_connection)

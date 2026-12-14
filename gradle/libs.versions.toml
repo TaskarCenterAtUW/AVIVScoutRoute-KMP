@@ -18,6 +18,9 @@ kotlinxIo = "0.9.1"
 kotlinxSerialization = "1.11.0"
 kotlinxDatetime = "0.8.0"
 
+# AVIV: biometric login
+biometric = "1.4.0"
+
 # Data and services
 koin = "4.2.2"
 kermit = "2.2.0"
@@ -160,6 +163,9 @@ compose-uiToolingPreview = { module = "org.jetbrains.compose.ui:ui-tooling-previ
 compose-uiTooling = { module = "org.jetbrains.compose.ui:ui-tooling", version.ref = "compose" }
 androidx-compose-uiTooling = { module = "androidx.compose.ui:ui-tooling", version.ref = "androidxCompose" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity" }
+
+# AVIV: biometric login
+androidx-biometric = { module = "androidx.biometric:biometric", version.ref = "biometric" }
 
 # UI navigation
 androidx-navigationevent-compose = { module = "org.jetbrains.androidx.navigationevent:navigationevent-compose", version.ref = "navigationevent" }

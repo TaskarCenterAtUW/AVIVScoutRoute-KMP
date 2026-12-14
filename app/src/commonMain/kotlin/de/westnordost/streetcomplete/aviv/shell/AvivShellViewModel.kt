@@ -2,9 +2,15 @@ package de.westnordost.streetcomplete.aviv.shell
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import de.westnordost.streetcomplete.aviv.auth.LoginLink
 import de.westnordost.streetcomplete.aviv.auth.TdeiAuthException
 import de.westnordost.streetcomplete.aviv.auth.TdeiLoginController
 import de.westnordost.streetcomplete.aviv.auth.TdeiSession
+import de.westnordost.streetcomplete.aviv.auth.biometric.BiometricKind
+import de.westnordost.streetcomplete.aviv.auth.biometric.BiometricLogin
+import de.westnordost.streetcomplete.aviv.auth.biometric.BiometricResult
+import de.westnordost.streetcomplete.aviv.auth.biometric.SavedLogin
+import de.westnordost.streetcomplete.aviv.auth.parseLoginLink
 import de.westnordost.streetcomplete.aviv.workspace.Environment
 import de.westnordost.streetcomplete.aviv.workspace.Workspace
 import de.westnordost.streetcomplete.aviv.workspace.WorkspaceDetailsStore
@@ -16,6 +22,7 @@ import de.westnordost.streetcomplete.data.user.UserLoginSource
 import de.westnordost.streetcomplete.util.ktx.nowAsEpochMilliseconds
 import de.westnordost.streetcomplete.util.logs.Log
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import de.westnordost.streetcomplete.aviv.workspace.CurrentWorkspaceStore
 import kotlinx.coroutines.flow.SharingStarted
@@ -47,7 +54,18 @@ enum class ShellScreen { Login, WorkspaceList, Main }
 sealed interface ShellError {
     data class Api(val exception: TdeiAuthException) : ShellError
     data object NoLongForm : ShellError
+    /** The login link is not valid (any more) */
+    data object InvalidLoginLink : ShellError
+    /** The biometric check failed. [message] is from the system, if it has one. */
+    data class BiometricFailed(val message: String?) : ShellError
+    /** The saved login is gone because the biometrics enrolled on the device changed */
+    data object BiometricInvalidated : ShellError
+    /** The password of the saved login was changed */
+    data object SavedPasswordRejected : ShellError
 }
+
+/** Ask the user whether to save the [login] they just logged in with */
+data class BiometricOffer(val environment: Environment, val login: SavedLogin, val kind: BiometricKind)
 
 sealed interface WorkspacesState {
     data object WaitingForLocation : WorkspacesState
@@ -70,6 +88,7 @@ class AvivShellViewModel(
     private val workspaceSwitcher: WorkspaceSwitcher,
     private val navigator: AvivShellNavigator,
     private val preferences: AvivPreferences,
+    private val biometricLogin: BiometricLogin,
     private val now: () -> Long = ::nowAsEpochMilliseconds,
 ) : ViewModel() {
 
@@ -105,6 +124,20 @@ class AvivShellViewModel(
     val environment = MutableStateFlow(Environment.PROD)
     val isLoggingIn = MutableStateFlow(false)
     val loginError = MutableStateFlow<ShellError?>(null)
+    /** A login link was opened while logged in: its account is being logged in */
+    val isSwitchingAccount = MutableStateFlow(false)
+    /** Switching to the account of a login link failed (the previous login is kept) */
+    val switchAccountError = MutableStateFlow<ShellError?>(null)
+
+    /** null unless biometrics are available and there is a saved login for the environment */
+    val savedLoginKind: StateFlow<BiometricKind?> = combine(
+        environment, biometricLogin.savedEmails, biometricLogin.availableKind
+    ) { environment, savedEmails, kind ->
+        kind.takeIf { environment in savedEmails }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    val biometricOffer = MutableStateFlow<BiometricOffer?>(null)
+    /** Saving the login after the user accepted the offer failed */
+    val biometricSaveError = MutableStateFlow<BiometricResult.Failed?>(null)
 
     // workspaces
     val workspaces = MutableStateFlow<WorkspacesState>(WorkspacesState.WaitingForLocation)
@@ -113,6 +146,8 @@ class AvivShellViewModel(
     /** The project groups could not be loaded (the list itself is shown without their names) */
     val projectGroupsError = MutableStateFlow<ShellError?>(null)
     private var lastPosition: Pair<Double, Double>? = null
+    private var loadWorkspacesJob: Job? = null
+    private var openWorkspaceJob: Job? = null
 
     /** The profile is shown in front of the workspace list (the old app's avatar → UserActivity) */
     val isProfileShown = MutableStateFlow(false)
@@ -122,6 +157,8 @@ class AvivShellViewModel(
         override fun onLoggedOut() {
             session.value = null
             isProfileShown.value = false
+            biometricOffer.value = null
+            clearWorkspaces()
         }
     }
 
@@ -142,25 +179,104 @@ class AvivShellViewModel(
     }
 
     fun logIn(username: String, password: String) {
-        if (isLoggingIn.value) return
-        viewModelScope.launch {
-            isLoggingIn.value = true
-            loginError.value = null
-            try {
-                loginController.logIn(environment.value, username, password)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: TdeiAuthException) {
-                loginError.value = ShellError.Api(e)
-            } finally {
-                isLoggingIn.value = false
+        logIn {
+            val session = loginController.logIn(environment.value, username, password)
+            if (biometricLogin.shouldOffer(session.environment, session.email)) {
+                val kind = biometricLogin.availableKind.value ?: return@logIn
+                biometricOffer.value = BiometricOffer(session.environment, SavedLogin(session.email, password), kind)
             }
         }
     }
 
-    fun logOut() {
-        loginController.logOut()
-        workspaces.value = WorkspacesState.WaitingForLocation
+    /** Logs in with the saved login of the environment, after a biometric check */
+    fun logInWithBiometrics() {
+        val environment = environment.value
+        logIn {
+            when (val result = biometricLogin.load(environment)) {
+                is BiometricResult.Success -> try {
+                    loginController.logIn(environment, result.value.email, result.value.password)
+                } catch (_: TdeiAuthException.InvalidCredentials) {
+                    biometricLogin.delete(environment)
+                    loginError.value = ShellError.SavedPasswordRejected
+                }
+                BiometricResult.Cancelled -> {}
+                BiometricResult.Invalidated -> loginError.value = ShellError.BiometricInvalidated
+                is BiometricResult.Failed -> loginError.value = ShellError.BiometricFailed(result.message)
+            }
+        }
+    }
+
+    fun acceptBiometricOffer() {
+        val offer = biometricOffer.value ?: return
+        biometricOffer.value = null
+        viewModelScope.launch {
+            biometricSaveError.value = biometricLogin.save(offer.environment, offer.login) as? BiometricResult.Failed
+        }
+    }
+
+    fun declineBiometricOffer() {
+        val offer = biometricOffer.value ?: return
+        biometricOffer.value = null
+        biometricLogin.decline(offer.environment)
+    }
+
+    fun consumeBiometricSaveError() { biometricSaveError.value = null }
+
+    fun refreshBiometricAvailability() { biometricLogin.refreshAvailability() }
+
+    /** The app was opened with the login link [uri]. If a user is logged in already, switches to the
+     *  account of the link: the app restarts in-process (see [WorkspaceSwitcher]) and shows the new
+     *  account's workspaces, whichever screen was open. If the link doesn't work, the current login
+     *  stays as it is. */
+    fun openLoginLink(uri: String) {
+        val link = parseLoginLink(uri)
+        if (link == null || link == LoginLink.WithoutCode) return
+        val isSwitch = loginController.isLoggedIn
+        val error = if (isSwitch) switchAccountError else loginError
+        if (link !is LoginLink.Valid) {
+            error.value = ShellError.InvalidLoginLink
+            return
+        }
+        logIn(error) {
+            isSwitchingAccount.value = isSwitch
+            try {
+                // also when logged out: the workspace that is still open is the previous account's
+                if (isSwitch || workspaceSwitcher.current != null) {
+                    val newSession = loginController.getSessionForRefreshToken(link.environment, link.code)
+                    workspaceSwitcher.closeForAccountSwitch { loginController.replaceSession(newSession) }
+                } else {
+                    loginController.logInWithRefreshToken(link.environment, link.code)
+                }
+            } catch (e: TdeiAuthException) {
+                // TDEI answers 500 (not 4xx) to an invalid or expired refresh token
+                val isInvalid = e is TdeiAuthException.Rejected ||
+                    e is TdeiAuthException.Unavailable && e.status == 500
+                if (!isInvalid) throw e
+                Log.w(TAG, "Login link rejected: ${e.message}")
+                error.value = ShellError.InvalidLoginLink
+            } finally {
+                isSwitchingAccount.value = false
+            }
+        }
+    }
+
+    fun consumeSwitchAccountError() { switchAccountError.value = null }
+
+    private fun logIn(error: MutableStateFlow<ShellError?> = loginError, block: suspend () -> Unit) {
+        if (isLoggingIn.value) return
+        isLoggingIn.value = true
+        viewModelScope.launch {
+            error.value = null
+            try {
+                block()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: TdeiAuthException) {
+                error.value = ShellError.Api(e)
+            } finally {
+                isLoggingIn.value = false
+            }
+        }
     }
 
     fun consumeLoginError() { loginError.value = null }
@@ -191,7 +307,8 @@ class AvivShellViewModel(
     fun loadWorkspaces(latitude: Double, longitude: Double) {
         val s = session.value ?: return
         lastPosition = latitude to longitude
-        viewModelScope.launch {
+        loadWorkspacesJob?.cancel()
+        loadWorkspacesJob = viewModelScope.launch {
             workspaces.value = WorkspacesState.Loading
             projectGroupsError.value = null
             val groups = async { runCatchingApi { workspacesApi.getUserProjectGroups(s.environment, s.userId) } }
@@ -217,6 +334,16 @@ class AvivShellViewModel(
                 projectGroupsError.value = groupsResult.exceptionOrNull()?.let { ShellError.Api(it as TdeiAuthException) }
             }
         }
+    }
+
+    /** The workspaces belong to the session that ended: the next login may be another user or
+     *  environment, so it must load its own. Also stops requests that are still running. */
+    private fun clearWorkspaces() {
+        loadWorkspacesJob?.cancel()
+        openWorkspaceJob?.cancel()
+        workspaces.value = WorkspacesState.WaitingForLocation
+        projectGroupsError.value = null
+        openWorkspaceError.value = null
     }
 
     /** Loads the workspaces again at the last position (pull to refresh, retry). Returns false if
@@ -246,7 +373,7 @@ class AvivShellViewModel(
         val s = session.value ?: return
         if (openingWorkspaceId.value != null) return
         val ref = WorkspaceRef(s.environment, workspace.id)
-        viewModelScope.launch {
+        openWorkspaceJob = viewModelScope.launch {
             openingWorkspaceId.value = workspace.id
             openWorkspaceError.value = null
             try {

@@ -26,7 +26,7 @@ fun App(
             Surface {
                 // AVIV: login and workspace selection before the main screen
                 if (de.westnordost.streetcomplete.aviv.AvivFeatures.hideUpstreamFeatures) {
-                    de.westnordost.streetcomplete.aviv.shell.AvivShell { MainNavHost(uri, onConsumedUri) }
+                    de.westnordost.streetcomplete.aviv.shell.AvivShell(uri, onConsumedUri) { MainNavHost(it, onConsumedUri) }
                 } else {
                     MainNavHost(uri, onConsumedUri)
                 }

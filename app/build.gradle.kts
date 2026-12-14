@@ -278,6 +278,9 @@ kotlin {
                 // map
                 implementation(libs.maplibre.runtime.android)
 
+                // AVIV: biometric login
+                implementation(libs.androidx.biometric)
+
                 // AVIV: SVG custom icons
                 implementation(libs.androidsvg)
                 // AVIV: images via OkHttp on Android (falls back to IPv4 when IPv6 is unreachable, Ktor CIO does not)

@@ -51,5 +51,9 @@
 
     <key>NSCameraUsageDescription</key>
     <string>Camera permission is needed to take photos for the questions about a place.</string>
+
+    <!-- AVIV: biometric login -->
+    <key>NSFaceIDUsageDescription</key>
+    <string>Face ID is used to log you in without typing your password.</string>
 </dict>
 </plist>

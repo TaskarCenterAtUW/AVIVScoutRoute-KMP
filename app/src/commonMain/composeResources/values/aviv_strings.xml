@@ -271,4 +271,10 @@
     <string name="aviv_photo_upload_failed_message_new">The photo for your new %1$s could not be uploaded after several attempts. You can keep trying, or remove the photo and submit the rest without it.</string>
     <string name="aviv_photo_upload_keep_trying">Keep trying</string>
     <string name="aviv_photo_upload_remove_photo">Remove photo</string>
+    <!-- multi-select (old app): long press on a quest pin, then tap more pins of the same type -->
+    <string name="aviv_multi_select_title">Select %1$s : %2$d %3$s selected</string>
+    <string name="aviv_multi_select_hint">Tap more pins of this type to add or remove them.</string>
+    <string name="aviv_multi_select_answer">Answer Quests</string>
+    <string name="aviv_multi_select_dismiss">Dismiss</string>
+    <string name="aviv_multi_select_form_title">%1$s — %2$d selected</string>
 </resources>

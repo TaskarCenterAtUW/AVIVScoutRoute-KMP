@@ -192,6 +192,10 @@ fun MainScreen(
     val sheet = rememberMainSheetState(mainBottomSheetViewModel, editHistoryViewModel)
 
     var pendingSheetSelection by remember { mutableStateOf<MainSheetSelection?>(null) }
+    // AVIV: multi-select (old app): a long press on a quest pin, then taps select more pins
+    val avivMultiSelect: de.westnordost.streetcomplete.aviv.multiselect.MultiSelectController = koinInject()
+    val avivMultiSelection by avivMultiSelect.selection.collectAsState()
+    val avivMultiSelectClick = de.westnordost.streetcomplete.aviv.multiselect.rememberMultiSelectClick()
 
     val sheetSelection = sheet.selection
     val shownBottomSheet = sheet.shownBottomSheet
@@ -213,6 +217,14 @@ fun MainScreen(
     val pinsMode = when (sheetSelection) {
         is MainSheetSelection.EditHistory -> PinsMode.EditHistory
         null -> PinsMode.Quests // quest pins are only shown if no form is open
+        // AVIV: the map stays as it is while the latest data of the quest is fetched (QuestFreshCheck),
+        // only the loaded form hides the pins. The form of a multi-selection keeps the pins of its
+        // quest type, to add or remove more while answering
+        is MainSheetSelection.Quest ->
+            if (de.westnordost.streetcomplete.aviv.AvivFeatures.hideUpstreamFeatures &&
+                (shownBottomSheet == null || (avivMultiSelect.isFormOpen && avivMultiSelection != null))
+            ) PinsMode.Quests
+            else PinsMode.None
         else -> PinsMode.None
     }
 
@@ -240,7 +252,7 @@ fun MainScreen(
             downloadedTiles = downloadedTiles,
             pinsMode = pinsMode,
             consumeClick = !sheet.isOpen,
-            onClickQuest = { pendingSheetSelection = MainSheetSelection.Quest(it) },
+            onClickQuest = { if (!avivMultiSelectClick(it)) pendingSheetSelection = MainSheetSelection.Quest(it) },
             onClickEdit = { pendingSheetSelection = MainSheetSelection.EditHistory(it) },
             onClickElement = { key ->
                 pendingSheetSelection = selectedOverlay?.let { MainSheetSelection.Overlay(it.name, key) }
@@ -506,6 +518,9 @@ fun MainScreen(
             onPan = { cameraState.onPan(location != null) },
             onRotate = { cameraState.onRotate(location != null) },
             onMapClick = { event ->
+                // AVIV: the form of a multi-selection stays open, a tap goes to the pins to add or
+                // remove more (a tap elsewhere does nothing)
+                if (avivMultiSelect.isFormOpen && avivMultiSelection != null) return@MainMap ClickResult.Pass
                 when (sheet.selection) {
                     null -> {}
                     is MainSheetSelection.EditHistory -> sheet.close()
@@ -516,8 +531,24 @@ fun MainScreen(
             },
             onMapLongClick = { event ->
                 if (!sheet.isOpen) {
-                    lastMapLongClick = event.toMapClick()
-                    showMapContextMenu = lastMapLongClick != null
+                    // AVIV: a long press on a quest pin starts multi-select instead of the menu
+                    if (de.westnordost.streetcomplete.aviv.AvivFeatures.hideUpstreamFeatures) {
+                        scope.launch {
+                            val features = mapState.queryRenderedFeatures(
+                                event.screenOffset,
+                                setOf("pins-layer", de.westnordost.streetcomplete.aviv.multiselect.MULTI_SELECT_PINS_LAYER),
+                            )
+                            val questKey = features.firstNotNullOfOrNull { f -> f.properties?.let { mapViewModel.getQuestKey(it) } }
+                            if (questKey != null && avivMultiSelect.onLongPress(questKey)) return@launch
+                            // while multi-selecting, the map's menu is not offered
+                            if (avivMultiSelect.isActive) return@launch
+                            lastMapLongClick = event.toMapClick()
+                            showMapContextMenu = lastMapLongClick != null
+                        }
+                    } else {
+                        lastMapLongClick = event.toMapClick()
+                        showMapContextMenu = lastMapLongClick != null
+                    }
                 }
                 ClickResult.Consume
             },
@@ -641,6 +672,16 @@ fun MainScreen(
                 )
             },
         )
+
+        // AVIV: multi-select's bar (what is selected, "Answer Quests"), while no form is open
+        if (de.westnordost.streetcomplete.aviv.AvivFeatures.hideUpstreamFeatures && !sheet.isOpen) {
+            de.westnordost.streetcomplete.aviv.multiselect.MultiSelectBar(
+                onAnswer = { pendingSheetSelection = MainSheetSelection.Quest(it) },
+            )
+        }
+        if (de.westnordost.streetcomplete.aviv.AvivFeatures.hideUpstreamFeatures) {
+            de.westnordost.streetcomplete.aviv.multiselect.MultiSelectEndEffect(isSheetOpen = sheet.isOpen)
+        }
 
         // AVIV: the old app's screen reader mode, over the map but below a quest form opened from it
         if (showScreenReaderMode) {

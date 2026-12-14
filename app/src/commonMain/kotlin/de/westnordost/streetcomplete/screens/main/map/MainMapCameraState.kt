@@ -147,9 +147,9 @@ class MainMapCameraState internal constructor(
     }
 
     /** Zoom to the given [geometry] of the object shown in the open sheet. */
-    suspend fun focus(geometry: ElementGeometry, padding: DpPadding) {
+    suspend fun focus(geometry: ElementGeometry, padding: DpPadding, zoomIn: Boolean = true) {
         rememberPositionBeforeSheet()
-        map.animateTo(geometry, padding)
+        map.animateTo(geometry, padding, zoomIn)
     }
 
     /** Move to the given [position] of the object shown in the open sheet. */

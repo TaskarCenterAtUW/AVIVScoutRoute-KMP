@@ -59,8 +59,14 @@ class PendingPhotoUploader(
                 persist(edit.copy(action = action.copy(tags = action.tags.filterValues { !isPendingPhotoTagValue(it) })))
             else -> edit
         }
+        // a photo answered for several elements at once (multi-select) is shared: those edits
+        // still need it (each asks on its own if it can't be uploaded)
+        val stillNeeded = elementEditsDao.getAllUnsynced()
+            .filter { it.id != edit.id }
+            .flatMapTo(HashSet()) { photoFileNames(it) }
         for (marker in markers) {
-            parsePendingPhotoTagValue(marker)?.let { fileSystem.delete(pathOf(it.photo.fileName), mustExist = false) }
+            val fileName = parsePendingPhotoTagValue(marker)?.photo?.fileName ?: continue
+            if (fileName !in stillNeeded) fileSystem.delete(pathOf(fileName), mustExist = false)
         }
         return withoutPhotos
     }
@@ -192,8 +198,9 @@ class PendingPhotoUploader(
         val changes = action.changes.changes.map { if (it == change) it.withNewValue(url) else it }
         val uploaded = persist(edit.copy(action = action.copy(changes = StringMapChanges(changes))))
         replaceMarkerInOtherEdits(edit.id, marker, url)
+        val shared = shareUploadedPhoto(edit.id, marker, url)
         fileSystem.delete(path, mustExist = false)
-        Log.d(TAG, "Uploaded the photo of edit ${edit.id}: $url")
+        Log.d(TAG, "Uploaded the photo of edit ${edit.id}: $url" + if (shared == 0) "" else ", shared with $shared more")
         return uploaded
     }
 
@@ -222,6 +229,23 @@ class PendingPhotoUploader(
     private fun persist(edit: ElementEdit): ElementEdit {
         elementEditsDao.put(edit)
         return edit
+    }
+
+    /** A photo answered for several elements at once (multi-select) is one marker in several edits:
+     *  it is uploaded once, by the first of them, and the others get its URL instead of the marker.
+     *  The picture's semantics name only the element of the edit that uploaded it (user, 2026-12-14).
+     *  Returns the number of those other edits. */
+    private fun shareUploadedPhoto(editId: Long, marker: String, url: String): Int {
+        var shared = 0
+        for (other in elementEditsDao.getAllUnsynced()) {
+            if (other.id == editId) continue
+            val action = other.action as? UpdateElementTagsAction ?: continue
+            if (action.changes.changes.none { it.newValue == marker }) continue
+            val changes = action.changes.changes.map { if (it.newValue == marker) it.withNewValue(url) else it }
+            elementEditsDao.put(other.copy(action = action.copy(changes = StringMapChanges(changes))))
+            shared++
+        }
+        return shared
     }
 
     /** A later edit of the same element (photo retaken or removed before this edit synced) has the

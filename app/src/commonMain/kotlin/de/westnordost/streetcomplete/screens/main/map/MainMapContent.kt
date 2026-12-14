@@ -85,8 +85,13 @@ internal fun MainMapContent(
     val showPinsAtZoom by remember { derivedStateOf { mapState.cameraPosition.zoom >= 13 } }
     val showOverlayAtZoom by remember { derivedStateOf { mapState.cameraPosition.zoom >= 14 } }
 
+    // AVIV: multi-select (long press on a quest pin, old app)
+    val avivMultiSelection by org.koin.compose.koinInject<de.westnordost.streetcomplete.aviv.multiselect.MultiSelectController>()
+        .selection.collectAsStateWithLifecycle()
     val pins: Collection<Pin> = if (!showPinsAtZoom) emptyList() else when (pinsMode) {
-        PinsMode.Quests -> viewModel.questPins.collectAsStateWithLifecycle().value
+        PinsMode.Quests -> de.westnordost.streetcomplete.aviv.multiselect.filterPinsForMultiSelect(
+            viewModel.questPins.collectAsStateWithLifecycle().value, avivMultiSelection
+        )
         PinsMode.EditHistory -> viewModel.editHistoryPins.collectAsStateWithLifecycle().value
         PinsMode.None -> emptyList()
     }
@@ -195,7 +200,9 @@ internal fun MainMapContent(
                     mapImages = mapImages
                 )
             }
-            (shownBottomSheet?.geometry ?: selectedEdit?.geometry)?.let { geometry ->
+            // AVIV: not for the form of a multi-selection: its ticked pins show what is answered
+            val avivMultiSelectForm = avivMultiSelection != null && shownBottomSheet != null
+            (shownBottomSheet?.geometry?.takeIf { !avivMultiSelectForm } ?: selectedEdit?.geometry)?.let { geometry ->
                 FocusedGeometryLayers(geometry)
             }
 
@@ -216,6 +223,14 @@ internal fun MainMapContent(
                 }
             )
 
+            // AVIV: the multi-selected pins, also while their form is open
+            avivMultiSelection?.let { selection ->
+                de.westnordost.streetcomplete.aviv.multiselect.MultiSelectPinsLayer(
+                    selection = selection,
+                    onClickQuest = { key -> if (pinsMode == PinsMode.Quests) onClickQuest(key) },
+                )
+            }
+
             if (selectedEdit != null) {
                 val icon = selectedEdit.edit.icon
                 if (icon != null) {
@@ -234,7 +249,7 @@ internal fun MainMapContent(
                         pinPositions = listOf(geometry.center)
                     )
                 }
-            } else if (selectedQuest != null) {
+            } else if (selectedQuest != null && !avivMultiSelectForm) {
                 SelectedPinsLayer(
                     icon = selectedQuest.type.icon,
                     pinPositions = selectedQuest.markerLocations,

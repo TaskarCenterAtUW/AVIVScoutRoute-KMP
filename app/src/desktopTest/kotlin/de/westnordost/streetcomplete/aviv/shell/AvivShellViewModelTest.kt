@@ -5,6 +5,8 @@ import de.westnordost.streetcomplete.aviv.AvivPreferences
 import de.westnordost.streetcomplete.aviv.auth.SettingsTdeiSessionStore
 import de.westnordost.streetcomplete.aviv.auth.TdeiAuthApi
 import de.westnordost.streetcomplete.aviv.auth.TdeiLoginController
+import de.westnordost.streetcomplete.aviv.auth.biometric.BiometricLogin
+import de.westnordost.streetcomplete.aviv.auth.biometric.NoBiometricVault
 import de.westnordost.streetcomplete.aviv.workspace.CurrentWorkspaceStore
 import de.westnordost.streetcomplete.aviv.workspace.Environment
 import de.westnordost.streetcomplete.aviv.workspace.WorkspaceDetailsStore
@@ -70,6 +72,7 @@ class AvivShellViewModelTest {
         WorkspaceSwitcher(workspaceStore) { restarts++ },
         AvivShellNavigator(workspaceStore),
         AvivPreferences(settings),
+        BiometricLogin(NoBiometricVault, settings),
     )
 
     private suspend fun logInWithLink(env: String) {

@@ -90,3 +90,7 @@ Keep this list short and up to date: these are the places to check during each u
 | `androidApp/.../screens/main/MainActivity.kt` (again) | `handleIntent` ignores a login link when launched from the recent apps | the old intent is delivered again: would log in again after a logout | yes |
 | `app/src/commonMain/.../App.kt` (again) | `AvivShell(uri, onConsumedUri) { MainNavHost(it, …) }` | login links are handled in the shell (`aviv/auth/LoginLink.kt`), others go on to upstream | yes |
 | `iosApp/Configuration/Config.xcconfig`, `iosApp/iosApp/iosApp.entitlements` (new) | team `G8MQVE5WWW`, bundle id `tech.opentoall.aviv.scoutroute`, `CODE_SIGN_ENTITLEMENTS` with the associated domains | the portal's apple-app-site-association only allows this app id (GoInfoGame-iOS's) | yes |
+| `androidApp/.../screens/main/MainActivity.kt` (again) | extends `FragmentActivity` instead of `ComponentActivity`; `onResume` sets `BiometricPromptActivity.current` | biometric login (2026-12-14): required by androidx `BiometricPrompt` | yes |
+| `androidApp/src/main/res/values{,-night}/themes.xml` | `alertDialogTheme` = AppCompat dialog theme | androidx.biometric shows an AppCompat dialog on Android 8.1 and older, which crashes without it | yes |
+| `gradle/libs.versions.toml`, `app/build.gradle.kts`, `androidApp/build.gradle.kts` | `androidx.biometric` 1.4.0 (androidMain, androidApp) | biometric login | yes |
+| `iosApp/iosApp/Info.plist` (again) | `NSFaceIDUsageDescription` | biometric login | yes |

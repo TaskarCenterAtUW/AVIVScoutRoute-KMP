@@ -105,3 +105,7 @@ android {
         versionName = providers.gradleProperty("aviv.versionName").get()
     }
 }
+dependencies {
+    // biometric login: FragmentActivity and the AppCompat dialog theme
+    implementation(libs.androidx.biometric)
+}

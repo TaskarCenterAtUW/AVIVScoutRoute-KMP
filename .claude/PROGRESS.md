@@ -503,7 +503,12 @@ Continue the rest of Phase 2 in this order (user, 2026-11-19; Firebase LAST):
    `checkForIntent`, WorkspaceLoginFlowTest): switch environment, log in with the refresh token, keep the stale-extra
    lesson (Session Expired cause 6: don't re-show dialogs from an old intent on recreate). Manifest intent filter for
    scheme `avivscr` (upstream manifest touchpoint) + upstream `MainActivity.handleIntent` / `App(uri)` path.
-4. **Biometric saved credentials** + "Enable biometric authentication" switch in My Profile (old
+4. ~~Biometric login~~ **DONE (2026-12-14)**: `aviv/auth/biometric/` (`BiometricLogin` = flags + saved logins,
+   `BiometricVault` = expect/actual storage, `BiometricSwitch` = profile). Unlike the old apps the secret is bound to
+   the enrolled biometrics (Keystore CryptoObject / Keychain `biometryCurrentSet`), no PIN fallback. "Not now" is
+   remembered per environment. Tested with a mock login server on an API 36 emulator (fingerprint) and iOS 26.5
+   simulators (Face ID, Touch ID); NOT on real devices, Android face recognition or Android 8.1 and older.
+   Original notes: **Biometric saved credentials** + "Enable biometric authentication" switch in My Profile (old
    `SecureCredentialStorage` (Keystore AES/GCM, prefs `secure_prefs`), `BiometricHelper`, save-credentials dialog after
    login, per environment). expect/actual: Android Keystore + androidx.biometric; iOS Keychain + LocalAuthentication
    (Phase 6 stub).

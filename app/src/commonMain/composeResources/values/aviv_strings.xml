@@ -56,9 +56,25 @@
     <string name="aviv_email">Email</string>
     <string name="aviv_password">Password</string>
     <string name="aviv_submit">Submit</string>
-    <string name="aviv_save_credentials">Save credentials?</string>
     <string name="aviv_save_credentials_message">Would you like to securely save your credentials on this device? Your information will be protected using your device’s security features.</string>
-    <string name="aviv_biometric_title">Enable biometric authentication</string>
+    <string name="aviv_biometric_login">Log in with %1$s</string>
+    <string name="aviv_biometric_face_id" translatable="false">Face ID</string>
+    <string name="aviv_biometric_touch_id" translatable="false">Touch ID</string>
+    <string name="aviv_biometric_fingerprint">fingerprint</string>
+    <string name="aviv_biometric_face">face</string>
+    <string name="aviv_biometric_any">biometrics</string>
+    <string name="aviv_biometric_offer_title">Log in with %1$s next time?</string>
+    <string name="aviv_biometric_offer_enable">Enable</string>
+    <string name="aviv_biometric_offer_not_now">Not now</string>
+    <string name="aviv_biometric_login_prompt">Log in to AVIV ScoutRoute</string>
+    <string name="aviv_biometric_save_prompt">Save your login for AVIV ScoutRoute</string>
+    <string name="aviv_biometric_enable_message">Save your login on this device, protected by its biometrics</string>
+    <string name="aviv_biometric_enter_password">Enter the password of %1$s to save your login.</string>
+    <string name="aviv_biometric_wrong_password">Wrong password.</string>
+    <string name="aviv_biometric_failed">That didn’t work. Please log in with your password.</string>
+    <string name="aviv_biometric_save_failed">Your login could not be saved.</string>
+    <string name="aviv_biometric_invalidated">The biometrics enrolled on this device have changed, so your saved login was removed. Please log in with your password.</string>
+    <string name="aviv_biometric_password_rejected">Your saved password is not valid any more, so it was removed. Please log in with your current password.</string>
     <string name="aviv_biometric_disable_message">Disabling this will delete all saved credentials for this environment</string>
     <string name="aviv_profile_icon">Navigate to profile screen</string>
 

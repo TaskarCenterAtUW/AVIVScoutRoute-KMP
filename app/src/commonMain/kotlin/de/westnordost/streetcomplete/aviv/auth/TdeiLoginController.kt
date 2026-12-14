@@ -50,6 +50,12 @@ class TdeiLoginController(
         return start(createSession(environment, tokens, email = jwtEmail(tokens.accessToken) ?: username.trim()))
     }
 
+    /** Checks the password of the logged in user, without changing the session. Throws
+     *  [TdeiAuthException.InvalidCredentials] if it is wrong. */
+    suspend fun checkPassword(session: TdeiSession, password: String) {
+        api.authenticate(session.environment, session.email, password)
+    }
+
     /** Logs in with the code of a [LoginLink], which is a refresh token */
     suspend fun logInWithRefreshToken(environment: Environment, refreshToken: String): TdeiSession =
         start(getSessionForRefreshToken(environment, refreshToken))

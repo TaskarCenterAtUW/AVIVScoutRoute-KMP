@@ -5,6 +5,9 @@ import de.westnordost.streetcomplete.aviv.auth.SettingsTdeiSessionStore
 import de.westnordost.streetcomplete.aviv.auth.TdeiAuthApi
 import de.westnordost.streetcomplete.aviv.auth.TdeiLoginController
 import de.westnordost.streetcomplete.aviv.auth.TdeiSessionStore
+import de.westnordost.streetcomplete.aviv.auth.biometric.BiometricLogin
+import de.westnordost.streetcomplete.aviv.auth.biometric.BiometricSwitchViewModel
+import de.westnordost.streetcomplete.aviv.auth.biometric.createBiometricVault
 import de.westnordost.streetcomplete.aviv.icons.CustomIconCache
 import de.westnordost.streetcomplete.aviv.photos.PanoramaxApiClient
 import de.westnordost.streetcomplete.aviv.photos.PendingPhotoUploader
@@ -48,6 +51,8 @@ val avivModule = module {
     single { TdeiAuthApi(get(named("tdeiAuthClient"))) }
     single<TdeiSessionStore> { SettingsTdeiSessionStore(get(named("avivSettings"))) }
     single { TdeiLoginController(get(), get()) }
+    single { BiometricLogin(createBiometricVault(), get(named("avivSettings"))) }
+    viewModel { BiometricSwitchViewModel(get(), get()) }
 
     // workspaces API (uses the shared HttpClient, which adds the TDEI token)
     single { WorkspacesApi(get()) }
@@ -67,5 +72,5 @@ val avivModule = module {
     // app shell: login, workspace list
     single(named("avivDebuggable")) { isDebuggableBuild() }
     single { AvivShellNavigator(get()) }
-    viewModel { AvivShellViewModel(get(), get(), get(), get(), get(), get()) }
+    viewModel { AvivShellViewModel(get(), get(), get(), get(), get(), get(), get()) }
 }

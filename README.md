@@ -18,7 +18,7 @@ This repository is the next version of the app, for **Android and iOS** from one
 
 StreetComplete features AVIV doesn't use (its built-in quests, overlays, tracks, statistics, achievements, etc.) are hidden instead of deleted, with `AvivFeatures.hideUpstreamFeatures`. This keeps merges from StreetComplete small.
 
-Not done yet: proactive token refresh, force-update check, `avivscr://` deep-link login, biometric login, Firebase, and testing on an iOS device.
+Not done yet: proactive token refresh, force-update check, `avivscr://` deep-link login, Firebase, and testing on an iOS device.
 
 ## Project layout
 

@@ -6,6 +6,10 @@ import de.westnordost.streetcomplete.aviv.auth.LoginLink
 import de.westnordost.streetcomplete.aviv.auth.TdeiAuthException
 import de.westnordost.streetcomplete.aviv.auth.TdeiLoginController
 import de.westnordost.streetcomplete.aviv.auth.TdeiSession
+import de.westnordost.streetcomplete.aviv.auth.biometric.BiometricKind
+import de.westnordost.streetcomplete.aviv.auth.biometric.BiometricLogin
+import de.westnordost.streetcomplete.aviv.auth.biometric.BiometricResult
+import de.westnordost.streetcomplete.aviv.auth.biometric.SavedLogin
 import de.westnordost.streetcomplete.aviv.auth.parseLoginLink
 import de.westnordost.streetcomplete.aviv.workspace.Environment
 import de.westnordost.streetcomplete.aviv.workspace.Workspace
@@ -52,7 +56,16 @@ sealed interface ShellError {
     data object NoLongForm : ShellError
     /** The login link is not valid (any more) */
     data object InvalidLoginLink : ShellError
+    /** The biometric check failed. [message] is from the system, if it has one. */
+    data class BiometricFailed(val message: String?) : ShellError
+    /** The saved login is gone because the biometrics enrolled on the device changed */
+    data object BiometricInvalidated : ShellError
+    /** The password of the saved login was changed */
+    data object SavedPasswordRejected : ShellError
 }
+
+/** Ask the user whether to save the [login] they just logged in with */
+data class BiometricOffer(val environment: Environment, val login: SavedLogin, val kind: BiometricKind)
 
 sealed interface WorkspacesState {
     data object WaitingForLocation : WorkspacesState
@@ -75,6 +88,7 @@ class AvivShellViewModel(
     private val workspaceSwitcher: WorkspaceSwitcher,
     private val navigator: AvivShellNavigator,
     private val preferences: AvivPreferences,
+    private val biometricLogin: BiometricLogin,
     private val now: () -> Long = ::nowAsEpochMilliseconds,
 ) : ViewModel() {
 
@@ -115,6 +129,16 @@ class AvivShellViewModel(
     /** Switching to the account of a login link failed (the previous login is kept) */
     val switchAccountError = MutableStateFlow<ShellError?>(null)
 
+    /** null unless biometrics are available and there is a saved login for the environment */
+    val savedLoginKind: StateFlow<BiometricKind?> = combine(
+        environment, biometricLogin.savedEmails, biometricLogin.availableKind
+    ) { environment, savedEmails, kind ->
+        kind.takeIf { environment in savedEmails }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    val biometricOffer = MutableStateFlow<BiometricOffer?>(null)
+    /** Saving the login after the user accepted the offer failed */
+    val biometricSaveError = MutableStateFlow<BiometricResult.Failed?>(null)
+
     // workspaces
     val workspaces = MutableStateFlow<WorkspacesState>(WorkspacesState.WaitingForLocation)
     val openingWorkspaceId = MutableStateFlow<Long?>(null)
@@ -133,6 +157,7 @@ class AvivShellViewModel(
         override fun onLoggedOut() {
             session.value = null
             isProfileShown.value = false
+            biometricOffer.value = null
             clearWorkspaces()
         }
     }
@@ -154,8 +179,50 @@ class AvivShellViewModel(
     }
 
     fun logIn(username: String, password: String) {
-        logIn { loginController.logIn(environment.value, username, password) }
+        logIn {
+            val session = loginController.logIn(environment.value, username, password)
+            if (biometricLogin.shouldOffer(session.environment, session.email)) {
+                val kind = biometricLogin.availableKind.value ?: return@logIn
+                biometricOffer.value = BiometricOffer(session.environment, SavedLogin(session.email, password), kind)
+            }
+        }
     }
+
+    /** Logs in with the saved login of the environment, after a biometric check */
+    fun logInWithBiometrics() {
+        val environment = environment.value
+        logIn {
+            when (val result = biometricLogin.load(environment)) {
+                is BiometricResult.Success -> try {
+                    loginController.logIn(environment, result.value.email, result.value.password)
+                } catch (_: TdeiAuthException.InvalidCredentials) {
+                    biometricLogin.delete(environment)
+                    loginError.value = ShellError.SavedPasswordRejected
+                }
+                BiometricResult.Cancelled -> {}
+                BiometricResult.Invalidated -> loginError.value = ShellError.BiometricInvalidated
+                is BiometricResult.Failed -> loginError.value = ShellError.BiometricFailed(result.message)
+            }
+        }
+    }
+
+    fun acceptBiometricOffer() {
+        val offer = biometricOffer.value ?: return
+        biometricOffer.value = null
+        viewModelScope.launch {
+            biometricSaveError.value = biometricLogin.save(offer.environment, offer.login) as? BiometricResult.Failed
+        }
+    }
+
+    fun declineBiometricOffer() {
+        val offer = biometricOffer.value ?: return
+        biometricOffer.value = null
+        biometricLogin.decline(offer.environment)
+    }
+
+    fun consumeBiometricSaveError() { biometricSaveError.value = null }
+
+    fun refreshBiometricAvailability() { biometricLogin.refreshAvailability() }
 
     /** The app was opened with the login link [uri]. If a user is logged in already, switches to the
      *  account of the link: the app restarts in-process (see [WorkspaceSwitcher]) and shows the new

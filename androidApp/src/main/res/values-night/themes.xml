@@ -3,5 +3,7 @@
     <style name="AppTheme" parent="android:style/Theme.Material.NoActionBar">
         <item name="android:windowActionModeOverlay">true</item>
         <item name="android:windowBackground">@android:color/black</item>
+        <!-- AVIV: androidx.biometric shows its own (AppCompat) dialog on Android 8.1 and older -->
+        <item name="alertDialogTheme">@style/Theme.AppCompat.DayNight.Dialog.Alert</item>
     </style>
 </resources>

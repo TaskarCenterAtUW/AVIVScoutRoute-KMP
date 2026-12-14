@@ -79,7 +79,9 @@ fun LastQuestSolvedEffect(
                 .background(Color.White, CircleShape)
             ) {
                 Image(
-                    painter = painterResource(questSolvedEvent.icon),
+                    painter = questSolvedEvent.customIconUrl
+                        ?.let { de.westnordost.streetcomplete.aviv.icons.rememberCustomIconPainter(it) }
+                        ?: painterResource(questSolvedEvent.icon),
                     contentDescription = null,
                     modifier = Modifier
                         .padding(2.dp)
@@ -92,4 +94,9 @@ fun LastQuestSolvedEffect(
 }
 
 @Immutable
-data class QuestSolvedEvent(val icon: DrawableResource, val position: Offset)
+data class QuestSolvedEvent(
+    val icon: DrawableResource,
+    val position: Offset,
+    // AVIV: the quest type's custom icon instead of [icon], if it has one (F8)
+    val customIconUrl: String? = null,
+)

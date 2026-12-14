@@ -81,3 +81,34 @@ private fun ByteArray.toPainter(density: Density): Painter? =
 private const val TAG = "CustomPinIcons"
 private val RETRY_DELAY = 30.seconds
 private const val MAX_RETRY_FACTOR = 10
+
+/** The custom pin icon of [questType], if it has one, as a painter for the selected-quest pin
+ *  (like the old app). Null if it has none, while loading, or if it can't be loaded: then the
+ *  built-in icon is shown. */
+@Composable
+fun rememberCustomPinIconPainter(questType: Any?): Painter? =
+    customPinIconUrlOf(questType)?.let { rememberCustomIconPainter(it) }
+
+/** The custom icon URL of [type] (a quest or edit type), if it has one */
+fun customPinIconUrlOf(type: Any?): String? = (type as? HasCustomPinIcon)?.customPinIconUrl
+
+/** The custom icon URL of the quest type an edit was made with, if it has one */
+fun customPinIconUrlOf(edit: de.westnordost.streetcomplete.data.edithistory.Edit): String? =
+    customPinIconUrlOf((edit as? de.westnordost.streetcomplete.data.osm.edits.ElementEdit)?.type)
+
+/** The icon of a quest or edit [type]: its custom icon if it has one (and it is loaded), else
+ *  [builtIn]. For lists such as the quest list, the edit history and the conflict sheet. */
+@Composable
+fun QuestTypeIcon(
+    type: Any?,
+    builtIn: org.jetbrains.compose.resources.DrawableResource,
+    contentDescription: String?,
+    modifier: androidx.compose.ui.Modifier,
+) {
+    androidx.compose.foundation.Image(
+        painter = rememberCustomPinIconPainter(type)
+            ?: org.jetbrains.compose.resources.painterResource(builtIn),
+        contentDescription = contentDescription,
+        modifier = modifier,
+    )
+}

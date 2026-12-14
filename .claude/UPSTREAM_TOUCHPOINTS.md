@@ -107,3 +107,7 @@ Keep this list short and up to date: these are the places to check during each u
 | `androidApp/src/main/res/values{,-night}/themes.xml` | `alertDialogTheme` = AppCompat dialog theme | androidx.biometric shows an AppCompat dialog on Android 8.1 and older, which crashes without it | yes |
 | `gradle/libs.versions.toml`, `app/build.gradle.kts`, `androidApp/build.gradle.kts` | `androidx.biometric` 1.4.0 (androidMain, androidApp) | biometric login | yes |
 | `iosApp/iosApp/Info.plist` (again) | `NSFaceIDUsageDescription` | biometric login | yes |
+| `app/src/commonMain/.../screens/main/map/MainMapContent.kt`, `MainScreen.kt` (again) | selected quest's map pin and off-screen pointer use `rememberCustomPinIconPainter(quest.type)` (null = upstream's resource icon) | F8 (2026-12-14): the old app showed the workspace's custom icon on the selected quest too | yes |
+| `app/src/commonMain/.../screens/main/edithistory/EditImage.kt` (again), `screens/main/map/sources/EditHistoryPinsSource.kt` | edit history row and map pin of an answer: the quest type's custom icon (`customPinIconUrlOf(edit)`), built-in icon while loading / on failure | F8 (user, 2026-12-14): undo still showed the built-in icon | yes |
+| `app/src/commonMain/.../screens/settings/quest_selection/QuestSelectionRow.kt` | `QuestTypeIcon` (custom icon, else built-in) | same, Manage Quests | yes |
+| `app/src/commonMain/.../screens/main/LastQuestSolvedEffect.kt`, `MainScreen.kt` (again) | `QuestSolvedEvent.customIconUrl` (default null) for the "quest solved" animation | same | yes |

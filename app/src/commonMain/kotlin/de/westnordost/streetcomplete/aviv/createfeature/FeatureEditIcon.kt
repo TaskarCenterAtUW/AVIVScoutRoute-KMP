@@ -21,7 +21,8 @@ import org.koin.compose.koinInject
 @Composable
 fun rememberFeatureEditPinIcon(edit: Edit): androidx.compose.ui.graphics.painter.Painter? {
     val tags = ((edit as? ElementEdit)?.takeIf { it.type == AddFeaturePreset }?.action as? CreateNodeAction)?.tags
-        ?: return null
+        // an answer to a quest: the quest type's custom icon, if any (F8)
+        ?: return de.westnordost.streetcomplete.aviv.icons.rememberCustomPinIconPainter((edit as? ElementEdit)?.type)
     val presetsSource: FeaturePresetsSource = koinInject()
     val icon = presetsSource.presets.findPresetFor(tags)?.icon ?: return null
     presetIconDrawable(icon)?.let { return painterResource(it) }

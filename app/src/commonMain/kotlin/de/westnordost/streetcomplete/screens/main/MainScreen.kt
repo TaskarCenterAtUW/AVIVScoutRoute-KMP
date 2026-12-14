@@ -550,7 +550,10 @@ fun MainScreen(
                             onClick = ::jumpToBottomSheetFocus,
                             contentPadding = PaddingValues(6.dp),
                         ) {
-                            Image(painterResource(shownBottomSheet.icon), null, modifier = Modifier.size(36.dp))
+                            // AVIV: the quest type's custom icon, as on its pin (F8)
+                            val avivIcon = (shownBottomSheet as? ShownBottomSheet.OsmQuest)
+                                ?.let { de.westnordost.streetcomplete.aviv.icons.rememberCustomPinIconPainter(it.quest.type) }
+                            Image(avivIcon ?: painterResource(shownBottomSheet.icon), null, modifier = Modifier.size(36.dp))
                         }
                     }
 
@@ -686,7 +689,14 @@ fun MainScreen(
                     MainBottomSheet(
                         onDismiss = sheet::close,
                         onSolved = { icon, position ->
-                            getOffset(position)?.let { lastQuestSolved = QuestSolvedEvent(icon, it) }
+                            getOffset(position)?.let {
+                                lastQuestSolved = QuestSolvedEvent(
+                                    icon, it,
+                                    // AVIV: the quest type's custom icon (F8)
+                                    customIconUrl = (shownBottomSheet as? ShownBottomSheet.OsmQuest)
+                                        ?.let { s -> de.westnordost.streetcomplete.aviv.icons.customPinIconUrlOf(s.quest.type) },
+                                )
+                            }
                         },
                         onHideQuest = mainBottomSheetViewModel::hideQuest,
                         isSurvey = mainBottomSheetViewModel::isSurvey,

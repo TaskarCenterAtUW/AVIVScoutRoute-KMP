@@ -78,7 +78,12 @@ New package `aviv/icons/`:
 - Verified: custom SVG (pinhead lantern) pins render; offline with an empty cache → built-in icon; network back →
   pins switch to the custom icon without a restart (MapLibre does redraw when an image is added later); tapping a
   custom pin opens the form.
-- Not done (F8): custom icon in the form header, edit history, statistics, quest settings list,
+- **Selected quest (2026-12-14): DONE**: its pin and the off-screen pointer show the custom icon too
+  (`rememberCustomPinIconPainter`), like the old app. Built-in icon while loading / on failure.
+- **Everywhere else (2026-12-14, user: undo and Manage Quests still showed the sidewalk icon): DONE**, beyond the
+  old app: edit history row + map pins + selected edit pin, Manage Quests (upstream row and AVIV's list), conflict
+  sheet, "quest solved" animation. `customPinIconUrlOf(type|edit)`, `QuestTypeIcon`. Form header and statistics
+  are hidden in AVIV. Earlier note:
   "quest solved" animation. Those use `EditType.icon: DrawableResource` everywhere; needs a small
   `@Composable questIconPainter(type)` helper used in those places.
 

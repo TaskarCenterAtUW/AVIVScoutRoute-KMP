@@ -55,8 +55,10 @@ fun QuestSelectionRow(
         } else {
             Spacer(Modifier.size(24.dp))
         }
-        Image(
-            painter = painterResource(item.questType.icon),
+        // AVIV: the quest type's custom icon, as on its pins (F8)
+        de.westnordost.streetcomplete.aviv.icons.QuestTypeIcon(
+            type = item.questType,
+            builtIn = item.questType.icon,
             contentDescription = item.questType.name,
             modifier = Modifier.size(48.dp).alpha(alpha),
         )

@@ -101,7 +101,9 @@ private const val EDIT_TYPE_NOTE = "note"
 private const val EDIT_TYPE_HIDE_OSM_NOTE_QUEST = "hide_osm_note_quest"
 private const val EDIT_TYPE_HIDE_OSM_QUEST = "hide_osm_quest"
 
-private fun Edit.toEditPin(order: Int) = Pin(position, icon!!, toProperties(), order)
+private fun Edit.toEditPin(order: Int) =
+    // AVIV: the custom icon of the quest type the answer was made with (F8)
+    Pin(position, icon!!, toProperties(), order, de.westnordost.streetcomplete.aviv.icons.customPinIconUrlOf(this))
 
 private fun Edit.toProperties(): List<Pair<String, JsonPrimitive>> = when (this) {
     is ElementEdit -> listOf(

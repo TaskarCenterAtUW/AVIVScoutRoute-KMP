@@ -237,7 +237,9 @@ internal fun MainMapContent(
             } else if (selectedQuest != null) {
                 SelectedPinsLayer(
                     icon = selectedQuest.type.icon,
-                    pinPositions = selectedQuest.markerLocations
+                    pinPositions = selectedQuest.markerLocations,
+                    // AVIV: the quest type's custom icon, as on its pin (F8)
+                    iconPainter = de.westnordost.streetcomplete.aviv.icons.rememberCustomPinIconPainter(selectedQuest.type),
                 )
             }
         }

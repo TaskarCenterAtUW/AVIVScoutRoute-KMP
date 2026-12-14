@@ -82,7 +82,8 @@ class AddLongForm(
         else -> Res.drawable.quest_notes
     }
 
-    // TODO port (F8): also show the custom icon in the form header, edit history, statistics
+    // shown wherever the quest type's icon is (F8): pins, selected pin, edit history, quest lists,
+    // conflict sheet, "quest solved" animation (see customPinIconUrlOf). Form header/statistics: hidden
     override val customPinIconUrl: String? =
         if (builtInIcon != null) {
             null

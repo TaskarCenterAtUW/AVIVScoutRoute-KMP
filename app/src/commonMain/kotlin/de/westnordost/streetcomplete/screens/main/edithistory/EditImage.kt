@@ -19,7 +19,14 @@ fun EditImage(
         // AVIV: a new feature shows its preset's icon (F11)
         de.westnordost.streetcomplete.aviv.createfeature.FeatureEditIcon(edit, Modifier.size(maxWidth)) {
             edit.icon?.let {
-                Image(painterResource(it), null)
+                // AVIV: the custom icon of the quest type the answer was made with (F8)
+                val custom = de.westnordost.streetcomplete.aviv.icons.customPinIconUrlOf(edit)
+                    ?.let { url -> de.westnordost.streetcomplete.aviv.icons.rememberCustomIconPainter(url) }
+                if (custom != null) {
+                    Image(custom, null, Modifier.size(maxWidth))
+                } else {
+                    Image(painterResource(it), null)
+                }
             }
         }
         edit.overlayIcon?.let {

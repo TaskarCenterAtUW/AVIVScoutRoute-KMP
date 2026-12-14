@@ -250,7 +250,7 @@ private fun TagConflictsSheet(
             ) {
                 Column(Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Image(painterResource(editType.icon), null, Modifier.size(40.dp))
+                        de.westnordost.streetcomplete.aviv.icons.QuestTypeIcon(editType, editType.icon, null, Modifier.size(40.dp))
                         Column(Modifier.padding(start = 12.dp)) {
                             Text(
                                 text = editTypeName(editType),

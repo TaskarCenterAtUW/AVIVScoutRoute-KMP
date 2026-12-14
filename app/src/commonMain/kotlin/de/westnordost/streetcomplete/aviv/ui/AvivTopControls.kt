@@ -419,7 +419,7 @@ private fun ManageQuestsSheet(onDismissRequest: () -> Unit) {
                                     .padding(horizontal = 16.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Image(painterResource(questType.icon), null, Modifier.size(56.dp))
+                                de.westnordost.streetcomplete.aviv.icons.QuestTypeIcon(questType, questType.icon, null, Modifier.size(56.dp))
                                 Text(questType.name, Modifier.weight(1f).padding(horizontal = 16.dp))
                                 Checkbox(
                                     colors = CheckboxDefaults.colors(checkedColor = MaterialTheme.colors.primary),

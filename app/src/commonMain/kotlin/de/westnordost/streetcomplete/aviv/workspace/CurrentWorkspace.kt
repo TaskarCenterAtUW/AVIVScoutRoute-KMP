@@ -25,9 +25,25 @@ class CurrentWorkspaceStore(private val settings: Settings) {
         settings.putBoolean(KEY_JUST_OPENED, true)
     }
 
+    /** [workspace]'s long form changed since its quests were made: its map data is to be
+     *  downloaded again (which makes its quests anew), see [consumeLongFormChanged] */
+    internal fun setLongFormChanged(workspace: WorkspaceRef) {
+        settings.putString(KEY_LONG_FORM_CHANGED + workspace, "1")
+    }
+
+    /** Whether the long form of the current workspace changed since its quests were made.
+     *  Returns true only once. */
+    fun consumeLongFormChanged(): Boolean {
+        val key = KEY_LONG_FORM_CHANGED + (current ?: return false)
+        val changed = settings.getStringOrNull(key) != null
+        if (changed) settings.remove(key)
+        return changed
+    }
+
     private companion object {
         const val KEY = "aviv.current_workspace"
         const val KEY_JUST_OPENED = "aviv.workspace_just_opened"
+        const val KEY_LONG_FORM_CHANGED = "aviv.long_form_changed."
     }
 }
 
@@ -57,6 +73,19 @@ class WorkspaceSwitcher(
         store.set(workspace)
         store.setJustOpened()
         restarter.restart()
+    }
+
+    /** Opens the current workspace anew, e.g. because its long form changed: the quest types are
+     *  made once at start */
+    fun reopen() {
+        if (store.current == null) return
+        store.setJustOpened()
+        restarter.restart()
+    }
+
+    /** [workspace]'s long form changed: when it is open next, its quests are made anew */
+    fun onLongFormChanged(workspace: WorkspaceRef) {
+        store.setLongFormChanged(workspace)
     }
 
     /** Closes the workspace (if any is open) because another account logs in, and restarts the app,

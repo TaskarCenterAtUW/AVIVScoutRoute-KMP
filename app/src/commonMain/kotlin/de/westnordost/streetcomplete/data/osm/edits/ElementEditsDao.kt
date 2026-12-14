@@ -37,6 +37,10 @@ import kotlinx.serialization.modules.subclass
 class ElementEditsDao(
     private val db: Database,
     private val allEditTypes: AllEditTypes,
+    // AVIV: an SQL condition an edit must also meet to be next in the upload queue (edits held
+    // for conflict resolution, F6, and edits skipped in this run because their photo could not be
+    // uploaded are skipped), read each time
+    private val uploadQueueCondition: () -> String? = { null },
 ) {
     private val json = Json {
         serializersModule = SerializersModule {
@@ -66,7 +70,7 @@ class ElementEditsDao(
 
     fun getOldestUnsynced(): ElementEdit? =
         db.queryOne(NAME,
-            where = "$IS_SYNCED = 0",
+            where = "$IS_SYNCED = 0" + uploadQueueCondition()?.let { " AND ($it)" }.orEmpty(),
             orderBy = CREATED_TIMESTAMP
         ) { it.toElementEdit() }
 

@@ -387,9 +387,16 @@ val commonModule = module {
 
     //region map data edits
 
-    factory { ElementEditUploader(get(), get(), get()) }
+    // AVIV (F6): + tag conflict handling, held edits skipped by the upload queue
+    factory { ElementEditUploader(get(), get(), get(), get<de.westnordost.streetcomplete.aviv.conflicts.PendingTagConflictsController>()) }
 
-    factory { ElementEditsDao(get(), get()) }
+    factory {
+        val photoUploadQueue = get<de.westnordost.streetcomplete.aviv.photos.PhotoUploadQueueImpl>()
+        ElementEditsDao(get(), get()) {
+            listOfNotNull(de.westnordost.streetcomplete.aviv.conflicts.PendingTagConflictsTable.EDIT_NOT_HELD, photoUploadQueue.queueCondition())
+                .joinToString(" AND ")
+        }
+    }
     factory { ElementIdProviderDao(get()) }
     factory { OpenChangesetsDao(get()) }
     factory { EditElementsDao(get()) }
@@ -398,8 +405,10 @@ val commonModule = module {
 
     single {
         val pendingPhotoUploader = get<de.westnordost.streetcomplete.aviv.photos.PendingPhotoUploader>()
-        // AVIV: + upload of long-form photos
-        ElementEditsUploader(get(), get(), get(), get(), get(), get(), pendingPhotoUploader::uploadPendingPhoto, pendingPhotoUploader::onUploaded)
+        val discardedEditNotices = get<de.westnordost.streetcomplete.aviv.conflicts.DiscardedEditNoticesController>()
+        // AVIV: + upload of long-form photos, + notices about dropped edits (F6)
+        ElementEditsUploader(get(), get(), get(), get(), get(), get(), pendingPhotoUploader::uploadPendingPhoto, pendingPhotoUploader::onUploaded, discardedEditNotices::onDiscarded,
+            get<de.westnordost.streetcomplete.aviv.photos.PhotoUploadQueueImpl>())
     }
 
     single<ElementEditsSource> { get<ElementEditsController>() }
@@ -653,7 +662,9 @@ val commonModule = module {
     factory { StyleableOverlaySource(get(), get()) }
 
     viewModel<MainBottomSheetViewModel> {
-        MainBottomSheetViewModelImpl(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(named("FeatureDictionaryLazy")))
+        MainBottomSheetViewModelImpl(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(named("FeatureDictionaryLazy")),
+            // AVIV: fetch the quest's element before its form opens
+            if (de.westnordost.streetcomplete.aviv.AvivFeatures.hideUpstreamFeatures) get<de.westnordost.streetcomplete.aviv.quests.QuestFreshCheck>() else null)
     }
 
     viewModel<ArMeasureViewModel> { ArMeasureViewModelImpl(get(), get()) }

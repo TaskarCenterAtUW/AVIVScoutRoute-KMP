@@ -11,7 +11,6 @@ import de.westnordost.streetcomplete.data.CleanerWorker
 import de.westnordost.streetcomplete.data.Database
 import de.westnordost.streetcomplete.data.DatabaseImpl
 import de.westnordost.streetcomplete.data.PeriodicCleaner
-import de.westnordost.streetcomplete.data.StreetCompleteDatabaseConfigurator
 import de.westnordost.streetcomplete.data.connection.ActiveNetworkConnection
 import de.westnordost.streetcomplete.data.connection.AndroidActiveNetworkConnection
 import de.westnordost.streetcomplete.data.download.AndroidDownloadController
@@ -75,7 +74,7 @@ val androidModule = module {
     single<Database> {
         val databaseFilePath = get<Context>().getDatabasePath(/* AVIV: one DB per workspace */ de.westnordost.streetcomplete.aviv.workspace.workspaceDatabaseName(get<de.westnordost.streetcomplete.aviv.workspace.CurrentWorkspaceStore>().current)).path
         val databaseConnection = BundledSQLiteDriver().open(databaseFilePath)
-        DatabaseImpl(databaseConnection).apply { initialize(StreetCompleteDatabaseConfigurator) }
+        DatabaseImpl(databaseConnection).apply { initialize(de.westnordost.streetcomplete.aviv.data.AvivDatabaseConfigurator) /* AVIV: + own tables */ }
     } onClose { it?.close() }
 
     // avatars cache dir

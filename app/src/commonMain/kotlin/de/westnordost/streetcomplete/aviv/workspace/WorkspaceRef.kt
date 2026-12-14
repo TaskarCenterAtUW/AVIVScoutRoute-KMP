@@ -28,3 +28,8 @@ fun workspaceDatabaseName(workspace: WorkspaceRef?): String =
     } else {
         "aviv_ws_${workspace.environment.name.lowercase()}_${workspace.id}.db"
     }
+
+/** The photo folder of [workspace] (inside the photos folder): like the database, one per
+ *  workspace, so that it is known which photos its unsynced edits still need */
+fun photosFolderName(workspace: WorkspaceRef?): String =
+    if (workspace == null) "no_workspace" else "ws_${workspace.environment.name.lowercase()}_${workspace.id}"

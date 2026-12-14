@@ -366,15 +366,13 @@ class AvivShellViewModel(
             Result.failure(e)
         }
 
-    /** Gets the workspace's details, stores them and opens the workspace (the app restarts) */
+    /** Gets the workspace's details, stores them and opens the workspace (the app restarts).
+     *  Also for the workspace that is open (user, 2026-12-14): its long form is fetched again
+     *  first, and if it changed, the workspace is opened anew with it. */
     fun openWorkspace(workspace: Workspace) {
         val s = session.value ?: return
         if (openingWorkspaceId.value != null) return
         val ref = WorkspaceRef(s.environment, workspace.id)
-        if (ref == workspaceSwitcher.current) {
-            dismissWorkspaceList()
-            return
-        }
         openWorkspaceJob = viewModelScope.launch {
             openingWorkspaceId.value = workspace.id
             openWorkspaceError.value = null
@@ -384,9 +382,19 @@ class AvivShellViewModel(
                     openWorkspaceError.value = ShellError.NoLongForm
                     return@launch
                 }
-                workspaceDetailsStore.put(ref, body)
-                Log.i(TAG, "Opening workspace $ref")
-                workspaceSwitcher.switchTo(ref)
+                val longFormChanged = workspaceDetailsStore.put(ref, body)
+                if (longFormChanged) workspaceSwitcher.onLongFormChanged(ref)
+                when {
+                    ref != workspaceSwitcher.current -> {
+                        Log.i(TAG, "Opening workspace $ref")
+                        workspaceSwitcher.switchTo(ref)
+                    }
+                    longFormChanged -> {
+                        Log.i(TAG, "Opening workspace $ref anew, its long form changed")
+                        workspaceSwitcher.reopen()
+                    }
+                    else -> dismissWorkspaceList()
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: TdeiAuthException) {

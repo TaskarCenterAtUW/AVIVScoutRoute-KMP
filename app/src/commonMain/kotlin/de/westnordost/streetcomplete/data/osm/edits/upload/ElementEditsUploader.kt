@@ -1,5 +1,7 @@
 package de.westnordost.streetcomplete.data.osm.edits.upload
 
+import de.westnordost.streetcomplete.aviv.conflicts.HeldForConflictResolutionException
+import de.westnordost.streetcomplete.aviv.photos.PhotoUploadQueue
 import de.westnordost.streetcomplete.data.ConflictException
 import de.westnordost.streetcomplete.data.osm.edits.ElementEdit
 import de.westnordost.streetcomplete.data.osm.edits.ElementEditsController
@@ -17,6 +19,7 @@ import de.westnordost.streetcomplete.data.osmnotes.edits.NoteEditsController
 import de.westnordost.streetcomplete.data.upload.OnUploadedChangeListener
 import de.westnordost.streetcomplete.data.user.statistics.StatisticsController
 import de.westnordost.streetcomplete.util.logs.Log
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -41,6 +44,10 @@ class ElementEditsUploader(
     private val uploadPendingPhoto: suspend (ElementEdit) -> ElementEdit = { it },
     // AVIV: after an edit was uploaded, e.g. to add a new node's id to its photos (best effort)
     private val onUploadedEdit: suspend (ElementEdit, MapDataUpdates) -> Unit = { _, _ -> },
+    // AVIV (F6): an edit was dropped (with the reason), to tell the user, see DiscardedEditNotices
+    private val onDiscardedEdit: (ElementEdit, String?) -> Unit = { _, _ -> },
+    // AVIV: an edit whose photo cannot be uploaded does not stop the others, see PhotoUploadQueue
+    private val photoUploadQueue: PhotoUploadQueue? = null,
 ) {
     var uploadedChangeListener: OnUploadedChangeListener? = null
 
@@ -48,9 +55,12 @@ class ElementEditsUploader(
     private val scope = CoroutineScope(SupervisorJob() + CoroutineName("ElementEditsUploader"))
 
     suspend fun upload() = mutex.withLock { withContext(Dispatchers.IO) {
+        photoUploadQueue?.onRunStarted() // AVIV
         while (true) {
             currentCoroutineContext().ensureActive()
             val edit = elementEditsController.getOldestUnsynced() ?: break
+            // AVIV: waits for a skipped edit (it is skipped, too, i.e. not the oldest anymore)
+            if (photoUploadQueue?.mustWait(edit) == true) continue
             val getIdProvider: () -> ElementIdProvider = { elementEditsController.getIdProvider(edit.id) }
             /* the sync of local change -> API and its response should not be cancellable because
              * otherwise an inconsistency in the data would occur. E.g. no "star" for an uploaded
@@ -63,10 +73,15 @@ class ElementEditsUploader(
         val editActionClassName = edit.action::class.simpleName!!
 
         try {
-            // AVIV: a failed photo upload (PanoramaxException) is not caught here, it ends this
-            // upload run like a network error; the edit is tried again on the next sync
+            // AVIV: a failed photo upload skips the edit (and those that depend on it) for this
+            // run, see PhotoUploadQueue; it is tried again on the next sync
             @Suppress("NAME_SHADOWING")
-            val edit = uploadPendingPhoto(edit)
+            val edit = try {
+                uploadPendingPhoto(edit)
+            } catch (e: Exception) {
+                if (e is CancellationException || photoUploadQueue?.onPhotoUploadFailed(edit, e) != true) throw e
+                return
+            }
             val updates = singleUploader.upload(edit, getIdProvider)
 
             Log.d(TAG, "Uploaded a $editActionClassName")
@@ -82,11 +97,18 @@ class ElementEditsUploader(
             } else {
                 statisticsController.addOne(edit.type.name, edit.position)
             }
+        } catch (e: HeldForConflictResolutionException) {
+            // AVIV (F6): nothing uploaded, nothing dropped: the edit waits (skipped by the upload
+            // queue) until the user has resolved its tag conflicts. The local data is updated
+            // to the element as it is on the server, which the conflicts were found against.
+            Log.d(TAG, "Held a $editActionClassName for conflict resolution")
+            mapDataController.updateAll(MapDataUpdates(updated = listOf(e.currentElement)))
         } catch (e: ConflictException) {
             Log.d(TAG, "Dropped a $editActionClassName: ${e.message}")
             uploadedChangeListener?.onDiscarded(edit.type.name, edit.position)
 
             elementEditsController.markSyncFailed(edit)
+            onDiscardedEdit(edit, e.message) // AVIV
 
             /* fetching the current version of the element(s) edited on conflict and persisting
                them is not really optional, as when the edit has been deleted due to the conflict,
@@ -111,6 +133,7 @@ class ElementEditsUploader(
             uploadedChangeListener?.onDiscarded(edit.type.name, edit.position)
 
             elementEditsController.markSyncFailed(edit)
+            onDiscardedEdit(edit, e.message) // AVIV
         }
     }
 

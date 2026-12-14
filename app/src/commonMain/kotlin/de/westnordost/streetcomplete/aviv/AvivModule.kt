@@ -22,6 +22,7 @@ import de.westnordost.streetcomplete.aviv.workspace.CurrentWorkspaceStore
 import de.westnordost.streetcomplete.aviv.workspace.WorkspaceDetailsStore
 import de.westnordost.streetcomplete.aviv.workspace.WorkspacesApi
 import de.westnordost.streetcomplete.aviv.workspace.avivFilesDir
+import de.westnordost.streetcomplete.aviv.workspace.photosFolderName
 import de.westnordost.streetcomplete.aviv.workspace.WorkspaceSwitcher
 import de.westnordost.streetcomplete.aviv.workspace.createAppRestarter
 import de.westnordost.streetcomplete.aviv.workspace.createAvivSettings
@@ -58,10 +59,38 @@ val avivModule = module {
     single { WorkspacesApi(get()) }
     single { WorkspaceDetailsStore(get(), Path(avivFilesDir(), "workspaces")) }
 
-    // photos taken for long-form quests, until they are uploaded with their edit
-    single(named("avivPhotosDir")) { Path(avivFilesDir(), "photos") }
-    single { PanoramaxApiClient(get(), get()) }
-    single { PendingPhotoUploader(get(), get(), get(), get(named("avivPhotosDir"))) }
+    // photos taken for long-form quests, until they are uploaded with their edit; one folder per
+    // workspace (its edits are in its own database). The shared folder of before is "photos".
+    single(named("avivPhotosDir")) {
+        Path(avivFilesDir(), "photos", photosFolderName(get<CurrentWorkspaceStore>().current))
+    }
+    single {
+        val preferences = get<AvivPreferences>()
+        PanoramaxApiClient(get(), get()) { preferences.isSimulatingPanoramaxUnreachable }
+    }
+    single { PendingPhotoUploader(get(), get(), get(), get(named("avivPhotosDir")), Path(avivFilesDir(), "photos")) }
+    // photos that cannot be uploaded don't stop the other edits; the user is asked after 3 tries
+    factory { de.westnordost.streetcomplete.aviv.photos.PhotoUploadFailuresDao(get()) }
+    single { de.westnordost.streetcomplete.aviv.photos.PhotoUploadQueueImpl(get()) }
+    single { de.westnordost.streetcomplete.aviv.photos.StuckPhotoUploadsController(get(), get(), get()) }
+
+    // F6: tag conflicts held for the user (or the app's values win: the workspace's
+    // "overrideConflicts"), notices about dropped edits
+    factory { de.westnordost.streetcomplete.aviv.conflicts.PendingTagConflictsDao(get(), get()) }
+    single {
+        val workspaceStore = get<CurrentWorkspaceStore>()
+        val detailsStore = get<WorkspaceDetailsStore>()
+        de.westnordost.streetcomplete.aviv.conflicts.PendingTagConflictsController(get(), get(), get()) {
+            workspaceStore.current?.let { detailsStore.get(it) }?.overrideConflicts == true
+        }
+    }
+    factory { de.westnordost.streetcomplete.aviv.conflicts.DiscardedEditNoticesDao(get(), get()) }
+    single { de.westnordost.streetcomplete.aviv.conflicts.DiscardedEditNoticesController(get()) }
+    single { de.westnordost.streetcomplete.aviv.conflicts.ConflictReviewRequests() }
+
+    // the quest's element is fetched before its form opens
+    single { de.westnordost.streetcomplete.aviv.quests.QuestFreshCheck(get(), get()) }
+    factory { de.westnordost.streetcomplete.aviv.quests.LongFormChangeRefresh(get(), get()) }
 
     // "Add new feature" from the long-press menu (F11)
     single { de.westnordost.streetcomplete.aviv.createfeature.FeaturePresetsSource(get(), get()) }

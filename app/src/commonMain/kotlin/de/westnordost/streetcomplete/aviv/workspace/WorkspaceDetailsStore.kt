@@ -1,6 +1,9 @@
 package de.westnordost.streetcomplete.aviv.workspace
 
 import de.westnordost.streetcomplete.util.logs.Log
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.io.buffered
 import kotlinx.io.files.FileSystem
 import kotlinx.io.files.Path
@@ -15,6 +18,12 @@ class WorkspaceDetailsStore(
     private val fileSystem: FileSystem,
     private val dir: Path,
 ) {
+    private val _changes = MutableStateFlow(0)
+    /** Counts the [put]s, so that what shows details (e.g. the workspace title) can read them
+     *  again. Most details are read where used (overrideConflicts on each upload, the imagery
+     *  list on each tap), only the long form is read once at start. */
+    val changes: StateFlow<Int> = _changes.asStateFlow()
+
     fun get(workspace: WorkspaceRef): WorkspaceDetails? {
         val file = fileFor(workspace)
         return try {
@@ -26,13 +35,18 @@ class WorkspaceDetailsStore(
         }
     }
 
-    /** Stores [body], a workspace details response (see [WorkspacesApi.getWorkspaceDetails]) */
-    fun put(workspace: WorkspaceRef, body: String) {
+    /** Stores [body], a workspace details response (see [WorkspacesApi.getWorkspaceDetails]).
+     *  Returns whether its long form differs from the one stored before (or none was stored). */
+    fun put(workspace: WorkspaceRef, body: String): Boolean {
+        val oldLongForm = get(workspace)?.let { runCatching { it.parseLongForm() }.getOrNull() }
+        val newLongForm = runCatching { parseWorkspaceDetails(body).parseLongForm() }.getOrNull()
         fileSystem.createDirectories(dir, mustCreate = false)
         val file = fileFor(workspace)
         val tmp = Path(dir, file.name + ".tmp")
         fileSystem.sink(tmp).buffered().use { it.writeString(body) }
         fileSystem.atomicMove(tmp, file)
+        _changes.value++
+        return oldLongForm == null || oldLongForm != newLongForm
     }
 
     private fun fileFor(workspace: WorkspaceRef) =

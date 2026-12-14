@@ -219,7 +219,7 @@ Read first: the old repo's project memory `project_session_expired_logout.md` (7
   - Emulator note: a second emulator (Medium_Phone_API_36, emulator-5556) was running; use `ANDROID_SERIAL=emulator-5554`.
   - NOT yet (rest of F4): force-update check (old `AppForceUpdateHandler`, `Environment.appUpdateVersionCheckUrl`),
     permission handling extras (old `PermissionHandler`), workspace card on the main screen (F9), imagery list (F8),
-    `overrideConflicts` use (F6), project-group-roles call (what was it for? check old WorkspaceListScreen).
+    `overrideConflicts` use (F6: done 2026-12-14), project-group-roles call (what was it for? check old WorkspaceListScreen).
 - F13 Firebase facade: not started.
 
 ## Commits on `kmp-port`
@@ -480,6 +480,59 @@ Sidewalks Way #6). Layout taken from the old `cell_long_form_item_image_grid` / 
   "turn it on" screen first; iOS can't open the Location Services settings (canOpenLocationServicesSettings =
   false) → hint text "Settings → Privacy & Security → Location Services" instead of the button. Info.plist has
   NSLocationWhenInUseUsageDescription. Android re-verified after this change (all cases incl. off/on on resume).
+
+## F6 conflict resolution (2026-12-14, user: "start with F6 conflict resolution")
+Port of the old app's design (GoInfoGame-Android `panoramax-implementation`: PendingTagConflict, HeldForConflictResolution,
+Resolve Conflicts sheet, DiscardedEditNotice). Code in `aviv/conflicts/` + `aviv/data/AvivDatabaseConfigurator.kt`.
+- DB: `AvivDatabaseConfigurator` wraps upstream's; stored version = upstream*100 + AVIV (2201 now); < 100 = upstream
+  only, AVIV 0. Tables `aviv_pending_tag_conflicts`, `aviv_discarded_edit_notices`. Used in the 3 platform modules.
+- Upload (`ElementEditUploader`, optional `TagConflictHandler`): tag edits are built on the element fetched from the
+  server. Deleted / geometry changed a lot = ConflictException (dropped, as upstream). Tag conflicts:
+  workspace `overrideConflicts == true` → our values win (rebuilt against the server value); else the edit is
+  HELD (`HeldForConflictResolutionException`, local data refreshed). Non-conflicting concurrent changes merge.
+- Held edits: skipped by the upload queue (`ElementEditsDao` gets `EDIT_NOT_HELD` SQL condition), still unsynced
+  (counted, on the map, undoable; undo deletes their conflicts).
+- UI (`ConflictsUi.kt`, from MainScreen when hideUpstreamFeatures): M3 "Resolve conflicts" sheet, one held edit at
+  a time, per tag the question title (`AddLongForm.questionTitle`) + key, radio rows "Your answer" (default) /
+  "Existing value". Confirm → resolve (keep mine = rebuilt against theirs, keep theirs = drop; all theirs = undo
+  the edit) then upload. Cancel postpones until the count changes or the upload button is tapped
+  (`ConflictReviewRequests`). Dropped edits → "Answer could not be saved" dialog with the reason.
+- Tests: `aviv/conflicts/PendingTagConflictsTest.kt` (+ version test), `TagConflictUploadTest.kt`: 18/18 passing;
+  upstream edits tests still pass.
+- NOT yet checked on a device (needs a concurrent edit on DEV: change a tag in another client after answering offline).
+
+## Fresh element on quest tap, long form fetched on every workspace open (2026-12-14, user)
+- `aviv/quests/QuestFreshCheck.kt`: before a quest form opens (`MainBottomSheetViewModelImpl.getBottomSheet`), the
+  element is fetched (node / way complete / relation, 30 s timeout like the old app) and stored with
+  `mapDataController.updateAll`. Sheet "Fetching latest details…" (not dismissable) while loading; if the quest type
+  does not apply anymore: "already answered by another user" + OK, form not opened. Offline / error / timeout →
+  form opens with local data. Old app: `checkGigQuestNotAlreadyAnswered` + `QuestCheckBottomSheet`.
+- Workspace list: tapping a workspace always fetches its details, also the open one. `WorkspaceDetailsStore.put`
+  returns whether the long form changed. Same workspace + unchanged → back to the map; changed → app restarts
+  (`WorkspaceSwitcher.reopen`) and `LongFormChangeRefresh` marks downloaded tiles outdated (re-download → quests
+  anew; old app: `downloadedTilesController.invalidateAll()`). Flag per workspace, so it also works for a
+  workspace opened later. Offline, the open workspace now shows the error instead of going back to the map.
+- The whole details are stored on every open, not only the long form: `overrideConflicts` is read from the store on
+  each upload and the imagery list on each tap, so new values apply without a restart; the top bar title is read
+  again via `WorkspaceDetailsStore.changes`. Only the long form (quest types, feature presets) needs the restart.
+- Tests: `QuestFreshCheckTest` 4, `WorkspaceDetailsStoreTest` +4. AVIV 137/137.
+
+## Photo improvements (2026-12-14, user)
+- A failed photo upload no longer stops the run (`aviv/photos/PhotoUploadQueue.kt`, hooked into upstream's
+  `ElementEditsUploader` + the `ElementEditsDao` queue condition, now a lambda): that edit is skipped for the run,
+  and so are later edits of the same element and edits referring to new (negative id) elements once anything was
+  skipped. Panoramax unreachable → the other photo edits wait for this run, edits without photos go on.
+- Failures per edit counted in `aviv_photo_upload_failures` (AVIV DB version 2). After 3 in a row: "Photo upload
+  failed" dialog (`StuckPhotoUploads.kt`, hosted in `AvivConflictNotices` after the conflict sheet and the
+  discarded notice): Keep trying (count anew) / Remove photo (answer uploaded without it; an answer that was only
+  the photo is deleted; a later retake's "value before" is rewritten).
+- Photo files: one folder per workspace `photos/ws_<env>_<id>/` (edits are per workspace DB). On start: photos of
+  unsynced edits move out of the old shared `photos/` folder; unneeded photos older than 24 h are deleted (younger:
+  maybe an open form). Photos of undone / dropped edits are deleted right away unless another edit needs them.
+- Background upload: Android = upstream's WorkManager upload (photos upload inside it). iOS = upstream's
+  `beginBackgroundTask` (~30 s after leaving the app); BGTaskScheduler not done.
+- Tests: `PhotoUploadQueueTest` 8, `PhotoUploadLoopTest` 1 (real upload loop), `PhotoFilesTest` 7.
+- Not verified on a device.
 
 ## Next step (resume here, 2026-11-20)
 Continue the rest of Phase 2 in this order (user, 2026-11-19; Firebase LAST):

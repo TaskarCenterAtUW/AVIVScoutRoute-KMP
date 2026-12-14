@@ -58,6 +58,10 @@ class AddLongForm(
 ) : OsmElementQuestType<LongFormAnswer>, HasCustomPinIcon {
 
     private val questions = schema.questions
+
+    /** The title of the question that sets [tag] (for showing a tag conflict), or null */
+    fun questionTitle(tag: String): String? =
+        questions.firstOrNull { it.tag == tag }?.title?.takeIf { it.isNotBlank() }
     private val filter by lazy { schema.questQuery!!.toElementFilterExpression() }
 
     override val name: String = schema.elementType!!

@@ -539,6 +539,39 @@ Resolve Conflicts sheet, DiscardedEditNotice). Code in `aviv/conflicts/` + `aviv
 - Tests: `PhotoUploadQueueTest` 8, `PhotoUploadLoopTest` 1 (real upload loop), `PhotoFilesTest` 7.
 - Not verified on a device.
 
+## Multi-select (2026-12-14, user: "lets start with multi-select")
+Port of the old app's multi-select (MainActivity `onLongClickedQuest` / `MultiSelectOptionsFragment` /
+`AbstractOsmQuestForm.applyAnswer` with `mutableMultiSelectQuests`). Branch `kmp-port-multi-select`.
+- `aviv/multiselect/MultiSelectController` (Koin single): `selection` (quest type + quests), `onLongPress`,
+  `onClick` (toggle, same type only; none left → off), `clear`, `isFormOpen`, `submit`: one edit per element,
+  only the tags that differ on that element; a KartaView URL is removed per element as for a single answer.
+- **Photo uploaded ONCE (user, 2026-12-14)**, unlike the old app (which copied it per edit and uploaded it N
+  times): all edits get the same pending marker. `PendingPhotoUploader.uploadStreetImage` uploads it with the
+  first edit, then `shareUploadedPhoto` puts the URL into every other unsynced edit with that marker. The
+  picture's semantics name only the first element (user: other ids not needed). `removePendingPhotos`
+  and `deletePhotosOf` keep a file another unsynced edit still needs (undo of the first edit: the next one
+  uploads it). If the shared photo is stuck, each edit asks on its own.
+- `aviv/multiselect/MultiSelectUi`: `MultiSelectPinsLayer` (quest icon + green tick, custom icon too; tapping a
+  ticked pin deselects it), `filterPinsForMultiSelect` (other quest types hidden while selecting; old app:
+  disabled), `MultiSelectBar` (not modal: "Select SIDEWALKS : 3 Sidewalks selected", Dismiss / Answer Quests,
+  back = dismiss), `MultiSelectEndEffect` (form closed or something else opened → off).
+- `AddLongForm.Form` in multi-select: not pre-filled (seeded from no tags), no recheck, title
+  "Sidewalks — 3 selected", no hide button; submit → `submit` + close.
+- Form of a multi-selection: the camera fits all selected pins above the form (`MultiSelection.pinsGeometry`,
+  `CameraInspectionEffect`), ticked pins stay, no outline / plain pin of the first element (`MainMapContent`).
+- `AddLongForm` no longer highlights the other elements of its type (light pink lines) for ANY quest form
+  (user, 2026-12-14: clutter).
+- Opening any quest: pins stay and the camera stays until the form has loaded (after QuestFreshCheck
+  fetched the latest data), `MainScreen` pinsMode (user, 2026-12-14: map view unchanged while loading).
+- While the multi-select form is open (user, 2026-12-14): pins of the type stay (`pinsMode`), a tap adds or
+  removes one (`onMapClick` passes the tap to the pins instead of closing the form; a tap elsewhere does
+  nothing), the title count is live, the last pin can't be removed, and the elements are taken on submit.
+  The camera fits the selection but never zooms in (`animateTo(zoomIn = false)`), so other pins stay in reach.
+- Differences from the old app: other types hidden instead of disabled; the fresh-element check runs for the
+  first quest only (the old app ran none); a 0-selected state ends multi-select.
+- Tests: `MultiSelectControllerTest` (6), `SharedPhotoTest` (3). Tried on the emulator (API 36): long press, add/remove, form title,
+  close, back, map menu still on empty map. NOT tried: submitting (would upload real answers to the workspace).
+
 ## Next step (resume here, 2026-11-20)
 Continue the rest of Phase 2 in this order (user, 2026-11-19; Firebase LAST):
 1. ~~Proactive token refresh while the app runs~~ **DROPPED (user, 2026-12-07)**: the TDEI hosts answer an expired

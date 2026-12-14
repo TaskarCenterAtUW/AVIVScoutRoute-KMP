@@ -90,6 +90,14 @@ val avivModule = module {
 
     // the quest's element is fetched before its form opens
     single { de.westnordost.streetcomplete.aviv.quests.QuestFreshCheck(get(), get()) }
+    // multi-select: one answer for several quests of the same type (old app)
+    single {
+        val visibleQuests = get<de.westnordost.streetcomplete.data.quest.VisibleQuestsSource>()
+        val surveyChecker = get<de.westnordost.streetcomplete.data.location.SurveyChecker>()
+        de.westnordost.streetcomplete.aviv.multiselect.MultiSelectController(
+            visibleQuests::get, get(), get(), surveyChecker::checkIsSurvey
+        )
+    }
     factory { de.westnordost.streetcomplete.aviv.quests.LongFormChangeRefresh(get(), get()) }
 
     // "Add new feature" from the long-press menu (F11)

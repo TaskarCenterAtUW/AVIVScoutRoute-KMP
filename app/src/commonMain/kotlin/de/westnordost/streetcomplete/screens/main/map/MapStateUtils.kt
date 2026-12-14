@@ -43,14 +43,15 @@ fun MapState.offsetInWindow(position: LatLon, mapOrigin: Offset, density: Densit
     }
 
 /** Zoom to the given [geometry]. */
-suspend fun MapState.animateTo(geometry: ElementGeometry, padding: DpPadding) {
+// AVIV: zoomIn = false only pans, or zooms out to fit (multi-select: the other pins stay in reach)
+suspend fun MapState.animateTo(geometry: ElementGeometry, padding: DpPadding, zoomIn: Boolean = true) {
     val camera = cameraPosition
     val fitted = cameraForGeometry(
         geometry.toGeometry(),
         CameraFit(bearing = camera.bearing, pitch = camera.pitch, cameraPadding = padding),
     )
     // zoom in a bit less than fully to keep a margin around the element, and not too far for points
-    val targetZoom = min(fitted.zoom - 0.5, 19.0)
+    val targetZoom = min(fitted.zoom - 0.5, 19.0).let { if (zoomIn) it else min(it, camera.zoom) }
     val zoomDiff = abs(camera.zoom - targetZoom)
     animateCamera(
         update = CameraUpdate(

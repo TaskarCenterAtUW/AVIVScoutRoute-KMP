@@ -1,6 +1,9 @@
 package de.westnordost.streetcomplete.aviv.longform
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import de.westnordost.streetcomplete.aviv.multiselect.MultiSelectController
+import de.westnordost.streetcomplete.resources.aviv_multi_select_form_title
 import androidx.compose.material.Icon
 import androidx.compose.material.IconButton
 import androidx.compose.material.LocalContentColor
@@ -49,8 +52,10 @@ private const val MILLIS_PER_DAY = 24L * 60 * 60 * 1000
 /** One workspace long-form quest type per `element_type` of the workspace schema. Replaces the
  *  old app's `AddGenericLong` + `AddGenericLongForm` + `ALongForm` + `LongFormAdapter`.
  *
- *  Not yet: taking photos for choice follow-ups (F5), custom icons outside of map pins,
- *  multi-select, analytics. */
+ *  In multi-select (see MultiSelectController), the form is answered once for all selected
+ *  elements: it starts empty instead of with one element's values.
+ *
+ *  Not yet: taking photos for choice follow-ups (F5), analytics. */
 class AddLongForm(
     private val schema: LongFormElement,
     private val recencyPeriodInDays: Int,
@@ -112,8 +117,8 @@ class AddLongForm(
         return ageInMillis >= recencyPeriodInDays * MILLIS_PER_DAY
     }
 
-    override fun getHighlightedElements(element: Element, mapData: MapDataWithGeometry) =
-        mapData.filter(filter)
+    // no getHighlightedElements: the other elements of this type around the one being answered
+    // (pink lines) only cluttered the map (user, 2026-12-14)
 
     @Composable
     override fun Form(
@@ -122,9 +127,20 @@ class AddLongForm(
         geometry: ElementGeometry,
         countryInfo: CountryInfo,
     ) {
-        val seeded = remember(element) { questions.seedAnswers(element.tags) }
+        // multi-select (old app): one answer for all selected elements, so nothing is pre-filled
+        // from this one, and no recheck of an unchanged answer (see tagChanges)
+        val multiSelect: MultiSelectController = koinInject()
+        val multiSelection = remember(element) {
+            multiSelect.selection.value?.takeIf { multiSelect.isFormOpen && it.contains(element.type, element.id) }
+        }
+        val isMulti = multiSelection != null
+        // pins can still be added and removed while the form is open
+        val liveSelection by multiSelect.selection.collectAsState()
+        val selectedCount = liveSelection?.quests?.size ?: multiSelection?.quests?.size ?: 0
+        val seedTags = if (isMulti) emptyMap() else element.tags
+        val seeded = remember(element) { questions.seedAnswers(seedTags) }
         var answers by rememberSerializable(element.id) { mutableStateOf(seeded) }
-        val initialPhotoState = remember(element) { initialPhotoState(element.tags) }
+        val initialPhotoState = remember(element) { initialPhotoState(seedTags) }
         var photoState by rememberSerializable(element.id) { mutableStateOf(initialPhotoState) }
         var toast by remember { mutableStateOf<StringResource?>(null) }
         var confirmHide by remember { mutableStateOf(false) }
@@ -135,8 +151,8 @@ class AddLongForm(
         val hasChanges = questions.tagChanges(seeded, answers, recheckEnabled = false).isNotEmpty() ||
             photoState != initialPhotoState
         // what a submit would apply now; nothing → submit button disabled (incl. the recheck, see tagChanges)
-        val pendingChanges = questions.tagChanges(seeded, answers) +
-            computePhotoSubmission(questions, answers, photoState, element.tags).tagChanges
+        val pendingChanges = questions.tagChanges(seeded, answers, recheckEnabled = !isMulti) +
+            computePhotoSubmission(questions, answers, photoState, seedTags).tagChanges
 
         val photosDir: Path = koinInject(named("avivPhotosDir"))
         val fileSystem: FileSystem = koinInject()
@@ -150,6 +166,7 @@ class AddLongForm(
         val takePhoto = rememberPhotoCapture(position = geometry.center) { photo ->
             apply(photoState.afterPhotoCaptured(photo))
         }
+        val onAction = on
         // closing without submitting: a photo taken in this form belongs to nobody
         val on: (QuestAction<LongFormAnswer>) -> Unit = { action ->
             if (action !is Answer<*>) deletePhoto((photoState.attachment as? PhotoAttachment.Pending)?.photo?.fileName)
@@ -161,18 +178,25 @@ class AddLongForm(
         QuestForm(
             on = on,
             answers = emptyList(),
-            title = longFormTitle(element),
-            subtitle = longFormSubtitle(element)?.let { AnnotatedString(it) },
+            title = if (multiSelection != null) {
+                stringResource(Res.string.aviv_multi_select_form_title, schema.elementType.orEmpty(), selectedCount)
+            } else {
+                longFormTitle(element)
+            },
+            subtitle = if (isMulti) null else longFormSubtitle(element)?.let { AnnotatedString(it) },
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
             showOtherAnswers = false,
             hasChanges = hasChanges,
             headerActions = {
                 CompositionLocalProvider(LocalContentColor provides MaterialTheme.colors.secondary) {
-                    IconButton(onClick = { confirmHide = true }) {
-                        Icon(
-                            painter = painterResource(Res.drawable.ic_aviv_visibility_off_24),
-                            contentDescription = stringResource(Res.string.aviv_hide_quest),
-                        )
+                    // hiding is for one quest; in multi-select it would be unclear which
+                    if (!isMulti) {
+                        IconButton(onClick = { confirmHide = true }) {
+                            Icon(
+                                painter = painterResource(Res.drawable.ic_aviv_visibility_off_24),
+                                contentDescription = stringResource(Res.string.aviv_hide_quest),
+                            )
+                        }
                     }
                     IconButton(onClick = {
                         if (hasChanges) confirmDiscard = true else on(Action.Dismiss)
@@ -192,14 +216,19 @@ class AddLongForm(
                 hasErrors = hasErrors,
                 canSubmit = pendingChanges.isNotEmpty(),
                 onClickSubmit = {
-                    val photo = computePhotoSubmission(questions, answers, photoState, element.tags)
+                    val photo = computePhotoSubmission(questions, answers, photoState, seedTags)
                     // an orphaned photo (no selected choice asks for it any more) is discarded
                     // whether anything is submitted or not
                     photo.transition?.let { apply(it) }
-                    val changes = questions.tagChanges(seeded, answers) + photo.tagChanges
+                    val changes = questions.tagChanges(seeded, answers, recheckEnabled = !isMulti) + photo.tagChanges
                     when {
                         hasErrors -> toast = Res.string.aviv_long_form_fix_errors
                         changes.isEmpty() -> toast = Res.string.aviv_long_form_no_changes
+                        multiSelection != null -> {
+                            // an edit for each selected element; the photo stays (it is used)
+                            multiSelect.submit(this@AddLongForm, LongFormAnswer(changes), multiSelect.selection.value ?: multiSelection)
+                            onAction(Action.Dismiss)
+                        }
                         else -> on(Answer(LongFormAnswer(changes)))
                     }
                 },

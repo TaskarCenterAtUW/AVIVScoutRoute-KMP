@@ -6,6 +6,7 @@ import androidx.compose.runtime.snapshotFlow
 import de.westnordost.streetcomplete.screens.main.MainSheetSelection
 import de.westnordost.streetcomplete.screens.main.MainSheetState
 import de.westnordost.streetcomplete.screens.main.ShownBottomSheet
+import de.westnordost.streetcomplete.aviv.multiselect.pinsGeometry
 import de.westnordost.streetcomplete.util.ktx.toLatLon
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -25,6 +26,8 @@ internal fun CameraInspectionEffect(
     tracks: MainMapTrackState,
     sheetPadding: DpPadding,
 ) {
+    // AVIV: the form of a multi-selection shows all selected pins, not only the first element
+    val avivMultiSelect = org.koin.compose.koinInject<de.westnordost.streetcomplete.aviv.multiselect.MultiSelectController>()
     LaunchedEffect(cameraState, sheet.selection, sheet.id, sheetPadding) {
         when (val selection = sheet.selection) {
             null -> {
@@ -51,7 +54,13 @@ internal fun CameraInspectionEffect(
 
                 // only focus quest forms. Overlay forms leave the map in place
                 if (shown is ShownBottomSheet.OsmQuest) {
-                    cameraState.focus(shown.geometry, sheetPadding)
+                    val multiSelection = avivMultiSelect.selection.value?.takeIf { avivMultiSelect.isFormOpen }
+                    if (multiSelection != null) {
+                        // never zoom in: the other pins of the type stay in reach, to select more
+                        cameraState.focus(multiSelection.pinsGeometry(), sheetPadding, zoomIn = false)
+                    } else {
+                        cameraState.focus(shown.geometry, sheetPadding)
+                    }
                 }
                 if (shown is ShownBottomSheet.OsmNoteQuest) {
                     cameraState.focus(shown.geometry, sheetPadding)

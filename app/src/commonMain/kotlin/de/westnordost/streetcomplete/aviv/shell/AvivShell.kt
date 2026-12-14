@@ -99,6 +99,7 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import de.westnordost.streetcomplete.BuildConfig
 import de.westnordost.streetcomplete.aviv.auth.TdeiAuthException
 import de.westnordost.streetcomplete.aviv.auth.isLoginLink
@@ -153,7 +154,8 @@ fun AvivShell(
     val screen by viewModel.screen.collectAsState()
     val isSessionExpiredShown by viewModel.isSessionExpiredShown.collectAsState()
     val isProfileShown by viewModel.isProfileShown.collectAsState()
-    val isAlreadyLoggedInShown by viewModel.isAlreadyLoggedInShown.collectAsState()
+    val isSwitchingAccount by viewModel.isSwitchingAccount.collectAsState()
+    val switchAccountError by viewModel.switchAccountError.collectAsState()
 
     when (screen) {
         // like the old app, location permission (and location turned on) first; in the main
@@ -176,11 +178,31 @@ fun AvivShell(
         ShellScreen.Main -> content(uri.takeIf { loginLink == null })
     }
 
-    if (isAlreadyLoggedInShown) {
+    if (isSwitchingAccount) {
+        // not dismissable: the app restarts with the new account, or an error is shown
+        Dialog(onDismissRequest = {}) {
+            AvivMaterial3Theme {
+                Surface(shape = MaterialTheme.shapes.large) {
+                    Row(
+                        modifier = Modifier.padding(24.dp),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        CircularProgressIndicator()
+                        Text(stringResource(Res.string.aviv_switching_account))
+                    }
+                }
+            }
+        }
+    }
+
+    switchAccountError?.let { error ->
         InfoDialog(
-            onDismissRequest = viewModel::consumeAlreadyLoggedIn,
-            title = { Material2Text(stringResource(Res.string.aviv_already_logged_in_title)) },
-            text = { Material2Text(stringResource(Res.string.aviv_already_logged_in_message)) },
+            onDismissRequest = viewModel::consumeSwitchAccountError,
+            title = { Material2Text(stringResource(Res.string.aviv_switch_account_failed_title)) },
+            text = { Material2Text(
+                errorText(error) + "\n\n" + stringResource(Res.string.aviv_switch_account_failed_message)
+            ) },
         )
     }
 

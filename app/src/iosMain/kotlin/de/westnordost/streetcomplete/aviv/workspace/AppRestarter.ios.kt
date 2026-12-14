@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.uikit.LocalUIViewController
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import de.westnordost.streetcomplete.aviv.shell.OpeningWorkspaceScreen
 import de.westnordost.streetcomplete.restartKoin
@@ -23,10 +24,16 @@ actual fun Scope.createAppRestarter(): AppRestarter = AppRestarter { InProcessAp
 @Composable
 internal fun RestartableContent(content: @Composable () -> Unit) {
     val viewModelStoreOwner = LocalViewModelStoreOwner.current
+    val viewController = LocalUIViewController.current
     if (InProcessAppRestart.isRestarting) {
         OpeningWorkspaceScreen()
         // runs after the old content has been disposed
         LaunchedEffect(Unit) {
+            // native screens (e.g. the AutoCapture camera) are in front of Compose: a login link can
+            // switch the account while one is open
+            if (viewController.presentedViewController != null) {
+                viewController.dismissViewControllerAnimated(false, completion = null)
+            }
             viewModelStoreOwner?.viewModelStore?.clear()
             restartKoin()
             InProcessAppRestart.completed()

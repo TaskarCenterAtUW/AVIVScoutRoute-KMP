@@ -58,4 +58,13 @@ class WorkspaceSwitcher(
         store.setJustOpened()
         restarter.restart()
     }
+
+    /** Closes the workspace (if any is open) because another account logs in, and restarts the app,
+     *  which then shows the workspace list. [replaceSession] runs after the workspace was closed, so
+     *  its data is never used with the new session. */
+    fun closeForAccountSwitch(replaceSession: () -> Unit) {
+        store.set(null)
+        replaceSession()
+        restarter.restart()
+    }
 }

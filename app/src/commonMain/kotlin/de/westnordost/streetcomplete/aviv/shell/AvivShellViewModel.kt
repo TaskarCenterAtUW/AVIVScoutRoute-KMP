@@ -110,8 +110,10 @@ class AvivShellViewModel(
     val environment = MutableStateFlow(Environment.PROD)
     val isLoggingIn = MutableStateFlow(false)
     val loginError = MutableStateFlow<ShellError?>(null)
-    /** Show that a login link was ignored because the user is already logged in */
-    val isAlreadyLoggedInShown = MutableStateFlow(false)
+    /** A login link was opened while logged in: its account is being logged in */
+    val isSwitchingAccount = MutableStateFlow(false)
+    /** Switching to the account of a login link failed (the previous login is kept) */
+    val switchAccountError = MutableStateFlow<ShellError?>(null)
 
     // workspaces
     val workspaces = MutableStateFlow<WorkspacesState>(WorkspacesState.WaitingForLocation)
@@ -155,49 +157,55 @@ class AvivShellViewModel(
         logIn { loginController.logIn(environment.value, username, password) }
     }
 
-    /** The app was opened with the login link [uri]. It never replaces an existing login. */
+    /** The app was opened with the login link [uri]. If a user is logged in already, switches to the
+     *  account of the link: the app restarts in-process (see [WorkspaceSwitcher]) and shows the new
+     *  account's workspaces, whichever screen was open. If the link doesn't work, the current login
+     *  stays as it is. */
     fun openLoginLink(uri: String) {
-        when (val link = parseLoginLink(uri)) {
-            null, LoginLink.WithoutCode -> return
-            LoginLink.Invalid -> {
-                if (loginController.isLoggedIn) isAlreadyLoggedInShown.value = true
-                else loginError.value = ShellError.InvalidLoginLink
-            }
-            is LoginLink.Valid -> {
-                if (loginController.isLoggedIn) {
-                    Log.i(TAG, "Ignoring login link: already logged in")
-                    isAlreadyLoggedInShown.value = true
-                    return
+        val link = parseLoginLink(uri)
+        if (link == null || link == LoginLink.WithoutCode) return
+        val isSwitch = loginController.isLoggedIn
+        val error = if (isSwitch) switchAccountError else loginError
+        if (link !is LoginLink.Valid) {
+            error.value = ShellError.InvalidLoginLink
+            return
+        }
+        logIn(error) {
+            isSwitchingAccount.value = isSwitch
+            try {
+                // also when logged out: the workspace that is still open is the previous account's
+                if (isSwitch || workspaceSwitcher.current != null) {
+                    val newSession = loginController.getSessionForRefreshToken(link.environment, link.code)
+                    workspaceSwitcher.closeForAccountSwitch { loginController.replaceSession(newSession) }
+                } else {
+                    loginController.logInWithRefreshToken(link.environment, link.code)
                 }
-                logIn {
-                    try {
-                        loginController.logInWithRefreshToken(link.environment, link.code)
-                    } catch (e: TdeiAuthException) {
-                        // TDEI answers 500 (not 4xx) to an invalid or expired refresh token
-                        val isInvalid = e is TdeiAuthException.Rejected ||
-                            e is TdeiAuthException.Unavailable && e.status == 500
-                        if (!isInvalid) throw e
-                        Log.w(TAG, "Login link rejected: ${e.message}")
-                        loginError.value = ShellError.InvalidLoginLink
-                    }
-                }
+            } catch (e: TdeiAuthException) {
+                // TDEI answers 500 (not 4xx) to an invalid or expired refresh token
+                val isInvalid = e is TdeiAuthException.Rejected ||
+                    e is TdeiAuthException.Unavailable && e.status == 500
+                if (!isInvalid) throw e
+                Log.w(TAG, "Login link rejected: ${e.message}")
+                error.value = ShellError.InvalidLoginLink
+            } finally {
+                isSwitchingAccount.value = false
             }
         }
     }
 
-    fun consumeAlreadyLoggedIn() { isAlreadyLoggedInShown.value = false }
+    fun consumeSwitchAccountError() { switchAccountError.value = null }
 
-    private fun logIn(block: suspend () -> Unit) {
+    private fun logIn(error: MutableStateFlow<ShellError?> = loginError, block: suspend () -> Unit) {
         if (isLoggingIn.value) return
         isLoggingIn.value = true
         viewModelScope.launch {
-            loginError.value = null
+            error.value = null
             try {
                 block()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: TdeiAuthException) {
-                loginError.value = ShellError.Api(e)
+                error.value = ShellError.Api(e)
             } finally {
                 isLoggingIn.value = false
             }

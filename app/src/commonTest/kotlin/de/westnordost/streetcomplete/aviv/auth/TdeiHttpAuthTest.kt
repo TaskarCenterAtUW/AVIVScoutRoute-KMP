@@ -75,6 +75,16 @@ class TdeiHttpAuthTest {
         assertEquals("42", request.headers[X_WORKSPACE])
     }
 
+    @Test fun `a request is not repeated as another user`() = runBlocking {
+        lateinit var s: Setup
+        s = setup(respondTo = {
+            s.store.session = session(access = "other").copy(userId = "u2") // switched meanwhile
+            HttpStatusCode.Unauthorized
+        })
+        s.client.get(osmUrl)
+        assertEquals("Bearer access0", s.requests.single().headers[HttpHeaders.Authorization])
+    }
+
     @Test fun `only gzip as accepted encoding for TDEI hosts`() = runBlocking {
         val s = setup()
         s.client.get(osmUrl)

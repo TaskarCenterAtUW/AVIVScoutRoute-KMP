@@ -47,21 +47,41 @@ class TdeiLoginController(
      *  (the old app rolled back a half-done login for the same reason). */
     suspend fun logIn(environment: Environment, username: String, password: String): TdeiSession {
         val tokens = api.authenticate(environment, username, password)
-        return startSession(environment, tokens, email = jwtEmail(tokens.accessToken) ?: username.trim())
+        return start(createSession(environment, tokens, email = jwtEmail(tokens.accessToken) ?: username.trim()))
     }
 
     /** Logs in with the code of a [LoginLink], which is a refresh token */
-    suspend fun logInWithRefreshToken(environment: Environment, refreshToken: String): TdeiSession {
+    suspend fun logInWithRefreshToken(environment: Environment, refreshToken: String): TdeiSession =
+        start(getSessionForRefreshToken(environment, refreshToken))
+
+    /** Gets the session for the code of a [LoginLink] without logging in yet. The current session (if
+     *  any) is not touched, so it is still there if this fails. */
+    suspend fun getSessionForRefreshToken(environment: Environment, refreshToken: String): TdeiSession {
         val tokens = api.refresh(environment, refreshToken)
         // no user name was entered, so only the token tells who this is
         val email = jwtEmail(tokens.accessToken) ?: throw TdeiAuthException.UnexpectedResponse()
-        return startSession(environment, tokens, email)
+        return createSession(environment, tokens, email)
     }
 
-    private suspend fun startSession(environment: Environment, tokens: TdeiTokenResponse, email: String): TdeiSession {
+    /** Replaces the current session by that of another account. Deliberately doesn't tell the
+     *  listeners: onLoggedIn would upload the edits made with the previous account (AutoSyncer) as
+     *  the new user. The app must be restarted right after this, which loads everything anew. */
+    fun replaceSession(session: TdeiSession) {
+        store.session = session
+        Log.i(LOG_TAG, "Switched account, now in ${session.environment.name}")
+    }
+
+    private fun start(session: TdeiSession): TdeiSession {
+        store.session = session
+        Log.i(LOG_TAG, "Logged in to ${session.environment.name}")
+        listeners.forEach { it.onLoggedIn() }
+        return session
+    }
+
+    private suspend fun createSession(environment: Environment, tokens: TdeiTokenResponse, email: String): TdeiSession {
         val profile = api.getUserProfile(environment, email, tokens.accessToken)
         val loginTime = now()
-        val session = TdeiSession(
+        return TdeiSession(
             environment = environment,
             accessToken = tokens.accessToken,
             refreshToken = tokens.refreshToken,
@@ -73,10 +93,6 @@ class TdeiLoginController(
                 .takeIf { it.isNotBlank() } ?: profile.username,
             email = email,
         )
-        store.session = session
-        Log.i(LOG_TAG, "Logged in to ${environment.name}")
-        listeners.forEach { it.onLoggedIn() }
-        return session
     }
 
     fun logOut() {
@@ -100,11 +116,13 @@ class TdeiLoginController(
     suspend fun refreshProactively(): Boolean {
         val session = store.session ?: return false
         return try {
-            update(session, api.refresh(session.environment, session.refreshToken))
+            update(session, api.refresh(session.environment, session.refreshToken)) ?: return false
             Log.d(LOG_TAG, "Proactive refresh succeeded")
             true
         } catch (e: TdeiAuthException) {
-            if (e.isSessionOver) {
+            if (store.session != session) {
+                Log.i(LOG_TAG, "Proactive refresh failed, but the session has changed meanwhile")
+            } else if (e.isSessionOver) {
                 Log.w(LOG_TAG, "Proactive refresh rejected (${e.message}), ending session")
                 expire()
             } else {
@@ -124,9 +142,11 @@ class TdeiLoginController(
         }
         return try {
             val newSession = update(session, api.refresh(session.environment, session.refreshToken))
+                ?: return store.session?.accessToken
             Log.d(LOG_TAG, "Reactive refresh (after 401) succeeded")
             newSession.accessToken
         } catch (e: TdeiAuthException) {
+            if (store.session != session) return store.session?.accessToken
             Log.w(LOG_TAG, "Reactive refresh (after 401) failed (${e.message}), ending session", e)
             expire()
             null
@@ -137,7 +157,10 @@ class TdeiLoginController(
         _sessionExpired.resetReplayCache()
     }
 
-    private fun update(session: TdeiSession, tokens: TdeiTokenResponse): TdeiSession {
+    /** Returns null if [session] was replaced (other account, logout) while it was refreshed: then the
+     *  old one must not come back */
+    private fun update(session: TdeiSession, tokens: TdeiTokenResponse): TdeiSession? {
+        if (store.session != session) return null
         val time = now()
         val newSession = session.copy(
             accessToken = tokens.accessToken,

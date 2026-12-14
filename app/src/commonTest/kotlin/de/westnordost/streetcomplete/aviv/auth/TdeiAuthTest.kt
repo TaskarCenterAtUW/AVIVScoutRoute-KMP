@@ -281,6 +281,23 @@ class TdeiLoginControllerTest {
         assertTrue(server.requests.isEmpty())
     }
 
+    @Test fun `a refresh that ends after the account was switched changes nothing`() = runBlocking {
+        val other = session(access = "other").copy(userId = "user-2")
+        for (status in listOf(HttpStatusCode.OK, HttpStatusCode.Unauthorized)) {
+            val store = MemoryStore(session())
+            val server = Server {
+                store.session = other // switched while the old session is being refreshed
+                if (status == HttpStatusCode.OK) json(tokensJson()) else respondError(status)
+            }
+            controller(store, server).refreshAfterUnauthorized("access0")
+            assertEquals(other, store.session)
+
+            store.session = session()
+            assertFalse(controller(store, server).refreshProactively())
+            assertEquals(other, store.session)
+        }
+    }
+
     @Test fun `expired refresh token ends the session at start`() {
         val server = Server { error("no request expected") }
         val expired = MemoryStore(session(refreshExpiresAt = NOW - 1))

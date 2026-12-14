@@ -47,7 +47,18 @@ class TdeiLoginController(
      *  (the old app rolled back a half-done login for the same reason). */
     suspend fun logIn(environment: Environment, username: String, password: String): TdeiSession {
         val tokens = api.authenticate(environment, username, password)
-        val email = jwtEmail(tokens.accessToken) ?: username.trim()
+        return startSession(environment, tokens, email = jwtEmail(tokens.accessToken) ?: username.trim())
+    }
+
+    /** Logs in with the code of a [LoginLink], which is a refresh token */
+    suspend fun logInWithRefreshToken(environment: Environment, refreshToken: String): TdeiSession {
+        val tokens = api.refresh(environment, refreshToken)
+        // no user name was entered, so only the token tells who this is
+        val email = jwtEmail(tokens.accessToken) ?: throw TdeiAuthException.UnexpectedResponse()
+        return startSession(environment, tokens, email)
+    }
+
+    private suspend fun startSession(environment: Environment, tokens: TdeiTokenResponse, email: String): TdeiSession {
         val profile = api.getUserProfile(environment, email, tokens.accessToken)
         val loginTime = now()
         val session = TdeiSession(

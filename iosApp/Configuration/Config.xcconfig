@@ -1,9 +1,13 @@
-TEAM_ID=N7B5VD3487
+// AVIV: team and bundle id of GoInfoGame-iOS: the portal's apple-app-site-association files only allow
+// universal links for G8MQVE5WWW.tech.opentoall.aviv.scoutroute
+TEAM_ID=G8MQVE5WWW
 
 PRODUCT_NAME=StreetComplete
 // must differ from the Kotlin framework's name, which is also StreetComplete
 PRODUCT_MODULE_NAME=iosApp
-PRODUCT_BUNDLE_IDENTIFIER=app.streetcomplete
+PRODUCT_BUNDLE_IDENTIFIER=tech.opentoall.aviv.scoutroute
+// AVIV: associated domains (login links of the TDEI portal)
+CODE_SIGN_ENTITLEMENTS=iosApp/iosApp.entitlements
 
 CURRENT_PROJECT_VERSION=6406
 MARKETING_VERSION=64.1.0

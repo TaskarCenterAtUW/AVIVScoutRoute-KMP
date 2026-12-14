@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import de.westnordost.streetcomplete.App
 import de.westnordost.streetcomplete.AppLocaleUpdater
 import de.westnordost.streetcomplete.AppViewModel
+import de.westnordost.streetcomplete.aviv.auth.isLoginLink
 import org.koin.android.ext.android.inject
 import org.koin.android.scope.AndroidScopeComponent
 import org.koin.androidx.compose.scope.KoinActivityScope
@@ -56,7 +57,12 @@ class MainActivity : ComponentActivity(), AndroidScopeComponent {
 
     private fun handleIntent(intent: Intent) {
         if (intent.action == Intent.ACTION_VIEW) {
-            intent.data?.toString()?.let(viewModel::openUri)
+            val uri = intent.data?.toString() ?: return
+            // AVIV: reopening the app from the recent apps delivers the old intent again: a used login
+            // link must not log the user in again (e.g. after logging out)
+            val isFromRecents = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+            if (isFromRecents && isLoginLink(uri)) return
+            viewModel.openUri(uri)
         }
     }
 }

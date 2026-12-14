@@ -2,9 +2,11 @@ package de.westnordost.streetcomplete.aviv.shell
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import de.westnordost.streetcomplete.aviv.auth.LoginLink
 import de.westnordost.streetcomplete.aviv.auth.TdeiAuthException
 import de.westnordost.streetcomplete.aviv.auth.TdeiLoginController
 import de.westnordost.streetcomplete.aviv.auth.TdeiSession
+import de.westnordost.streetcomplete.aviv.auth.parseLoginLink
 import de.westnordost.streetcomplete.aviv.workspace.Environment
 import de.westnordost.streetcomplete.aviv.workspace.Workspace
 import de.westnordost.streetcomplete.aviv.workspace.WorkspaceDetailsStore
@@ -16,6 +18,7 @@ import de.westnordost.streetcomplete.data.user.UserLoginSource
 import de.westnordost.streetcomplete.util.ktx.nowAsEpochMilliseconds
 import de.westnordost.streetcomplete.util.logs.Log
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import de.westnordost.streetcomplete.aviv.workspace.CurrentWorkspaceStore
 import kotlinx.coroutines.flow.SharingStarted
@@ -47,6 +50,8 @@ enum class ShellScreen { Login, WorkspaceList, Main }
 sealed interface ShellError {
     data class Api(val exception: TdeiAuthException) : ShellError
     data object NoLongForm : ShellError
+    /** The login link is not valid (any more) */
+    data object InvalidLoginLink : ShellError
 }
 
 sealed interface WorkspacesState {
@@ -105,6 +110,8 @@ class AvivShellViewModel(
     val environment = MutableStateFlow(Environment.PROD)
     val isLoggingIn = MutableStateFlow(false)
     val loginError = MutableStateFlow<ShellError?>(null)
+    /** Show that a login link was ignored because the user is already logged in */
+    val isAlreadyLoggedInShown = MutableStateFlow(false)
 
     // workspaces
     val workspaces = MutableStateFlow<WorkspacesState>(WorkspacesState.WaitingForLocation)
@@ -113,6 +120,8 @@ class AvivShellViewModel(
     /** The project groups could not be loaded (the list itself is shown without their names) */
     val projectGroupsError = MutableStateFlow<ShellError?>(null)
     private var lastPosition: Pair<Double, Double>? = null
+    private var loadWorkspacesJob: Job? = null
+    private var openWorkspaceJob: Job? = null
 
     /** The profile is shown in front of the workspace list (the old app's avatar → UserActivity) */
     val isProfileShown = MutableStateFlow(false)
@@ -122,6 +131,7 @@ class AvivShellViewModel(
         override fun onLoggedOut() {
             session.value = null
             isProfileShown.value = false
+            clearWorkspaces()
         }
     }
 
@@ -142,12 +152,48 @@ class AvivShellViewModel(
     }
 
     fun logIn(username: String, password: String) {
+        logIn { loginController.logIn(environment.value, username, password) }
+    }
+
+    /** The app was opened with the login link [uri]. It never replaces an existing login. */
+    fun openLoginLink(uri: String) {
+        when (val link = parseLoginLink(uri)) {
+            null, LoginLink.WithoutCode -> return
+            LoginLink.Invalid -> {
+                if (loginController.isLoggedIn) isAlreadyLoggedInShown.value = true
+                else loginError.value = ShellError.InvalidLoginLink
+            }
+            is LoginLink.Valid -> {
+                if (loginController.isLoggedIn) {
+                    Log.i(TAG, "Ignoring login link: already logged in")
+                    isAlreadyLoggedInShown.value = true
+                    return
+                }
+                logIn {
+                    try {
+                        loginController.logInWithRefreshToken(link.environment, link.code)
+                    } catch (e: TdeiAuthException) {
+                        // TDEI answers 500 (not 4xx) to an invalid or expired refresh token
+                        val isInvalid = e is TdeiAuthException.Rejected ||
+                            e is TdeiAuthException.Unavailable && e.status == 500
+                        if (!isInvalid) throw e
+                        Log.w(TAG, "Login link rejected: ${e.message}")
+                        loginError.value = ShellError.InvalidLoginLink
+                    }
+                }
+            }
+        }
+    }
+
+    fun consumeAlreadyLoggedIn() { isAlreadyLoggedInShown.value = false }
+
+    private fun logIn(block: suspend () -> Unit) {
         if (isLoggingIn.value) return
+        isLoggingIn.value = true
         viewModelScope.launch {
-            isLoggingIn.value = true
             loginError.value = null
             try {
-                loginController.logIn(environment.value, username, password)
+                block()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: TdeiAuthException) {
@@ -156,11 +202,6 @@ class AvivShellViewModel(
                 isLoggingIn.value = false
             }
         }
-    }
-
-    fun logOut() {
-        loginController.logOut()
-        workspaces.value = WorkspacesState.WaitingForLocation
     }
 
     fun consumeLoginError() { loginError.value = null }
@@ -191,7 +232,8 @@ class AvivShellViewModel(
     fun loadWorkspaces(latitude: Double, longitude: Double) {
         val s = session.value ?: return
         lastPosition = latitude to longitude
-        viewModelScope.launch {
+        loadWorkspacesJob?.cancel()
+        loadWorkspacesJob = viewModelScope.launch {
             workspaces.value = WorkspacesState.Loading
             projectGroupsError.value = null
             val groups = async { runCatchingApi { workspacesApi.getUserProjectGroups(s.environment, s.userId) } }
@@ -217,6 +259,16 @@ class AvivShellViewModel(
                 projectGroupsError.value = groupsResult.exceptionOrNull()?.let { ShellError.Api(it as TdeiAuthException) }
             }
         }
+    }
+
+    /** The workspaces belong to the session that ended: the next login may be another user or
+     *  environment, so it must load its own. Also stops requests that are still running. */
+    private fun clearWorkspaces() {
+        loadWorkspacesJob?.cancel()
+        openWorkspaceJob?.cancel()
+        workspaces.value = WorkspacesState.WaitingForLocation
+        projectGroupsError.value = null
+        openWorkspaceError.value = null
     }
 
     /** Loads the workspaces again at the last position (pull to refresh, retry). Returns false if
@@ -248,7 +300,7 @@ class AvivShellViewModel(
             dismissWorkspaceList()
             return
         }
-        viewModelScope.launch {
+        openWorkspaceJob = viewModelScope.launch {
             openingWorkspaceId.value = workspace.id
             openWorkspaceError.value = null
             try {

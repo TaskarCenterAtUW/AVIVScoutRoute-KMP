@@ -101,6 +101,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import de.westnordost.streetcomplete.BuildConfig
 import de.westnordost.streetcomplete.aviv.auth.TdeiAuthException
+import de.westnordost.streetcomplete.aviv.auth.isLoginLink
 import de.westnordost.streetcomplete.aviv.theme.AvivMaterial3Theme
 import de.westnordost.streetcomplete.aviv.theme.proximaNovaFontFamily
 import de.westnordost.streetcomplete.aviv.ui.AvivProfileScreen
@@ -130,15 +131,29 @@ import androidx.compose.material.Text as Material2Text
 
 /** The app shell: shows the login or the workspace list in front of upstream's app ([content])
  *  until the user is logged in and a workspace is open. Replaces the old app's WorkSpaceActivity.
- *  The login and the workspace list look exactly like the old app's (Material 3, its layout). */
+ *  The login and the workspace list look exactly like the old app's (Material 3, its layout).
+ *
+ *  [uri] is the link the app was opened with: login links are handled here, others are passed on to
+ *  [content]. */
 @Composable
 fun AvivShell(
+    uri: String?,
+    onConsumedUri: () -> Unit,
     viewModel: AvivShellViewModel = koinViewModel(),
-    content: @Composable () -> Unit,
+    content: @Composable (uri: String?) -> Unit,
 ) {
+    val loginLink = uri?.takeIf { isLoginLink(it) }
+    LaunchedEffect(loginLink) {
+        if (loginLink != null) {
+            viewModel.openLoginLink(loginLink)
+            onConsumedUri()
+        }
+    }
+
     val screen by viewModel.screen.collectAsState()
     val isSessionExpiredShown by viewModel.isSessionExpiredShown.collectAsState()
     val isProfileShown by viewModel.isProfileShown.collectAsState()
+    val isAlreadyLoggedInShown by viewModel.isAlreadyLoggedInShown.collectAsState()
 
     when (screen) {
         // like the old app, location permission (and location turned on) first; in the main
@@ -158,7 +173,15 @@ fun AvivShell(
                 }
             }
         }
-        ShellScreen.Main -> content()
+        ShellScreen.Main -> content(uri.takeIf { loginLink == null })
+    }
+
+    if (isAlreadyLoggedInShown) {
+        InfoDialog(
+            onDismissRequest = viewModel::consumeAlreadyLoggedIn,
+            title = { Material2Text(stringResource(Res.string.aviv_already_logged_in_title)) },
+            text = { Material2Text(stringResource(Res.string.aviv_already_logged_in_message)) },
+        )
     }
 
     if (isSessionExpiredShown) {
@@ -956,6 +979,7 @@ private fun CenteredMessage(text: String, buttonText: String, onClick: () -> Uni
 @Composable
 private fun errorText(error: ShellError): String = when (error) {
     ShellError.NoLongForm -> stringResource(Res.string.aviv_workspace_no_long_form)
+    ShellError.InvalidLoginLink -> stringResource(Res.string.aviv_error_invalid_login_link)
     is ShellError.Api -> when (val e = error.exception) {
         is TdeiAuthException.InvalidCredentials -> stringResource(Res.string.aviv_error_invalid_credentials)
         is TdeiAuthException.NoConnection -> stringResource(Res.string.aviv_error_no_connection)

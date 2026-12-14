@@ -517,12 +517,22 @@ Resolve Conflicts sheet, DiscardedEditNotice). Code in `aviv/conflicts/` + `aviv
   again via `WorkspaceDetailsStore.changes`. Only the long form (quest types, feature presets) needs the restart.
 - Tests: `QuestFreshCheckTest` 4, `WorkspaceDetailsStoreTest` +4. AVIV 137/137.
 
-## TODO for the photo improvements (user, 2026-12-14)
-- A failed photo upload ends the whole upload run (head-of-line): later edits without photos wait too. Fix: skip
-  that edit (like a held conflict, via the `ElementEditsDao` upload queue condition) and continue with the rest,
-  but also hold back later edits on the same element / on a node the skipped edit creates (ids, order). Count
-  attempts per edit; after 3, the "stuck photo" notice (old app `STUCK_PHOTO_UPLOAD_ATTEMPTS`). Conflicts already
-  skip correctly (F6).
+## Photo improvements (2026-12-14, user)
+- A failed photo upload no longer stops the run (`aviv/photos/PhotoUploadQueue.kt`, hooked into upstream's
+  `ElementEditsUploader` + the `ElementEditsDao` queue condition, now a lambda): that edit is skipped for the run,
+  and so are later edits of the same element and edits referring to new (negative id) elements once anything was
+  skipped. Panoramax unreachable → the other photo edits wait for this run, edits without photos go on.
+- Failures per edit counted in `aviv_photo_upload_failures` (AVIV DB version 2). After 3 in a row: "Photo upload
+  failed" dialog (`StuckPhotoUploads.kt`, hosted in `AvivConflictNotices` after the conflict sheet and the
+  discarded notice): Keep trying (count anew) / Remove photo (answer uploaded without it; an answer that was only
+  the photo is deleted; a later retake's "value before" is rewritten).
+- Photo files: one folder per workspace `photos/ws_<env>_<id>/` (edits are per workspace DB). On start: photos of
+  unsynced edits move out of the old shared `photos/` folder; unneeded photos older than 24 h are deleted (younger:
+  maybe an open form). Photos of undone / dropped edits are deleted right away unless another edit needs them.
+- Background upload: Android = upstream's WorkManager upload (photos upload inside it). iOS = upstream's
+  `beginBackgroundTask` (~30 s after leaving the app); BGTaskScheduler not done.
+- Tests: `PhotoUploadQueueTest` 8, `PhotoUploadLoopTest` 1 (real upload loop), `PhotoFilesTest` 7.
+- Not verified on a device.
 
 ## Next step (resume here, 2026-11-20)
 Continue the rest of Phase 2 in this order (user, 2026-11-19; Firebase LAST):

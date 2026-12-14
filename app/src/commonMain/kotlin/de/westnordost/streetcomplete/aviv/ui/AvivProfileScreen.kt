@@ -88,6 +88,7 @@ fun AvivProfileScreen(
     val showZoomButtons by viewModel.showZoomButtons.collectAsState()
     val avivPreferences: AvivPreferences = koinInject()
     val lowBandwidthMode by avivPreferences.lowBandwidthMode.collectAsState()
+    val simulatePanoramaxUnreachable by avivPreferences.simulatePanoramaxUnreachable.collectAsState()
     val debugMode by avivPreferences.debugMode.collectAsState()
     var showThemeSelect by remember { mutableStateOf(false) }
     var showDeleteCacheConfirmation by remember { mutableStateOf(false) }
@@ -168,12 +169,21 @@ fun AvivProfileScreen(
                             ) { Text(stringResource(it.title)) }
                         }
                     }
-                    if (debugMode && onClickShowQuestForms != null) {
+                    if (debugMode) {
                         Divider()
                         SectionTitle(stringResource(Res.string.aviv_debug))
-                        Preference(name = "Show Quest Forms", onClick = onClickShowQuestForms) {
-                            NextScreenIcon()
+                        if (onClickShowQuestForms != null) {
+                            Preference(name = "Show Quest Forms", onClick = onClickShowQuestForms) {
+                                NextScreenIcon()
+                            }
                         }
+                        // to test answers whose photo can't be uploaded (skipped, "Photo upload failed")
+                        SwitchRow(
+                            title = "Simulate Panoramax unreachable",
+                            description = "Photo uploads fail as if there was no connection to Panoramax. Answers without photos still upload.",
+                            checked = simulatePanoramaxUnreachable,
+                            onCheckedChange = { avivPreferences.setSimulatePanoramaxUnreachable(it) },
+                        )
                     }
                     DashedDivider(Modifier.padding(horizontal = 16.dp, vertical = 24.dp))
                     Button(

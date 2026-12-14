@@ -245,4 +245,10 @@
     <string name="aviv_discard_reason_geometry">Someone else changed its shape a lot in the meantime.</string>
     <string name="aviv_discard_reason_other">It could not be applied to the current map data (%1$s).</string>
     <string name="aviv_ok">OK</string>
+    <!-- photos that could not be uploaded several times in a row -->
+    <string name="aviv_photo_upload_failed_title">Photo upload failed</string>
+    <string name="aviv_photo_upload_failed_message">The photo for your answer to %1$s on %2$s could not be uploaded after several attempts. You can keep trying, or remove the photo and submit the rest of your answer without it.</string>
+    <string name="aviv_photo_upload_failed_message_new">The photo for your new %1$s could not be uploaded after several attempts. You can keep trying, or remove the photo and submit the rest without it.</string>
+    <string name="aviv_photo_upload_keep_trying">Keep trying</string>
+    <string name="aviv_photo_upload_remove_photo">Remove photo</string>
 </resources>

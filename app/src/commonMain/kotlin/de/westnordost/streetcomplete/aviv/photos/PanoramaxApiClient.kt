@@ -43,6 +43,8 @@ class PanoramaxPhoto(
 class PanoramaxApiClient(
     private val httpClient: HttpClient,
     private val currentWorkspaceStore: CurrentWorkspaceStore,
+    /** debug: fail every photo upload as if Panoramax could not be reached, see AvivPreferences */
+    private val isSimulatingUnreachable: () -> Boolean = { false },
 ) {
     /** Uploads [photos] into one new upload set at [position] and returns the HD picture URL of
      *  each, in the same order. The URLs are known right away (they only depend on the picture id),
@@ -53,6 +55,9 @@ class PanoramaxApiClient(
      *
      *  @throws PanoramaxException naming the step that failed */
     suspend fun upload(photos: List<PanoramaxPhoto>, position: LatLon): List<String> {
+        if (isSimulatingUnreachable()) {
+            throw PanoramaxException("Could not reach Panoramax (simulated, debug)", isUnreachable = true)
+        }
         val workspace = currentWorkspaceStore.current
             ?: throw PanoramaxException("No workspace open, so no Panoramax instance to upload to")
         val baseUrl = workspace.environment.panoramaxBaseUrl

@@ -31,8 +31,25 @@ class AvivPreferences(private val settings: Settings, debuggableBuild: Boolean =
         _debugMode.value = enabled
     }
 
+    private val _simulatePanoramaxUnreachable =
+        MutableStateFlow(settings.getBoolean(SIMULATE_PANORAMAX_UNREACHABLE, false))
+
+    /** Debug (profile, debug mode only): photo uploads fail as if Panoramax could not be reached,
+     *  to test what happens with answers whose photo can't be uploaded. Stored, so that it lasts
+     *  over several syncs and app starts; only in effect while the debug mode is on. */
+    val simulatePanoramaxUnreachable: StateFlow<Boolean> = _simulatePanoramaxUnreachable.asStateFlow()
+
+    val isSimulatingPanoramaxUnreachable: Boolean
+        get() = _debugMode.value && _simulatePanoramaxUnreachable.value
+
+    fun setSimulatePanoramaxUnreachable(enabled: Boolean) {
+        settings.putBoolean(SIMULATE_PANORAMAX_UNREACHABLE, enabled)
+        _simulatePanoramaxUnreachable.value = enabled
+    }
+
     private companion object {
         const val LOW_BANDWIDTH_MODE = "aviv.low_bandwidth_mode"
         const val DEBUG_MODE = "aviv.debug_mode"
+        const val SIMULATE_PANORAMAX_UNREACHABLE = "aviv.debug.simulate_panoramax_unreachable"
     }
 }

@@ -66,7 +66,7 @@ class PendingTagConflictsTest : StreetCompleteDatabaseTestCase() {
         AvivDatabaseConfigurator.onUpgrade(database, StreetCompleteDatabaseConfigurator.version)
 
         val allEditTypes = AllEditTypes(listOf(QuestTypeRegistry(listOf(1 to QUEST_TYPE))))
-        editsDao = ElementEditsDao(database, allEditTypes, PendingTagConflictsTable.EDIT_NOT_HELD)
+        editsDao = ElementEditsDao(database, allEditTypes) { PendingTagConflictsTable.EDIT_NOT_HELD }
         dao = PendingTagConflictsDao(database, allEditTypes)
         editsController = mock()
         every { editsController.addListener(any()) } calls { (listener: ElementEditsSource.Listener) -> editsListener = listener }

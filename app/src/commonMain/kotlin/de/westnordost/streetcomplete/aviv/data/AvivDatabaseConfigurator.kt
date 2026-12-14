@@ -2,6 +2,7 @@ package de.westnordost.streetcomplete.aviv.data
 
 import de.westnordost.streetcomplete.aviv.conflicts.DiscardedEditNoticesTable
 import de.westnordost.streetcomplete.aviv.conflicts.PendingTagConflictsTable
+import de.westnordost.streetcomplete.aviv.photos.PhotoUploadFailuresTable
 import de.westnordost.streetcomplete.data.Database
 import de.westnordost.streetcomplete.data.DatabaseConfigurator
 import de.westnordost.streetcomplete.data.StreetCompleteDatabaseConfigurator
@@ -14,7 +15,7 @@ object AvivDatabaseConfigurator : DatabaseConfigurator {
     private val upstream: DatabaseConfigurator = StreetCompleteDatabaseConfigurator
 
     /** bump this (and add a step to [upgradeAviv]) when an AVIV table changes */
-    const val AVIV_VERSION = 1
+    const val AVIV_VERSION = 2
 
     override val version: Int get() = combinedVersion(upstream.version, AVIV_VERSION)
 
@@ -34,6 +35,10 @@ object AvivDatabaseConfigurator : DatabaseConfigurator {
             // F6: tag conflicts held for the user, notices about discarded edits
             db.exec(PendingTagConflictsTable.CREATE)
             db.exec(DiscardedEditNoticesTable.CREATE)
+        }
+        if (oldVersion < 2) {
+            // photos that failed to upload, counted per edit
+            db.exec(PhotoUploadFailuresTable.CREATE)
         }
     }
 }

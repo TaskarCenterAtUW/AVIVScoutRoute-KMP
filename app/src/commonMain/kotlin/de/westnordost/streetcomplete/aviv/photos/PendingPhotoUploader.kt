@@ -12,6 +12,7 @@ import de.westnordost.streetcomplete.data.osm.edits.update_tags.StringMapEntryCh
 import de.westnordost.streetcomplete.data.osm.edits.update_tags.StringMapEntryDelete
 import de.westnordost.streetcomplete.data.osm.edits.update_tags.StringMapEntryModify
 import de.westnordost.streetcomplete.data.osm.edits.update_tags.UpdateElementTagsAction
+import de.westnordost.streetcomplete.util.ktx.nowAsEpochMilliseconds
 import de.westnordost.streetcomplete.util.logs.Log
 import kotlinx.io.buffered
 import kotlinx.io.files.FileSystem
@@ -24,15 +25,90 @@ import kotlinx.io.readByteArray
  *  (ext:image_url1, 2, ... of a [CreateNodeAction]). The rewritten edit is persisted
  *  BEFORE the local photo is deleted, so a crash in between can't lose the URL or upload twice.
  *
- *  A failed upload throws [PanoramaxException]: the upload run stops there and the edit (and the
- *  ones after it) are tried again on the next sync. (The old app skipped just that edit; upstream's
- *  uploader always continues with the oldest unsynced edit, and later edits may depend on it.) */
+ *  A failed upload throws [PanoramaxException]: the edit (and later ones that depend on it) are
+ *  skipped for this upload run, see [PhotoUploadQueue].
+ *
+ *  Photos are in [photosDir], one folder per workspace (each workspace has its own database, so
+ *  only there it is known which photos are still needed, see [cleanUp]). [legacyPhotosDir]: the
+ *  shared folder of before 2026-12-14; its photos are moved on [cleanUp]. */
 class PendingPhotoUploader(
     private val panoramaxApiClient: PanoramaxApiClient,
     private val elementEditsDao: ElementEditsDao,
     private val fileSystem: FileSystem,
     private val photosDir: Path,
+    private val legacyPhotosDir: Path? = null,
+    private val now: () -> Long = ::nowAsEpochMilliseconds,
 ) {
+    /** The user gave up on the photos of [edit] (they could not be uploaded): the rest of the
+     *  answer is uploaded without them. Returns the edit without its photos, or null if nothing
+     *  else was in it (the caller then deletes the edit). The photo files are deleted. */
+    fun removePendingPhotos(edit: ElementEdit): ElementEdit? {
+        val markers = pendingMarkers(edit)
+        if (markers.isEmpty()) return edit
+        val withoutPhotos = when (val action = edit.action) {
+            is UpdateElementTagsAction -> {
+                val removed = action.changes.changes.filter { it.newValue?.let(::isPendingPhotoTagValue) == true }
+                val changes = action.changes.changes - removed.toSet()
+                // a later edit of the same element (photo retaken or removed) expects the marker as
+                // the value before, which the element now won't get: expect what was there before
+                for (change in removed) replaceMarkerInOtherEdits(edit.id, change.newValue!!, change.valueBefore)
+                if (changes.isEmpty()) null
+                else persist(edit.copy(action = action.copy(changes = StringMapChanges(changes))))
+            }
+            is CreateNodeAction ->
+                persist(edit.copy(action = action.copy(tags = action.tags.filterValues { !isPendingPhotoTagValue(it) })))
+            else -> edit
+        }
+        for (marker in markers) {
+            parsePendingPhotoTagValue(marker)?.let { fileSystem.delete(pathOf(it.photo.fileName), mustExist = false) }
+        }
+        return withoutPhotos
+    }
+
+    /** Deletes the photos of [deleted] (undone or dropped edits) that no edit in [remaining]
+     *  (the unsynced edits) still needs */
+    fun deletePhotosOf(deleted: Collection<ElementEdit>, remaining: Collection<ElementEdit>) {
+        val stillNeeded = remaining.flatMapTo(HashSet()) { photoFileNames(it) }
+        for (fileName in deleted.flatMap { photoFileNames(it) }) {
+            if (fileName !in stillNeeded) fileSystem.delete(pathOf(fileName), mustExist = false)
+        }
+    }
+
+    /** Moves the photos of [unsynced] from the legacy folder into this workspace's, and deletes
+     *  photos no edit needs that are older than [minAgeMillis] (left behind e.g. when the app was
+     *  closed while a form with a photo was open). Younger ones may belong to an open form. */
+    fun cleanUp(unsynced: Collection<ElementEdit>, minAgeMillis: Long = ORPHAN_MIN_AGE) {
+        val needed = unsynced.flatMapTo(HashSet()) { photoFileNames(it) }
+        val legacy = legacyPhotosDir
+        if (legacy != null && fileSystem.exists(legacy)) {
+            for (fileName in needed) {
+                val old = Path(legacy, fileName)
+                if (!fileSystem.exists(old) || fileSystem.exists(Path(photosDir, fileName))) continue
+                fileSystem.createDirectories(photosDir, mustCreate = false)
+                fileSystem.atomicMove(old, Path(photosDir, fileName))
+                Log.i(TAG, "Moved photo $fileName into the workspace's photo folder")
+            }
+        }
+        if (!fileSystem.exists(photosDir)) return
+        for (path in fileSystem.list(photosDir)) {
+            val takenAt = photoTimestamp(path.name) ?: continue // not one of ours
+            if (path.name in needed || now() - takenAt < minAgeMillis) continue
+            fileSystem.delete(path, mustExist = false)
+            Log.i(TAG, "Deleted photo ${path.name}, no edit needs it")
+        }
+    }
+
+    /** where the photo [fileName] is: this workspace's folder, else the legacy folder */
+    private fun pathOf(fileName: String): Path {
+        val path = Path(photosDir, fileName)
+        val legacy = legacyPhotosDir?.let { Path(it, fileName) }
+        return if (!fileSystem.exists(path) && legacy != null && fileSystem.exists(legacy)) legacy else path
+    }
+
+
+    private fun photoFileNames(edit: ElementEdit): List<String> =
+        pendingMarkers(edit).mapNotNull { parsePendingPhotoTagValue(it)?.photo?.fileName }
+
     suspend fun uploadPendingPhoto(edit: ElementEdit): ElementEdit = when (val action = edit.action) {
         is UpdateElementTagsAction -> uploadStreetImage(edit, action)
         is CreateNodeAction -> uploadNewFeaturePhotos(edit, action)
@@ -49,7 +125,7 @@ class PendingPhotoUploader(
             .sortedBy { (key, _) -> key.removePrefix(NEW_FEATURE_IMAGE_TAG_PREFIX).toIntOrNull() ?: Int.MAX_VALUE }
             .mapNotNull { (_, marker) ->
                 val pending = parsePendingPhotoTagValue(marker) ?: return@mapNotNull null
-                val path = Path(photosDir, pending.photo.fileName)
+                val path = pathOf(pending.photo.fileName)
                 if (fileSystem.exists(path)) pending to path else null
             }
         if (photos.size < markers.size) {
@@ -85,7 +161,7 @@ class PendingPhotoUploader(
             ?: return edit
         val marker = change.newValue!!
         val pending = parsePendingPhotoTagValue(marker)
-        val path = pending?.let { Path(photosDir, it.photo.fileName) }
+        val path = pending?.let { pathOf(it.photo.fileName) }
 
         if (pending == null || path == null || !fileSystem.exists(path)) {
             // nothing to upload (should not happen): never send the marker, drop the photo
@@ -151,19 +227,23 @@ class PendingPhotoUploader(
     /** A later edit of the same element (photo retaken or removed before this edit synced) has the
      *  marker as the value before; after this upload, the element has the URL instead, which would
      *  otherwise be a conflict. */
-    private fun replaceMarkerInOtherEdits(editId: Long, marker: String, url: String) {
+    private fun replaceMarkerInOtherEdits(editId: Long, marker: String, url: String?) {
         for (other in elementEditsDao.getAllUnsynced()) {
             if (other.id == editId) continue
             val action = other.action as? UpdateElementTagsAction ?: continue
             if (action.changes.changes.none { it.valueBefore == marker }) continue
-            val changes = action.changes.changes.map { change ->
+            // url null: the element won't have the tag at all (the photo was removed)
+            val changes = action.changes.changes.mapNotNull { change ->
                 when {
                     change.valueBefore != marker -> change
-                    change is StringMapEntryModify -> StringMapEntryModify(change.key, url, change.value)
-                    change is StringMapEntryDelete -> StringMapEntryDelete(change.key, url)
+                    url == null && change is StringMapEntryModify -> StringMapEntryAdd(change.key, change.value)
+                    url == null && change is StringMapEntryDelete -> null
+                    change is StringMapEntryModify -> StringMapEntryModify(change.key, url!!, change.value)
+                    change is StringMapEntryDelete -> StringMapEntryDelete(change.key, url!!)
                     else -> change
                 }
             }
+            if (changes.isEmpty()) continue // (the photo's own removal: leave it, it fails as a conflict)
             elementEditsDao.put(other.copy(action = action.copy(changes = StringMapChanges(changes))))
         }
     }
@@ -171,6 +251,8 @@ class PendingPhotoUploader(
     private companion object {
         const val TAG = "PendingPhotoUploader"
         const val NEW_FEATURE_IMAGE_TAG_PREFIX = "ext:image_url"
+        /** photos no edit needs are deleted only after this long, they may belong to an open form */
+        const val ORPHAN_MIN_AGE = 24L * 60 * 60 * 1000
     }
 }
 
@@ -191,3 +273,19 @@ private fun StringMapEntryChange.withNewValue(value: String): StringMapEntryChan
     is StringMapEntryModify -> StringMapEntryModify(key, valueBefore, value)
     is StringMapEntryDelete -> this
 }
+
+/** Whether [edit] has photos that are still to be uploaded */
+fun hasPendingPhotos(edit: ElementEdit): Boolean = pendingMarkers(edit).isNotEmpty()
+
+/** the pending photo markers [edit] sets */
+private fun pendingMarkers(edit: ElementEdit): List<String> = when (val action = edit.action) {
+    is UpdateElementTagsAction -> action.changes.changes.mapNotNull { it.newValue?.takeIf(::isPendingPhotoTagValue) }
+    is CreateNodeAction -> action.tags.values.filter(::isPendingPhotoTagValue)
+    else -> emptyList()
+}
+
+/** when a photo file of ours was taken ("long_form_photo_<ms>.jpg", see PhotoCapture), else null */
+internal fun photoTimestamp(fileName: String): Long? =
+    fileName.removePrefix("long_form_photo_").removeSuffix(".jpg")
+        .takeIf { fileName.startsWith("long_form_photo_") && fileName.endsWith(".jpg") }
+        ?.toLongOrNull()

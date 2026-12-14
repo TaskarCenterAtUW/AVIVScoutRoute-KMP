@@ -100,6 +100,8 @@ fun AvivConflictNotices(onUpload: () -> Unit) {
     val reviewRequests: ConflictReviewRequests = koinInject()
     val heldEditsCount by conflictsController.heldEditsCount.collectAsState()
     val noticesCount by noticesController.count.collectAsState()
+    val stuckPhotos: de.westnordost.streetcomplete.aviv.photos.StuckPhotoUploadsController = koinInject()
+    val stuckPhotosCount by stuckPhotos.count.collectAsState()
     val requests by reviewRequests.requests.collectAsState()
     val scope = rememberCoroutineScope()
 
@@ -109,11 +111,21 @@ fun AvivConflictNotices(onUpload: () -> Unit) {
     var postponedAt by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     var isResolving by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<DiscardedEditNotice?>(null) }
+    var stuckPhotoEdit by remember { mutableStateOf<de.westnordost.streetcomplete.data.osm.edits.ElementEdit?>(null) }
 
     LaunchedEffect(heldEditsCount, requests, group.isEmpty(), isResolving) {
         if (postponedAt != null && postponedAt != heldEditsCount to requests) postponedAt = null
         if (group.isEmpty() && heldEditsCount > 0 && postponedAt == null && !isResolving) {
             group = withContext(Dispatchers.IO) { conflictsController.getOldestGroup() }
+        }
+    }
+    // on start: move photos of the old shared folder, delete photos no edit needs
+    LaunchedEffect(Unit) {
+        withContext(Dispatchers.IO) { stuckPhotos.cleanUp() }
+    }
+    LaunchedEffect(stuckPhotosCount, stuckPhotoEdit == null) {
+        if (stuckPhotoEdit == null && stuckPhotosCount > 0) {
+            stuckPhotoEdit = withContext(Dispatchers.IO) { stuckPhotos.getOldest() }
         }
     }
     LaunchedEffect(noticesCount, notice == null) {
@@ -158,6 +170,25 @@ fun AvivConflictNotices(onUpload: () -> Unit) {
                     scope.launch(Dispatchers.IO) { noticesController.dismiss(currentNotice) }
                 },
             )
+        } else {
+            // photos that could not be uploaded several times: keep trying or remove the photo
+            val edit = stuckPhotoEdit
+            if (edit != null) {
+                de.westnordost.streetcomplete.aviv.photos.StuckPhotoUploadDialog(
+                    edit = edit,
+                    onKeepTrying = {
+                        stuckPhotoEdit = null
+                        scope.launch(Dispatchers.IO) { stuckPhotos.keepTrying(edit) }
+                    },
+                    onRemovePhoto = {
+                        stuckPhotoEdit = null
+                        scope.launch {
+                            withContext(Dispatchers.IO) { stuckPhotos.removePhotos(edit) }
+                            onUpload() // the rest of the answer
+                        }
+                    },
+                )
+            }
         }
     }
 }
@@ -346,12 +377,12 @@ private fun DiscardedEditNoticeDialog(notice: DiscardedEditNotice, onDismiss: ()
 
 /** as Manage Quests names it, e.g. "Sidewalks" */
 @Composable
-private fun editTypeName(editType: ElementEditType): String =
+internal fun editTypeName(editType: ElementEditType): String =
     (editType as? AddLongForm)?.name ?: stringResource(editType.title)
 
 /** e.g. "Way #123", like the old app */
 @Composable
-private fun elementLabel(type: ElementType, id: Long): String = stringResource(
+internal fun elementLabel(type: ElementType, id: Long): String = stringResource(
     when (type) {
         ElementType.NODE -> Res.string.aviv_element_node
         ElementType.WAY -> Res.string.aviv_element_way

@@ -27,7 +27,10 @@ class StreetCompleteApplication : Application(), de.westnordost.streetcomplete.a
 
         startAppKoin()
 
-        crashReportsUncaughtExceptionHandler.install()
+        // AVIV: Crashlytics collects crashes instead of upstream's "StreetComplete crashed" dialog (F13)
+        if (!de.westnordost.streetcomplete.aviv.AvivFeatures.hideUpstreamFeatures) {
+            crashReportsUncaughtExceptionHandler.install()
+        }
 
         applicationInitializer.initialize()
     }

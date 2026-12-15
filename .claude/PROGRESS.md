@@ -225,7 +225,31 @@ Read first: the old repo's project memory `project_session_expired_logout.md` (7
   - NOT yet (rest of F4): force-update check (old `AppForceUpdateHandler`, `Environment.appUpdateVersionCheckUrl`),
     permission handling extras (old `PermissionHandler`), workspace card on the main screen (F9), imagery list (F8),
     `overrideConflicts` use (F6: done 2026-12-14), project-group-roles call (what was it for? check old WorkspaceListScreen).
-- F13 Firebase facade: not started.
+- **F13 Firebase: DONE (2026-12-15, not committed yet)**. `aviv/telemetry/`: `Telemetry` facade (commonMain),
+  `FirebaseTelemetry` (androidMain), `NoTelemetry` on iOS/desktop (Phase 6), global `AvivTelemetry.instance` (for
+  quest types, like the old `FirebaseAnalyticsHelper`). Same data as the old app: user id (+ `environment` user
+  property / Crashlytics key) via `TelemetryUserUpdater` (Koin `createdAtStart`, so also after a workspace restart),
+  `quest_answered` {quest_type} in `AddLongForm.applyAnswerTo` (per element, also multi-select), HTTP metrics of the
+  shared client (`installHttpMetrics`, query dropped). Crashlytics replaces upstream's crash dialog (user decision:
+  handler not installed when `hideUpstreamFeatures`). google-services.json = old app's (has the `.debug` package:
+  debug builds report as their own app). Left out: App Distribution SDK (old app never called it), the Perf Gradle
+  plugin (only instruments OkHttp/URLConnection; we use Ktor CIO). BoM 35.3.0, google-services 4.6.0, crashlytics
+  plugin 3.0.8. VERIFIED on emulator-5554: Firebase initializes, Crashlytics session has userId + environment, Perf
+  logs `workspaces/mine` and `project-group-roles` requests. Not verified: a real crash report in the console,
+  release build (no keystore here; its Crashlytics/google-services tasks configure). `HttpMetricsTest` (2).
+  **iOS (same day, user asked)**: `iosApp/iosApp/FirebaseTelemetry.swift` implements the Kotlin `Telemetry` and is set
+  as `AvivTelemetry.instance` before Koin (Firebase stays a Swift package, no cinterop). SPM firebase-ios-sdk 13.3.0+,
+  Crashlytics dSYM upload phase (Release only). Plist = old GoInfoGame-iOS **Release** plist: our iOS bundle id is
+  `tech.opentoall.aviv.scoutroute` in Debug too (the old Debug plist is for `com.vindago.goinfogame`), so iOS debug
+  builds report into the production iOS app. HTTP metrics (user, same day): only our own requests, like Android:
+  Info.plist `firebase_performance_instrumentation_enabled = NO` (no automatic NSURLSession timing, which also timed
+  JawgMaps tiles; also turns off automatic screen traces, app start `_as` stays), Swift `startHttpMetric` uses
+  `HTTPMetric`; on iOS/desktop the Coil image client also gets `installHttpMetrics` (long-form images, user: keep).
+  Verified: only workspaces/mine + project-group-roles + `_as` logged after start; user id/environment in
+  Crashlytics + Analytics (simulator, prod). Verified on the iPhone 17 simulator: builds, Firebase configures,
+  Analytics + Crashlytics start. NOT verified on iOS: quest_answered (logged in to prod), a crash report. Kotlin/Native crashes reach Crashlytics as a signal crash with a poor
+  Kotlin stack (CrashKiOS would improve that, not added). NOTE: the first pbxproj edit was silently reverted by
+  something (no Xcode running, no git op); re-applied with scratchpad script, check `grep F13F13 project.pbxproj`.
 
 ## Commits on `kmp-port`
 - `753b3b3aed` Phase 0a (long form spike). Backup bundles: `~/work-vindago/backups/streetcomplete-kmp-port-*.bundle`

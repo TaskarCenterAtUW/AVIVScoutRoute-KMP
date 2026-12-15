@@ -27,8 +27,11 @@ import de.westnordost.streetcomplete.aviv.workspace.WorkspaceSwitcher
 import de.westnordost.streetcomplete.aviv.workspace.createAppRestarter
 import de.westnordost.streetcomplete.aviv.workspace.createAvivSettings
 import kotlinx.io.files.Path
+import de.westnordost.streetcomplete.aviv.telemetry.AvivTelemetry
+import de.westnordost.streetcomplete.aviv.telemetry.TelemetryUserUpdater
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
+import org.koin.dsl.onClose
 
 /** Koin module of everything AVIV ScoutRoute adds; included from upstream's commonModule. */
 val avivModule = module {
@@ -53,6 +56,11 @@ val avivModule = module {
     single<TdeiSessionStore> { SettingsTdeiSessionStore(get(named("avivSettings"))) }
     single { TdeiLoginController(get(), get()) }
     single { BiometricLogin(createBiometricVault(), get(named("avivSettings"))) }
+
+    // telemetry (F13): created with Koin, i.e. also again after a workspace switch restarts it
+    single(createdAtStart = true) {
+        TelemetryUserUpdater(get()) { AvivTelemetry.instance }.also { it.start() }
+    } onClose { it?.stop() }
     viewModel { BiometricSwitchViewModel(get(), get()) }
 
     // workspaces API (uses the shared HttpClient, which adds the TDEI token)

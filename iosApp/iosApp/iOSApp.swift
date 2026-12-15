@@ -8,6 +8,8 @@ struct iOSApp: App {
     private static let autoCaptureLauncher = PointNMapAutoCaptureLauncher()
 
     init() {
+        // AVIV: Firebase (F13), before Koin so that Kotlin code finds it
+        FirebaseTelemetry.install()
         // AVIV: debug builds show the environment selector on the login screen
         #if DEBUG
         KoinKt.doInitKoin(debuggable: true, autoCaptureLauncher: Self.autoCaptureLauncher)

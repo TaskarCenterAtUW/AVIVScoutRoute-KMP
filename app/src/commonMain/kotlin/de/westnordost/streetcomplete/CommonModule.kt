@@ -230,6 +230,8 @@ import org.koin.core.module.dsl.viewModel
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
 import org.koin.dsl.onClose
+import de.westnordost.streetcomplete.aviv.telemetry.AvivTelemetry // AVIV
+import de.westnordost.streetcomplete.aviv.telemetry.installHttpMetrics // AVIV
 
 private const val OSM_API_URL_LIVE = "https://api.openstreetmap.org/api/0.6/"
 private const val OSM_API_URL_TEST = "https://master.apis.dev.openstreetmap.org/api/0.6/"
@@ -251,7 +253,9 @@ val commonModule = module {
         defaultRequest {
             userAgent(ApplicationConstants.USER_AGENT)
         }
-        // AVIV: TDEI token (+ workspace header) for requests to the TDEI servers
+        // AVIV: request durations (Firebase Performance), then the TDEI token (+ workspace header)
+        // for requests to the TDEI servers
+        installHttpMetrics { AvivTelemetry.instance }
         val workspaceStore = get<de.westnordost.streetcomplete.aviv.workspace.CurrentWorkspaceStore>()
         installTdeiAuth(get()) { workspaceStore.current }
         install(ContentEncoding) {

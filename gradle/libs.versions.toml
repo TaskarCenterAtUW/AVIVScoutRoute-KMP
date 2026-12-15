@@ -20,6 +20,10 @@ kotlinxDatetime = "0.8.0"
 
 # AVIV: biometric login
 biometric = "1.4.0"
+# AVIV: Firebase (F13)
+firebaseBom = "35.3.0"
+googleServices = "4.6.0"
+firebaseCrashlyticsPlugin = "3.0.8"
 
 # Data and services
 koin = "4.2.2"
@@ -75,6 +79,10 @@ nucleus = { id = "dev.nucleusframework", version.ref = "nucleus" }
 # Code generation and testing
 buildkonfig = { id = "com.codingfeline.buildkonfig", version.ref = "buildkonfig" }
 mokkery = { id = "dev.mokkery", version.ref = "mokkery" }
+
+# AVIV: Firebase (F13)
+google-services = { id = "com.google.gms.google-services", version.ref = "googleServices" }
+firebase-crashlytics = { id = "com.google.firebase.crashlytics", version.ref = "firebaseCrashlyticsPlugin" }
 
 [libraries]
 # AVIV: SVG custom icons on Android (Skia targets decode SVG via compose-resources)
@@ -166,6 +174,11 @@ androidx-activity-compose = { module = "androidx.activity:activity-compose", ver
 
 # AVIV: biometric login
 androidx-biometric = { module = "androidx.biometric:biometric", version.ref = "biometric" }
+# AVIV: Firebase (F13)
+firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebaseBom" }
+firebase-analytics = { module = "com.google.firebase:firebase-analytics" }
+firebase-crashlytics = { module = "com.google.firebase:firebase-crashlytics" }
+firebase-perf = { module = "com.google.firebase:firebase-perf" }
 
 # UI navigation
 androidx-navigationevent-compose = { module = "org.jetbrains.androidx.navigationevent:navigationevent-compose", version.ref = "navigationevent" }

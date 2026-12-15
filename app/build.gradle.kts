@@ -281,6 +281,12 @@ kotlin {
                 // AVIV: biometric login
                 implementation(libs.androidx.biometric)
 
+                // AVIV: Firebase Analytics, Crashlytics, Performance (F13, see aviv/telemetry)
+                implementation(project.dependencies.platform(libs.firebase.bom))
+                implementation(libs.firebase.analytics)
+                implementation(libs.firebase.crashlytics)
+                implementation(libs.firebase.perf)
+
                 // AVIV: SVG custom icons
                 implementation(libs.androidsvg)
                 // AVIV: images via OkHttp on Android (falls back to IPv4 when IPv6 is unreachable, Ktor CIO does not)

@@ -55,5 +55,11 @@
     <!-- AVIV: biometric login -->
     <key>NSFaceIDUsageDescription</key>
     <string>Face ID is used to log you in without typing your password.</string>
+
+    <!-- AVIV (F13): Firebase Performance doesn't time every NSURLSession request (map tiles etc.) on its
+         own; the app times its own requests (Kotlin installHttpMetrics -> FirebaseTelemetry.swift).
+         This also turns off its automatic screen traces; app start is still measured. -->
+    <key>firebase_performance_instrumentation_enabled</key>
+    <false/>
 </dict>
 </plist>

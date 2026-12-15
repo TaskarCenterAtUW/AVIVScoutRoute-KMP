@@ -54,6 +54,11 @@ class LoginLinkTest {
         assertEquals(LoginLink.Invalid, parseLoginLink("avivscr://?code=%zz&env=dev"))
     }
 
+    @Test fun `a code is never sent to another environment than its host's`() {
+        assertEquals(LoginLink.Invalid, parseLoginLink("https://portal-dev.tdei.us/app-link/?code=abc&env=prod"))
+        assertEquals(LoginLink.Invalid, parseLoginLink("https://portal.tdei.us/app-link/?code=abc&env=stage"))
+    }
+
     @Test fun `other links`() {
         for (uri in listOf(
             "",

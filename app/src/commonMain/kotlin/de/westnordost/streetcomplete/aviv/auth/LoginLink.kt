@@ -15,7 +15,8 @@ sealed interface LoginLink {
     }
     /** No code: the portal builds such links for "open the app" only */
     data object WithoutCode : LoginLink
-    /** A login link, but with an unknown environment or not readable */
+    /** A login link, but not readable, with an unknown environment, or with another one than that of
+     *  its host */
     data object Invalid : LoginLink
 }
 
@@ -54,6 +55,8 @@ fun parseLoginLink(uri: String): LoginLink? {
     val environment =
         if (env.isNullOrBlank()) linkEnvironment ?: Environment.PROD
         else Environment.entries.find { it.name.equals(env, ignoreCase = true) } ?: return LoginLink.Invalid
+    // the code was issued by the host's environment: never send it to another one
+    if (linkEnvironment != null && environment != linkEnvironment) return LoginLink.Invalid
 
     return LoginLink.Valid(environment, code)
 }

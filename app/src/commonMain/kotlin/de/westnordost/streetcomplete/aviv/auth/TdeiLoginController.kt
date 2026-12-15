@@ -9,6 +9,7 @@ import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlin.concurrent.Volatile
 
 /** The TDEI login. Is upstream's [UserLoginSource] (and so its access token source): upstream's
  *  "is logged in" checks (e.g. before uploading), auto-upload on login and the bearer token of
@@ -43,11 +44,16 @@ class TdeiLoginController(
 
     override val accessToken: String? get() = store.session?.accessToken
 
-    /** Logs in: authenticate, then get the user profile. Nothing is stored unless both succeed
-     *  (the old app rolled back a half-done login for the same reason). */
-    suspend fun logIn(environment: Environment, username: String, password: String): TdeiSession {
+    /** Whether another account is taking over, see [retire] */
+    @Volatile var isRetired: Boolean = false
+        private set
+
+    /** Gets the session for a login with a password: authenticate, then get the user profile.
+     *  Nothing is stored yet, so a failure leaves nothing half done: pass the result to
+     *  [startSession], or to [replaceSession] if data of another user is open. */
+    suspend fun getSessionForPassword(environment: Environment, username: String, password: String): TdeiSession {
         val tokens = api.authenticate(environment, username, password)
-        return start(createSession(environment, tokens, email = jwtEmail(tokens.accessToken) ?: username.trim()))
+        return createSession(environment, tokens, email = jwtEmail(tokens.accessToken) ?: username.trim())
     }
 
     /** Checks the password of the logged in user, without changing the session. Throws
@@ -56,17 +62,24 @@ class TdeiLoginController(
         api.authenticate(session.environment, session.email, password)
     }
 
-    /** Logs in with the code of a [LoginLink], which is a refresh token */
-    suspend fun logInWithRefreshToken(environment: Environment, refreshToken: String): TdeiSession =
-        start(getSessionForRefreshToken(environment, refreshToken))
-
-    /** Gets the session for the code of a [LoginLink] without logging in yet. The current session (if
-     *  any) is not touched, so it is still there if this fails. */
+    /** Gets the session for the code of a [LoginLink] (a refresh token) without logging in yet. The
+     *  current session (if any) is not touched, so it is still there if this fails. */
     suspend fun getSessionForRefreshToken(environment: Environment, refreshToken: String): TdeiSession {
         val tokens = api.refresh(environment, refreshToken)
         // no user name was entered, so only the token tells who this is
         val email = jwtEmail(tokens.accessToken) ?: throw TdeiAuthException.UnexpectedResponse()
         return createSession(environment, tokens, email)
+    }
+
+    /** Another account is about to take over, and the app restarts after that: from now on, requests
+     *  to TDEI made with this controller are cancelled (see installTdeiAuth). Otherwise an upload
+     *  that is still running would go on with the token of the new account. */
+    fun retire() { isRetired = true }
+
+    /** Stores new tokens for the account that is logged in already. Nobody has to be told. */
+    fun renewSession(session: TdeiSession) {
+        store.session = session
+        Log.i(LOG_TAG, "New tokens for the same account")
     }
 
     /** Replaces the current session by that of another account. Deliberately doesn't tell the
@@ -77,11 +90,12 @@ class TdeiLoginController(
         Log.i(LOG_TAG, "Switched account, now in ${session.environment.name}")
     }
 
-    private fun start(session: TdeiSession): TdeiSession {
+    /** Logs in with [session]. This uploads the unsynced edits of the workspace that is open, so they
+     *  must be this user's; otherwise use [replaceSession]. */
+    fun startSession(session: TdeiSession) {
         store.session = session
         Log.i(LOG_TAG, "Logged in to ${session.environment.name}")
         listeners.forEach { it.onLoggedIn() }
-        return session
     }
 
     private suspend fun createSession(environment: Environment, tokens: TdeiTokenResponse, email: String): TdeiSession {

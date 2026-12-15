@@ -82,7 +82,7 @@ val desktopModule = module {
     // database
 
     single<Database> {
-        val databaseFile = Path(FileKit.filesDir.path, /* AVIV: one DB per workspace */ de.westnordost.streetcomplete.aviv.workspace.workspaceDatabaseName(get<de.westnordost.streetcomplete.aviv.workspace.CurrentWorkspaceStore>().current))
+        val databaseFile = Path(FileKit.filesDir.path, /* AVIV: one DB per workspace and user */ get<de.westnordost.streetcomplete.aviv.workspace.CurrentWorkspaceStore>().databaseName)
         DatabaseImpl(BundledSQLiteDriver().open(databaseFile.toString())).apply {
             initialize(de.westnordost.streetcomplete.aviv.data.AvivDatabaseConfigurator) /* AVIV: + own tables */
         }

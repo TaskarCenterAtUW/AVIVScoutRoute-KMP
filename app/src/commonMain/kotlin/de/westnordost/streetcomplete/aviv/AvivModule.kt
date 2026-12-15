@@ -22,10 +22,10 @@ import de.westnordost.streetcomplete.aviv.workspace.CurrentWorkspaceStore
 import de.westnordost.streetcomplete.aviv.workspace.WorkspaceDetailsStore
 import de.westnordost.streetcomplete.aviv.workspace.WorkspacesApi
 import de.westnordost.streetcomplete.aviv.workspace.avivFilesDir
-import de.westnordost.streetcomplete.aviv.workspace.photosFolderName
 import de.westnordost.streetcomplete.aviv.workspace.WorkspaceSwitcher
 import de.westnordost.streetcomplete.aviv.workspace.createAppRestarter
 import de.westnordost.streetcomplete.aviv.workspace.createAvivSettings
+import de.westnordost.streetcomplete.data.upload.UploadProgressSource
 import kotlinx.io.files.Path
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
@@ -38,9 +38,11 @@ val avivModule = module {
         CustomIconCache(get(), get(), Path(avatarsDir.parent ?: avatarsDir, "aviv_custom_icons"))
     }
 
-    // workspaces: one database per workspace, see workspaceDatabaseName
+    // workspaces: one database per workspace and user, see CurrentWorkspaceStore.databaseName
     single<com.russhwolf.settings.Settings>(named("avivSettings")) { createAvivSettings() }
-    single { CurrentWorkspaceStore(get(named("avivSettings"))) }
+    single {
+        CurrentWorkspaceStore(get(named("avivSettings"))).also { it.onStart(get<TdeiSessionStore>().session) }
+    }
     single { AvivPreferences(get(named("avivSettings")), get(named("avivDebuggable"))) }
     single { WorkspaceSwitcher(get(), createAppRestarter()) }
 
@@ -60,9 +62,9 @@ val avivModule = module {
     single { WorkspaceDetailsStore(get(), Path(avivFilesDir(), "workspaces")) }
 
     // photos taken for long-form quests, until they are uploaded with their edit; one folder per
-    // workspace (its edits are in its own database). The shared folder of before is "photos".
+    // workspace and user (the edits are in its own database). The shared folder of before is "photos".
     single(named("avivPhotosDir")) {
-        Path(avivFilesDir(), "photos", photosFolderName(get<CurrentWorkspaceStore>().current))
+        Path(avivFilesDir(), "photos", get<CurrentWorkspaceStore>().photosFolderName)
     }
     single {
         val preferences = get<AvivPreferences>()
@@ -109,5 +111,11 @@ val avivModule = module {
     // app shell: login, workspace list
     single(named("avivDebuggable")) { isDebuggableBuild() }
     single { AvivShellNavigator(get()) }
-    viewModel { AvivShellViewModel(get(), get(), get(), get(), get(), get(), get()) }
+    viewModel {
+        val uploadProgress = get<UploadProgressSource>()
+        AvivShellViewModel(
+            get(), get(), get(), get(), get(), get(), get(),
+            isUploadInProgress = { uploadProgress.isUploadInProgress },
+        )
+    }
 }

@@ -23,6 +23,8 @@ import de.westnordost.streetcomplete.util.ktx.nowAsEpochMilliseconds
 import de.westnordost.streetcomplete.util.logs.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import de.westnordost.streetcomplete.aviv.workspace.CurrentWorkspaceStore
 import kotlinx.coroutines.flow.SharingStarted
@@ -31,6 +33,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import de.westnordost.streetcomplete.aviv.AvivPreferences
 
 /** Lets other screens (e.g. the main menu) ask the app shell to show the workspace list. A
@@ -56,6 +60,9 @@ sealed interface ShellError {
     data object NoLongForm : ShellError
     /** The login link is not valid (any more) */
     data object InvalidLoginLink : ShellError
+    /** The server didn't accept the login link: it expired, or the server has a problem (TDEI
+     *  answers 500 to both) */
+    data object LoginLinkFailed : ShellError
     /** The biometric check failed. [message] is from the system, if it has one. */
     data class BiometricFailed(val message: String?) : ShellError
     /** The saved login is gone because the biometrics enrolled on the device changed */
@@ -66,6 +73,19 @@ sealed interface ShellError {
 
 /** Ask the user whether to save the [login] they just logged in with */
 data class BiometricOffer(val environment: Environment, val login: SavedLogin, val kind: BiometricKind)
+
+/** What the next [AvivShellViewModel] has to go on with after the app restarted in-process because
+ *  another account took over. Only in memory: both are secrets. */
+internal object AfterAccountSwitch {
+    private var biometricOffer: BiometricOffer? = null
+    private var loginLink: String? = null
+
+    fun setBiometricOffer(offer: BiometricOffer?) { biometricOffer = offer }
+    fun setLoginLink(uri: String) { loginLink = uri }
+
+    fun takeBiometricOffer(): BiometricOffer? = biometricOffer.also { biometricOffer = null }
+    fun takeLoginLink(): String? = loginLink.also { loginLink = null }
+}
 
 sealed interface WorkspacesState {
     data object WaitingForLocation : WorkspacesState
@@ -90,16 +110,16 @@ class AvivShellViewModel(
     private val preferences: AvivPreferences,
     private val biometricLogin: BiometricLogin,
     private val now: () -> Long = ::nowAsEpochMilliseconds,
+    private val isUploadInProgress: () -> Boolean = { false },
 ) : ViewModel() {
 
     private val session = MutableStateFlow(loginController.session)
     private val workspaceListRequested get() = navigator.workspaceListRequested
 
     val screen: StateFlow<ShellScreen> = combine(session, workspaceListRequested) { session, requested ->
-        val workspace = workspaceSwitcher.current
         when {
             session == null -> ShellScreen.Login
-            workspace == null || workspace.environment != session.environment || requested -> ShellScreen.WorkspaceList
+            !workspaceSwitcher.isOpenFor(session) || requested -> ShellScreen.WorkspaceList
             else -> ShellScreen.Main
         }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, ShellScreen.Main)
@@ -110,8 +130,7 @@ class AvivShellViewModel(
     val canDismissWorkspaceList: Boolean get() {
         if (navigator.isSelectionRequired) return false
         val s = session.value ?: return false
-        val workspace = workspaceSwitcher.current ?: return false
-        return workspace.environment == s.environment
+        return workspaceSwitcher.isOpenFor(s)
     }
 
     /** Show "Session expired" (the session ended without the user logging out) */
@@ -124,10 +143,15 @@ class AvivShellViewModel(
     val environment = MutableStateFlow(Environment.PROD)
     val isLoggingIn = MutableStateFlow(false)
     val loginError = MutableStateFlow<ShellError?>(null)
-    /** A login link was opened while logged in: its account is being logged in */
+    /** A login link was opened while logged in: finding out whose it is */
+    val isCheckingLoginLink = MutableStateFlow(false)
+    /** Another account takes over, the app is about to restart in-process */
     val isSwitchingAccount = MutableStateFlow(false)
-    /** Switching to the account of a login link failed (the previous login is kept) */
+    /** The login link opened while logged in didn't work (the current login is kept) */
     val switchAccountError = MutableStateFlow<ShellError?>(null)
+    /** opened while another login was running */
+    private var queuedLoginLink: String? = null
+    private var isRestarting = false
 
     /** null unless biometrics are available and there is a saved login for the environment */
     val savedLoginKind: StateFlow<BiometricKind?> = combine(
@@ -172,6 +196,9 @@ class AvivShellViewModel(
         viewModelScope.launch {
             loginController.sessionExpired.collect { isSessionExpiredShown.value = true }
         }
+        biometricOffer.value = AfterAccountSwitch.takeBiometricOffer()
+            ?.takeIf { it.environment == session.value?.environment && it.login.email == session.value?.email }
+        AfterAccountSwitch.takeLoginLink()?.let { openLoginLink(it) }
     }
 
     override fun onCleared() {
@@ -180,11 +207,38 @@ class AvivShellViewModel(
 
     fun logIn(username: String, password: String) {
         logIn {
-            val session = loginController.logIn(environment.value, username, password)
-            if (biometricLogin.shouldOffer(session.environment, session.email)) {
-                val kind = biometricLogin.availableKind.value ?: return@logIn
-                biometricOffer.value = BiometricOffer(session.environment, SavedLogin(session.email, password), kind)
-            }
+            val session = loginController.getSessionForPassword(environment.value, username, password)
+            val kind =
+                if (biometricLogin.shouldOffer(session.environment, session.email)) biometricLogin.availableKind.value
+                else null
+            startSession(session, offer = kind?.let {
+                BiometricOffer(session.environment, SavedLogin(session.email, password), it)
+            })
+        }
+    }
+
+    /** Logs in with [newSession]. If that is another user than the one whose workspace is open (also
+     *  when that user has logged out), the workspace is closed and the app restarts in-process: the
+     *  unsynced edits in it must not be uploaded as the new user. They stay in the previous user's
+     *  database. */
+    private suspend fun startSession(newSession: TdeiSession, offer: BiometricOffer? = null) {
+        val isOtherUsersDataOpen = workspaceSwitcher.current != null && !workspaceSwitcher.isOpenFor(newSession)
+        if (!loginController.isLoggedIn && !isOtherUsersDataOpen) {
+            loginController.startSession(newSession)
+            biometricOffer.value = offer
+            return
+        }
+        isSwitchingAccount.value = true
+        openWorkspaceJob?.cancel()
+        // not cancellable: once the controller is retired, there is only the way forward
+        withContext(NonCancellable) {
+            loginController.retire()
+            // the request that is running right now is finished and its result stored
+            withTimeoutOrNull(UPLOAD_STOP_TIMEOUT) { while (isUploadInProgress()) delay(50) }
+                ?: Log.w(TAG, "The upload is still running, switching the account anyway")
+            AfterAccountSwitch.setBiometricOffer(offer)
+            isRestarting = true
+            workspaceSwitcher.closeForAccountSwitch { loginController.replaceSession(newSession) }
         }
     }
 
@@ -193,11 +247,15 @@ class AvivShellViewModel(
         val environment = environment.value
         logIn {
             when (val result = biometricLogin.load(environment)) {
-                is BiometricResult.Success -> try {
-                    loginController.logIn(environment, result.value.email, result.value.password)
-                } catch (_: TdeiAuthException.InvalidCredentials) {
-                    biometricLogin.delete(environment)
-                    loginError.value = ShellError.SavedPasswordRejected
+                is BiometricResult.Success -> {
+                    val session = try {
+                        loginController.getSessionForPassword(environment, result.value.email, result.value.password)
+                    } catch (_: TdeiAuthException.InvalidCredentials) {
+                        biometricLogin.delete(environment)
+                        loginError.value = ShellError.SavedPasswordRejected
+                        return@logIn
+                    }
+                    startSession(session)
                 }
                 BiometricResult.Cancelled -> {}
                 BiometricResult.Invalidated -> loginError.value = ShellError.BiometricInvalidated
@@ -224,38 +282,50 @@ class AvivShellViewModel(
 
     fun refreshBiometricAvailability() { biometricLogin.refreshAvailability() }
 
-    /** The app was opened with the login link [uri]. If a user is logged in already, switches to the
-     *  account of the link: the app restarts in-process (see [WorkspaceSwitcher]) and shows the new
-     *  account's workspaces, whichever screen was open. If the link doesn't work, the current login
-     *  stays as it is. */
+    /** The app was opened with the login link [uri]. If a user is logged in already: a link of the same
+     *  account only renews its tokens, one of another account switches to it right away (user,
+     *  2026-12-15): its unsynced edits stay in the previous user's database, see [startSession]. If the link doesn't work, the current login stays as it is. */
     fun openLoginLink(uri: String) {
+        if (isRestarting) {
+            AfterAccountSwitch.setLoginLink(uri)
+            return
+        }
+        if (isLoggingIn.value) {
+            queuedLoginLink = uri
+            return
+        }
         val link = parseLoginLink(uri)
         if (link == null || link == LoginLink.WithoutCode) return
-        val isSwitch = loginController.isLoggedIn
-        val error = if (isSwitch) switchAccountError else loginError
+        val wasLoggedIn = loginController.isLoggedIn
+        val error = if (wasLoggedIn) switchAccountError else loginError
         if (link !is LoginLink.Valid) {
             error.value = ShellError.InvalidLoginLink
             return
         }
+        openWorkspaceJob?.cancel() // it would restart the app, and the link would be lost
         logIn(error) {
-            isSwitchingAccount.value = isSwitch
+            isCheckingLoginLink.value = wasLoggedIn
             try {
-                // also when logged out: the workspace that is still open is the previous account's
-                if (isSwitch || workspaceSwitcher.current != null) {
-                    val newSession = loginController.getSessionForRefreshToken(link.environment, link.code)
-                    workspaceSwitcher.closeForAccountSwitch { loginController.replaceSession(newSession) }
-                } else {
-                    loginController.logInWithRefreshToken(link.environment, link.code)
+                val newSession = loginController.getSessionForRefreshToken(link.environment, link.code)
+                val current = loginController.session
+                when {
+                    current == null -> startSession(newSession)
+                    current.userId == newSession.userId && current.environment == newSession.environment -> {
+                        loginController.renewSession(newSession)
+                        session.value = newSession
+                    }
+                    else -> startSession(newSession)
                 }
             } catch (e: TdeiAuthException) {
-                // TDEI answers 500 (not 4xx) to an invalid or expired refresh token
-                val isInvalid = e is TdeiAuthException.Rejected ||
-                    e is TdeiAuthException.Unavailable && e.status == 500
-                if (!isInvalid) throw e
-                Log.w(TAG, "Login link rejected: ${e.message}")
-                error.value = ShellError.InvalidLoginLink
+                Log.w(TAG, "Login link didn't work: ${e.message}")
+                error.value = when {
+                    e is TdeiAuthException.Rejected -> ShellError.InvalidLoginLink
+                    // TDEI answers 500 (not 4xx) to an invalid or expired refresh token
+                    e is TdeiAuthException.Unavailable && e.status == 500 -> ShellError.LoginLinkFailed
+                    else -> throw e
+                }
             } finally {
-                isSwitchingAccount.value = false
+                isCheckingLoginLink.value = false
             }
         }
     }
@@ -263,7 +333,7 @@ class AvivShellViewModel(
     fun consumeSwitchAccountError() { switchAccountError.value = null }
 
     private fun logIn(error: MutableStateFlow<ShellError?> = loginError, block: suspend () -> Unit) {
-        if (isLoggingIn.value) return
+        if (isLoggingIn.value || isRestarting) return
         isLoggingIn.value = true
         viewModelScope.launch {
             error.value = null
@@ -275,6 +345,10 @@ class AvivShellViewModel(
                 error.value = ShellError.Api(e)
             } finally {
                 isLoggingIn.value = false
+            }
+            queuedLoginLink?.let {
+                queuedLoginLink = null
+                openLoginLink(it)
             }
         }
     }
@@ -385,9 +459,9 @@ class AvivShellViewModel(
                 val longFormChanged = workspaceDetailsStore.put(ref, body)
                 if (longFormChanged) workspaceSwitcher.onLongFormChanged(ref)
                 when {
-                    ref != workspaceSwitcher.current -> {
+                    ref != workspaceSwitcher.current || !workspaceSwitcher.isOpenFor(s) -> {
                         Log.i(TAG, "Opening workspace $ref")
-                        workspaceSwitcher.switchTo(ref)
+                        workspaceSwitcher.switchTo(ref, s.userId)
                     }
                     longFormChanged -> {
                         Log.i(TAG, "Opening workspace $ref anew, its long form changed")
@@ -414,5 +488,6 @@ class AvivShellViewModel(
     private companion object {
         const val TAG = "AvivShell"
         const val PROACTIVE_REFRESH_MARGIN = 60_000L
+        const val UPLOAD_STOP_TIMEOUT = 15_000L
     }
 }

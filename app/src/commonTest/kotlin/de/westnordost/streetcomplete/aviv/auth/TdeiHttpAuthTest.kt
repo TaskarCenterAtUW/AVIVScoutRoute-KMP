@@ -14,11 +14,13 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /* No request leaves the test: every HttpClient here runs on a MockEngine. */
 class TdeiHttpAuthTest {
@@ -83,6 +85,28 @@ class TdeiHttpAuthTest {
         })
         s.client.get(osmUrl)
         assertEquals("Bearer access0", s.requests.single().headers[HttpHeaders.Authorization])
+    }
+
+    @Test fun `when another account takes over then nothing is sent to TDEI any more`() = runBlocking {
+        val s = setup()
+        s.login.retire()
+        s.store.session = session(access = "other").copy(userId = "u2")
+        assertFailsWith<CancellationException> { s.client.get(osmUrl) }
+        assertFailsWith<CancellationException> { s.client.get(Environment.PROD.osmUrl) }
+        assertTrue(s.requests.isEmpty())
+        s.client.get("https://example.org/x") // others are not affected
+        assertNull(s.requests.single().headers[HttpHeaders.Authorization])
+    }
+
+    @Test fun `a request that is running when another account takes over is not repeated`() = runBlocking {
+        lateinit var s: Setup
+        s = setup(respondTo = {
+            s.login.retire()
+            HttpStatusCode.Unauthorized
+        })
+        assertFailsWith<CancellationException> { s.client.get(osmUrl) }
+        assertEquals("Bearer access0", s.requests.single().headers[HttpHeaders.Authorization])
+        assertEquals("access0", s.store.session?.accessToken)
     }
 
     @Test fun `only gzip as accepted encoding for TDEI hosts`() = runBlocking {

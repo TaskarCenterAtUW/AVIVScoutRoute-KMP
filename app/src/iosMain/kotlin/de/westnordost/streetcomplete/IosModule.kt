@@ -83,7 +83,7 @@ val iosModule = module {
             create = true,
             error = null
         )!!
-        val databaseUrl = appSupportUrl.URLByAppendingPathComponent(/* AVIV: one DB per workspace */ de.westnordost.streetcomplete.aviv.workspace.workspaceDatabaseName(get<de.westnordost.streetcomplete.aviv.workspace.CurrentWorkspaceStore>().current))!!
+        val databaseUrl = appSupportUrl.URLByAppendingPathComponent(/* AVIV: one DB per workspace and user */ get<de.westnordost.streetcomplete.aviv.workspace.CurrentWorkspaceStore>().databaseName)!!
         val databaseFilePath = databaseUrl.path!!
         val databaseConnection = BundledSQLiteDriver().open(databaseFilePath)
         DatabaseImpl(databaseConnection).apply { initialize(de.westnordost.streetcomplete.aviv.data.AvivDatabaseConfigurator) /* AVIV: + own tables */ }

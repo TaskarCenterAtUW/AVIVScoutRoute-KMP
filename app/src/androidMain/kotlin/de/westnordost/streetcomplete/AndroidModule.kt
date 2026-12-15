@@ -72,7 +72,7 @@ val androidModule = module {
     // database
 
     single<Database> {
-        val databaseFilePath = get<Context>().getDatabasePath(/* AVIV: one DB per workspace */ de.westnordost.streetcomplete.aviv.workspace.workspaceDatabaseName(get<de.westnordost.streetcomplete.aviv.workspace.CurrentWorkspaceStore>().current)).path
+        val databaseFilePath = get<Context>().getDatabasePath(/* AVIV: one DB per workspace and user */ get<de.westnordost.streetcomplete.aviv.workspace.CurrentWorkspaceStore>().databaseName).path
         val databaseConnection = BundledSQLiteDriver().open(databaseFilePath)
         DatabaseImpl(databaseConnection).apply { initialize(de.westnordost.streetcomplete.aviv.data.AvivDatabaseConfigurator) /* AVIV: + own tables */ }
     } onClose { it?.close() }

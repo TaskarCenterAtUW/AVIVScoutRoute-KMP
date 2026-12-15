@@ -20,16 +20,20 @@ fun parseWorkspaceRef(value: String?): WorkspaceRef? {
  *  several workspaces (map data, quests, edits, notes, …) can be kept side by side without
  *  mixing: element ids are not unique across workspaces.
  *
+ *  Each user has their own, too ([userSuffix], see [CurrentWorkspaceStore.databaseName]): it contains
+ *  the unsynced edits, which must never be uploaded as another user.
+ *
  *  Never the old app's names ("aviv.db", "aviv_v2.db"), which are deleted on the first start
  *  (clean start, F19). */
-fun workspaceDatabaseName(workspace: WorkspaceRef?): String =
+fun workspaceDatabaseName(workspace: WorkspaceRef?, userSuffix: String = ""): String =
     if (workspace == null) {
         "aviv_no_workspace.db"
     } else {
-        "aviv_ws_${workspace.environment.name.lowercase()}_${workspace.id}.db"
+        "aviv_ws_${workspace.environment.name.lowercase()}_${workspace.id}$userSuffix.db"
     }
 
 /** The photo folder of [workspace] (inside the photos folder): like the database, one per
- *  workspace, so that it is known which photos its unsynced edits still need */
-fun photosFolderName(workspace: WorkspaceRef?): String =
-    if (workspace == null) "no_workspace" else "ws_${workspace.environment.name.lowercase()}_${workspace.id}"
+ *  workspace and user, so that it is known which photos its unsynced edits still need */
+fun photosFolderName(workspace: WorkspaceRef?, userSuffix: String = ""): String =
+    if (workspace == null) "no_workspace"
+    else "ws_${workspace.environment.name.lowercase()}_${workspace.id}$userSuffix"

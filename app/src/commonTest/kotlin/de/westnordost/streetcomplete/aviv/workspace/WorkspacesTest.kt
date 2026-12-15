@@ -1,5 +1,6 @@
 package de.westnordost.streetcomplete.aviv.workspace
 
+import de.westnordost.streetcomplete.aviv.auth.TdeiSession
 import de.westnordost.streetcomplete.aviv.auth.TdeiAuthException
 import de.westnordost.streetcomplete.aviv.longFormQuestTypeRegistry
 import io.ktor.client.HttpClient
@@ -193,12 +194,58 @@ class WorkspaceDetailsStoreTest {
         val switcher = WorkspaceSwitcher(workspaceStore) {}
         val ws1 = WorkspaceRef(Environment.DEV, 1)
         val ws2 = WorkspaceRef(Environment.DEV, 2)
-        switcher.switchTo(ws1)
+        switcher.switchTo(ws1, "ann")
         switcher.onLongFormChanged(ws2)
         assertFalse(workspaceStore.consumeLongFormChanged())
-        switcher.switchTo(ws2)
+        switcher.switchTo(ws2, "ann")
         assertTrue(workspaceStore.consumeLongFormChanged())
         assertFalse(workspaceStore.consumeLongFormChanged())
+        // bob's quests are in another database
+        switcher.switchTo(ws2, "bob")
+        assertTrue(workspaceStore.consumeLongFormChanged())
+        assertFalse(workspaceStore.consumeLongFormChanged())
+        // and again when it changes once more
+        switcher.onLongFormChanged(ws2)
+        assertTrue(workspaceStore.consumeLongFormChanged())
+    }
+
+    @Test fun `each user has an own database and photo folder`() {
+        val store = CurrentWorkspaceStore(fakeSettings())
+        val ws = WorkspaceRef(Environment.DEV, 1)
+        store.set(ws, "ann")
+        assertEquals("aviv_ws_dev_1.db", store.databaseName)
+        assertEquals("ws_dev_1", store.photosFolderName)
+        store.set(ws, "b/ob")
+        assertEquals("aviv_ws_dev_1_u_b_ob.db", store.databaseName)
+        assertEquals("ws_dev_1_u_b_ob", store.photosFolderName)
+        // the first user stays the first, also in workspaces that bob opened first
+        store.set(WorkspaceRef(Environment.DEV, 2), "b/ob")
+        assertEquals("aviv_ws_dev_2_u_b_ob.db", store.databaseName)
+        store.set(ws, "ann")
+        assertEquals("aviv_ws_dev_1.db", store.databaseName)
+        store.clear()
+        assertEquals("aviv_no_workspace.db", store.databaseName)
+        assertNull(store.currentUserId)
+    }
+
+    @Test fun `data of before there were databases per user is the logged in user's`() {
+        val settings = fakeSettings()
+        settings.putString("aviv.current_workspace", "DEV:1") // as the previous version stored it
+        val ann = TdeiSession(Environment.DEV, "a", "r", 1, 1, "ann", null, "ann@example.org")
+        val bob = ann.copy(userId = "bob")
+
+        val store = CurrentWorkspaceStore(settings)
+        assertFalse(store.isOpenFor(ann))
+        store.onStart(null)
+        assertNull(store.currentUserId)
+        store.onStart(ann)
+        assertTrue(store.isOpenFor(ann))
+        assertEquals("aviv_ws_dev_1.db", store.databaseName)
+
+        store.onStart(bob) // must not take it over
+        assertFalse(store.isOpenFor(bob))
+        assertFalse(store.isOpenFor(ann.copy(environment = Environment.PROD)))
+        assertTrue(store.isOpenFor(ann))
     }
 
     @Test fun `reopen restarts also with the same workspace`() {
@@ -206,8 +253,8 @@ class WorkspaceDetailsStoreTest {
         val workspaceStore = CurrentWorkspaceStore(fakeSettings())
         val switcher = WorkspaceSwitcher(workspaceStore) { restarts++ }
         val ws = WorkspaceRef(Environment.DEV, 1)
-        switcher.switchTo(ws)
-        switcher.switchTo(ws)
+        switcher.switchTo(ws, "ann")
+        switcher.switchTo(ws, "ann")
         assertEquals(1, restarts)
         workspaceStore.consumeJustOpened()
         switcher.reopen()

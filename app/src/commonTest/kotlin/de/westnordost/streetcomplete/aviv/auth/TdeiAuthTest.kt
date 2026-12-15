@@ -174,7 +174,9 @@ class TdeiLoginControllerTest {
         val listener = RecordingListener()
         val controller = controller(store, server).apply { addListener(listener) }
 
-        val session = controller.logIn(ENV, "ann@example.org", "pw")
+        val session = controller.getSessionForPassword(ENV, "ann@example.org", "pw")
+        assertNull(store.session)
+        controller.startSession(session)
 
         assertEquals(session, store.session)
         assertEquals(ENV, session.environment)
@@ -193,7 +195,7 @@ class TdeiLoginControllerTest {
             else respondError(HttpStatusCode.InternalServerError)
         }
         val store = MemoryStore()
-        assertFailsWith<TdeiAuthException> { controller(store, server).logIn(ENV, "a", "b") }
+        assertFailsWith<TdeiAuthException> { controller(store, server).getSessionForPassword(ENV, "a", "b") }
         assertNull(store.session)
     }
 
@@ -205,7 +207,9 @@ class TdeiLoginControllerTest {
         val listener = RecordingListener()
         val controller = controller(store, server).apply { addListener(listener) }
 
-        val session = controller.logInWithRefreshToken(ENV, "link-code")
+        val session = controller.getSessionForRefreshToken(ENV, "link-code")
+        assertNull(store.session)
+        controller.startSession(session)
 
         assertEquals(ENV.tdeiBaseUrl + "/refresh-token", server.requests.first().url.toString())
         assertEquals("link-code", server.requests.first().headers["refresh_token"])
@@ -220,7 +224,7 @@ class TdeiLoginControllerTest {
     @Test fun `rejected login link stores nothing and isn't a session expiry`() = runBlocking {
         val store = MemoryStore()
         val controller = controller(store, Server { respondError(HttpStatusCode.Unauthorized) })
-        assertFailsWith<TdeiAuthException.Rejected> { controller.logInWithRefreshToken(ENV, "old") }
+        assertFailsWith<TdeiAuthException.Rejected> { controller.getSessionForRefreshToken(ENV, "old") }
         assertNull(store.session)
         assertNull(controller.sessionExpired.replayCache.firstOrNull())
     }

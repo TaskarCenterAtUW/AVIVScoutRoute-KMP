@@ -127,6 +127,8 @@
     <string name="aviv_error_generic">Something went wrong (error %1$d). Please try again.</string>
     <string name="aviv_session_expired_title">Session expired</string>
     <string name="aviv_error_invalid_login_link">This login link is not valid or has expired. Please get a new link, or log in with your email and password.</string>
+    <string name="aviv_error_login_link_failed">The login link did not work. It may have expired, or the server has a problem. Please try again, or get a new link.</string>
+    <string name="aviv_checking_login_link">Checking login link…</string>
     <string name="aviv_switching_account">Switching account…</string>
     <string name="aviv_switch_account_failed_title">Could not switch account</string>
     <string name="aviv_switch_account_failed_message">You are still logged in with your previous account.</string>

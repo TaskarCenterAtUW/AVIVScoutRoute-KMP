@@ -18,6 +18,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.respondError
+import io.ktor.client.engine.mock.toByteArray
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
@@ -31,7 +32,10 @@ import java.util.Properties
 import kotlin.io.encoding.Base64
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /* No request leaves the test: the HttpClient runs on a MockEngine. */
 class AvivShellViewModelTest {
@@ -44,13 +48,17 @@ class AvivShellViewModelTest {
         val path = request.url.encodedPath
         respond(when {
             path.endsWith("/refresh-token") -> {
-                if (request.headers["refresh_token"] == "expired") {
-                    return@MockEngine respondError(HttpStatusCode.InternalServerError)
+                refreshes++
+                when (val code = request.headers["refresh_token"]!!) {
+                    "failing" -> return@MockEngine respondError(HttpStatusCode.InternalServerError)
+                    "rejected" -> return@MockEngine respondError(HttpStatusCode.Unauthorized)
+                    else -> tokensOf(if (code == "bob") "bob" else "ann")
                 }
-                val payload = Base64.UrlSafe.encode("""{"email":"ann@example.org"}""".encodeToByteArray())
-                """{"access_token":"h.$payload.s","expires_in":3000,"refresh_expires_in":3000,"refresh_token":"r"}"""
             }
-            path.endsWith("/user-profile") -> """{"id":"user-1"}"""
+            path.endsWith("/authenticate") ->
+                tokensOf(if ("bob@" in request.body.toByteArray().decodeToString()) "bob" else "ann")
+            path.endsWith("/user-profile") ->
+                if ("bob" in request.url.toString()) """{"id":"user-bob"}""" else """{"id":"user-ann"}"""
             path.endsWith("/mine") -> {
                 listRequested.complete(Unit)
                 listGate?.await()
@@ -61,11 +69,21 @@ class AvivShellViewModelTest {
         })
     })
 
+    private fun tokensOf(name: String): String {
+        val payload = Base64.UrlSafe.encode("""{"email":"$name@example.org"}""".encodeToByteArray())
+        return """{"access_token":"h.$payload.s","expires_in":3000,"refresh_expires_in":3000,"refresh_token":"r$refreshes"}"""
+    }
+
+    private var refreshes = 0
+    private var logins = 0
+    @Volatile private var isUploading = false
     private var restarts = 0
     private val settings = PropertiesSettings(Properties())
     private val loginController = TdeiLoginController(SettingsTdeiSessionStore(settings), TdeiAuthApi(client, retryInitialDelayMillis = 1))
     private val workspaceStore = CurrentWorkspaceStore(settings)
-    private val viewModel = AvivShellViewModel(
+    private val viewModel = createViewModel()
+
+    private fun createViewModel() = AvivShellViewModel(
         loginController,
         WorkspacesApi(client),
         WorkspaceDetailsStore(SystemFileSystem, Path("unused")),
@@ -73,6 +91,7 @@ class AvivShellViewModelTest {
         AvivShellNavigator(workspaceStore),
         AvivPreferences(settings),
         BiometricLogin(NoBiometricVault, settings),
+        isUploadInProgress = { isUploading },
     )
 
     private suspend fun logInWithLink(env: String) {
@@ -100,55 +119,135 @@ class AvivShellViewModelTest {
         }
     }
 
-    @Test fun `a login link while logged in switches the account and closes the workspace`(): Unit = runBlocking {
-        withTimeout(10_000) {
-            logInWithLink("prod")
-            workspaceStore.set(WorkspaceRef(Environment.PROD, 1))
-            var logins = 0
-            loginController.addListener(object : UserLoginSource.Listener {
-                override fun onLoggedIn() { logins++ }
-                override fun onLoggedOut() {}
-            })
+    private fun test(block: suspend () -> Unit): Unit = runBlocking { withTimeout(10_000) { block() } }
 
-            viewModel.openLoginLink("avivscr://?code=abc&env=dev")
-            viewModel.isLoggingIn.first { !it }
-
-            assertEquals(Environment.DEV, loginController.session?.environment)
-            assertNull(workspaceStore.current)
-            assertEquals(1, restarts)
-            assertEquals(0, logins) // would upload the previous account's edits
-            assertNull(viewModel.switchAccountError.value)
-        }
+    private suspend fun openLink(link: String) {
+        viewModel.openLoginLink(link)
+        viewModel.isLoggingIn.first { !it }
     }
 
-    @Test fun `a login link after logging out closes the previous account's workspace`(): Unit = runBlocking {
-        withTimeout(10_000) {
-            workspaceStore.set(WorkspaceRef(Environment.DEV, 1))
-            viewModel.openLoginLink("avivscr://?code=abc&env=dev")
-            viewModel.isLoggingIn.first { !it }
-            assertEquals(Environment.DEV, loginController.session?.environment)
-            assertNull(workspaceStore.current)
-            assertEquals(1, restarts)
-        }
+    /** ann (user-ann) is logged in to DEV and has a workspace open */
+    private suspend fun annHasOpenWorkspace(): WorkspaceRef {
+        logInWithLink("dev")
+        loginController.addListener(object : UserLoginSource.Listener {
+            override fun onLoggedIn() { logins++ }
+            override fun onLoggedOut() {}
+        })
+        return WorkspaceRef(Environment.DEV, 1).also { workspaceStore.set(it, "user-ann") }
     }
 
-    @Test fun `a login link that doesn't work keeps the current login and workspace`(): Unit = runBlocking {
-        withTimeout(10_000) {
-            logInWithLink("prod")
-            val workspace = WorkspaceRef(Environment.PROD, 1)
-            workspaceStore.set(workspace)
-            val session = loginController.session
+    private fun assertSwitchedTo(userId: String) {
+        assertEquals(userId, loginController.session?.userId)
+        assertNull(workspaceStore.current)
+        assertEquals(1, restarts)
+        assertEquals(0, logins) // would upload the previous account's edits
+        assertTrue(loginController.isRetired)
+    }
 
-            for (link in listOf("avivscr://?code=expired&env=dev", "avivscr://?code=abc&env=moon")) {
-                viewModel.openLoginLink(link)
-                viewModel.isLoggingIn.first { !it }
-                assertEquals<ShellError?>(ShellError.InvalidLoginLink, viewModel.switchAccountError.value)
-                viewModel.consumeSwitchAccountError()
-            }
-            assertEquals(session, loginController.session)
-            assertEquals(workspace, workspaceStore.current)
-            assertEquals(0, restarts)
+    @Test fun `a login link of another account switches to it right away`() = test {
+        annHasOpenWorkspace()
+        openLink("avivscr://?code=bob&env=dev")
+        assertSwitchedTo("user-bob")
+        assertNull(viewModel.switchAccountError.value)
+    }
+
+    @Test fun `the same user in another environment is another account`() = test {
+        annHasOpenWorkspace()
+        openLink("avivscr://?code=ann&env=prod")
+        assertSwitchedTo("user-ann")
+        assertEquals(Environment.PROD, loginController.session?.environment)
+    }
+
+    @Test fun `a login link of the same account only renews the tokens`() = test {
+        val workspace = annHasOpenWorkspace()
+        val refreshesBefore = refreshes
+
+        openLink("avivscr://?code=ann&env=dev")
+        assertEquals(refreshesBefore + 1, refreshes)
+        assertEquals("r$refreshes", loginController.session?.refreshToken)
+        assertEquals(loginController.session, viewModel.currentSession.value)
+        assertEquals(workspace, workspaceStore.current)
+        assertEquals(0, restarts)
+        assertFalse(loginController.isRetired)
+    }
+
+    @Test fun `switching waits until the upload has stopped`() = test {
+        annHasOpenWorkspace()
+        isUploading = true
+        viewModel.openLoginLink("avivscr://?code=bob&env=dev")
+        viewModel.isSwitchingAccount.first { it }
+        delay(200)
+        assertTrue(loginController.isRetired) // so the upload does not go on
+        assertEquals("user-ann", loginController.session?.userId)
+        assertEquals(0, restarts)
+
+        isUploading = false
+        viewModel.isLoggingIn.first { !it }
+        assertSwitchedTo("user-bob")
+    }
+
+    @Test fun `logging in as another user closes the previous user's workspace`() = test {
+        annHasOpenWorkspace()
+        loginController.logOut()
+        viewModel.environment.value = Environment.DEV
+        viewModel.logIn("bob@example.org", "pw")
+        viewModel.isLoggingIn.first { !it }
+        assertSwitchedTo("user-bob")
+    }
+
+    @Test fun `a login link after logging out closes the previous user's workspace`() = test {
+        annHasOpenWorkspace()
+        loginController.logOut()
+        openLink("avivscr://?code=bob&env=dev")
+        assertSwitchedTo("user-bob")
+    }
+
+    @Test fun `logging in again as the same user goes on with the workspace`() = test {
+        val workspace = annHasOpenWorkspace()
+        loginController.logOut()
+        viewModel.environment.value = Environment.DEV
+        viewModel.logIn("ann@example.org", "pw")
+        viewModel.isLoggingIn.first { !it }
+        assertEquals("user-ann", loginController.session?.userId)
+        assertEquals(workspace, workspaceStore.current)
+        assertEquals(0, restarts)
+        assertEquals(1, logins)
+    }
+
+    @Test fun `a login link that doesn't work keeps the current login and workspace`() = test {
+        val workspace = annHasOpenWorkspace()
+        val session = loginController.session
+
+        for ((link, error) in listOf(
+            "avivscr://?code=failing&env=dev" to ShellError.LoginLinkFailed, // expired, or a server error
+            "avivscr://?code=rejected&env=dev" to ShellError.InvalidLoginLink,
+            "avivscr://?code=bob&env=moon" to ShellError.InvalidLoginLink,
+        )) {
+            openLink(link)
+            assertEquals<ShellError?>(error, viewModel.switchAccountError.value)
+            viewModel.consumeSwitchAccountError()
         }
+        assertEquals(session, loginController.session)
+        assertEquals(workspace, workspaceStore.current)
+        assertEquals(0, restarts)
+    }
+
+    @Test fun `a login link opened during another login is handled afterwards`() = test {
+        viewModel.logIn("ann@example.org", "pw")
+        viewModel.openLoginLink("avivscr://?code=bob&env=prod")
+        while (loginController.session?.userId != "user-bob") delay(20)
+        assertEquals(1, restarts)
+    }
+
+    @Test fun `a login link opened while the app restarts is handled after it`() = test {
+        annHasOpenWorkspace()
+        openLink("avivscr://?code=bob&env=dev")
+        viewModel.openLoginLink("avivscr://?code=ann&env=dev")
+        assertEquals("user-bob", loginController.session?.userId)
+
+        createViewModel()
+        while (loginController.session?.userId != "user-ann") delay(20)
+        assertEquals(2, restarts)
     }
 
     @Test fun `a list that is still loading at logout is dropped`(): Unit = runBlocking {

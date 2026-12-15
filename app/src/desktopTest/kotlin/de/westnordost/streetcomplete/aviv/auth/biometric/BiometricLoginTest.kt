@@ -11,6 +11,7 @@ import de.westnordost.streetcomplete.aviv.shell.ShellError
 import de.westnordost.streetcomplete.aviv.workspace.CurrentWorkspaceStore
 import de.westnordost.streetcomplete.aviv.workspace.Environment
 import de.westnordost.streetcomplete.aviv.workspace.WorkspaceDetailsStore
+import de.westnordost.streetcomplete.aviv.workspace.WorkspaceRef
 import de.westnordost.streetcomplete.aviv.workspace.WorkspaceSwitcher
 import de.westnordost.streetcomplete.aviv.workspace.WorkspacesApi
 import io.ktor.client.HttpClient
@@ -64,7 +65,9 @@ class BiometricLoginTest {
     private val biometricLogin = BiometricLogin(vault, settings)
     private val loginController = TdeiLoginController(SettingsTdeiSessionStore(settings), TdeiAuthApi(client, retryInitialDelayMillis = 1))
     private val workspaceStore = CurrentWorkspaceStore(settings)
-    private val viewModel = AvivShellViewModel(
+    private val viewModel = createViewModel()
+
+    private fun createViewModel() = AvivShellViewModel(
         loginController,
         WorkspacesApi(client),
         WorkspaceDetailsStore(SystemFileSystem, Path("unused")),
@@ -101,6 +104,15 @@ class BiometricLoginTest {
         logInWithBiometrics()
         assertEquals("ann@example.org", loginController.session?.email)
         assertNull(viewModel.biometricOffer.value)
+    }
+
+    @Test fun `the offer is still shown after the restart when another user logged in`() = test {
+        workspaceStore.set(WorkspaceRef(Environment.PROD, 1), "somebody else")
+        logInWithPassword()
+        assertNull(viewModel.biometricOffer.value) // the app is restarting
+
+        assertEquals("ann@example.org", createViewModel().biometricOffer.value?.login?.email)
+        assertNull(createViewModel().biometricOffer.value) // only once
     }
 
     @Test fun `the password is only in the vault`() = test {

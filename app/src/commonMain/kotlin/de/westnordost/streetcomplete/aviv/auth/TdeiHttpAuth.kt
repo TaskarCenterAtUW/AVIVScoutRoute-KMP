@@ -8,11 +8,15 @@ import io.ktor.client.plugins.api.createClientPlugin
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.Url
+import kotlinx.coroutines.CancellationException
 
 /** Authenticates requests to the TDEI servers of the logged-in environment: adds the access token
  *  and, for the OSM workspaces proxy, the `X-Workspace` header of the current workspace. On a 401,
  *  refreshes the token once and repeats the request (see
  *  [TdeiLoginController.refreshAfterUnauthorized]: if that fails, the session ends).
+ *
+ *  Once another account takes over ([TdeiLoginController.retire]), requests to TDEI are cancelled:
+ *  what is still running (e.g. an upload) belongs to the previous account.
  *
  *  Only requests to these hosts get the token. The old app's bearer plugin sent it with every
  *  request of the client (except to GitHub), i.e. also to third-party hosts. */
@@ -22,6 +26,11 @@ fun HttpClientConfig<*>.installTdeiAuth(
 ) {
     install(createClientPlugin("TdeiAuth") {
         on(Send) { request ->
+            fun ensureNotRetired() {
+                if (loginController.isRetired) throw CancellationException("Another account is taking over")
+            }
+            if (Environment.entries.any { request.url.host in it.tdeiHosts }) ensureNotRetired()
+
             val session = loginController.session
                 ?: return@on proceed(request)
             val host = request.url.host
@@ -46,8 +55,10 @@ fun HttpClientConfig<*>.installTdeiAuth(
             val call = proceed(request)
             if (call.response.status != HttpStatusCode.Unauthorized) return@on call
 
+            ensureNotRetired()
             val newToken = loginController.refreshAfterUnauthorized(token)
                 ?: return@on call
+            ensureNotRetired()
             // the account was switched meanwhile: never repeat a request of the old one as the new one
             val current = loginController.session
             if (current?.userId != session.userId || current.environment != session.environment) return@on call

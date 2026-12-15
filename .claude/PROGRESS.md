@@ -115,7 +115,7 @@ New package `aviv/icons/`:
   Panoramax tokens in BuildConfig from env vars or git-ignored `secrets.properties` (copied the three Panoramax lines
   from the old repo's file; see `secrets.properties.example`).
   Left for later: Firebase/google-services (F13, Phase 2; note: a google-services.json must then also contain the
-  `.debug` package), `avivscr://` login deep link (F3), release signing (upstream's keystore.properties mechanism,
+  `.debug` package), ~~`avivscr://` login deep link (F3)~~ (done 2026-12-14, see below), release signing (upstream's keystore.properties mechanism,
   file not copied), composeResources `app_name` (F14).
 - **F16 hide upstream features: DONE** (`93763673dc`, `0e3a580813`). `aviv/AvivFeatures.hideUpstreamFeatures` (one flag,
   nothing deleted). Hidden: upstream quests (our registry `aviv/AvivQuestTypeRegistry.kt`) and overlays, tutorial,
@@ -146,7 +146,7 @@ New package `aviv/icons/`:
   - (original) `WorkspaceSwitcher.switchTo(ws)`: store + `AppRestarter.restart()`. Android: start launcher activity with
     NEW_TASK|CLEAR_TASK, then `Runtime.exit(0)` (in-process Koin reload rejected: Application fields, `Log.instances`
     (DatabaseLogger), AutoSyncer etc. would keep the old DB). Desktop: quits. iOS: TODO Phase 6 (Koin reload + root UI).
-  - The 3 platform modules open `workspaceDatabaseName(store.current)`.
+  - The 3 platform modules open `store.databaseName` (since 2026-12-14 one database per workspace AND user).
   - Verified on the emulator: fresh start → `aviv_no_workspace.db`; store DEV:42 → `aviv_ws_dev_42.db` with its own
     downloaded data, the other DB untouched; switchTo(DEV:7) (temporary menu hook, reverted) → process restarted
     (pid 12065 → 12208), MainActivity back on top, `aviv_ws_dev_7.db` created; switching to the same workspace is a
@@ -194,7 +194,7 @@ Read first: the old repo's project memory `project_session_expired_logout.md` (7
   - Tests (MockEngine only, no real network): TdeiAuthApiTest 9, JwtTest 2, TdeiLoginControllerTest 10,
     TdeiHttpAuthTest 7 (incl. 401 → refresh → retry with expectSuccess).
   - NOT yet: biometric "save credentials" (old SecureCredentialStorage + BiometricHelper; expect/actual Keystore /
-    Keychain), `avivscr://login?code=…&env=…` deep link login, proactive refresh timer while the app runs (now: at shell
+    Keychain), ~~deep link login~~ (done 2026-12-14), proactive refresh timer while the app runs (now: at shell
     start if the access token expires within 60 s; afterwards the 401 path refreshes).
 - **F4 workspaces + app shell: DONE except end-to-end check** (`3fdf68bbb2`, `2d6488c8bd`, `37cddae788`).
   - `WorkspacesApi` (`/mine?lat&lon&radius=20000&gig_only=true`, details `/{id}`), `parseLongForm` (object with
@@ -608,3 +608,16 @@ Environment notes: use `ANDROID_SERIAL=emulator-5554` (ci_repro_api34_gapis). It
 `net.opentoall.aviv.scoutroute.debug` (logged in STAGE, workspace STAGE:371) and the OLD app 1.2.12
 `net.opentoall.aviv.scoutroute` (logged in STAGE, for UI comparison). A second emulator (Medium_Phone_API_36,
 emulator-5556) was also running and the machine load was ~50: close it if builds are slow.
+
+## Login links and switching accounts (2026-12-14)
+- Login links (`aviv/auth/LoginLink.kt`): `https://portal[-dev|-stage].tdei.us/app-link/?code=&env=` and `avivscr://`.
+  `env` must match the host. A link of the logged in account only renews its tokens; one of another account switches to it
+  right away (user, 2026-12-15: no confirmation; safe because the edits are per user, see below). A link opened during another login or the restart is handled afterwards.
+- **Unsynced edits belong to a user**: each user has their own database and photo folder per workspace
+  (`CurrentWorkspaceStore.databaseName`). The first user per environment keeps the names without a user
+  (`aviv_ws_dev_42.db`), others get `aviv_ws_dev_42_u_<user id>.db`, so nothing had to be renamed.
+- Every login (password, biometrics, link) goes through `AvivShellViewModel.startSession`: if another user's workspace is
+  open (also after a logout), it is closed and the app restarts in-process. Before that the old `TdeiLoginController` is
+  retired: its requests to TDEI are cancelled, so a running upload (Android: WorkManager) can't go on as the new user.
+- Checked on an API 36 emulator with a mock server: switch during an upload, edits stay with their user. iOS: only compiled.
+- Open: the portals don't serve `/.well-known/assetlinks.json` yet, so on Android the https links open the browser.

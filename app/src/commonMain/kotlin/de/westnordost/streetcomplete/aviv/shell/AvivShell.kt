@@ -164,6 +164,7 @@ fun AvivShell(
     val isSessionExpiredShown by viewModel.isSessionExpiredShown.collectAsState()
     val isProfileShown by viewModel.isProfileShown.collectAsState()
     val isSwitchingAccount by viewModel.isSwitchingAccount.collectAsState()
+    val isCheckingLoginLink by viewModel.isCheckingLoginLink.collectAsState()
     val switchAccountError by viewModel.switchAccountError.collectAsState()
     val biometricOffer by viewModel.biometricOffer.collectAsState()
     val biometricSaveError by viewModel.biometricSaveError.collectAsState()
@@ -189,7 +190,7 @@ fun AvivShell(
         ShellScreen.Main -> content(uri.takeIf { loginLink == null })
     }
 
-    if (isSwitchingAccount) {
+    if (isSwitchingAccount || isCheckingLoginLink) {
         // not dismissable: the app restarts with the new account, or an error is shown
         Dialog(onDismissRequest = {}) {
             AvivMaterial3Theme {
@@ -200,7 +201,10 @@ fun AvivShell(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         CircularProgressIndicator()
-                        Text(stringResource(Res.string.aviv_switching_account))
+                        Text(stringResource(
+                            if (isSwitchingAccount) Res.string.aviv_switching_account
+                            else Res.string.aviv_checking_login_link
+                        ))
                     }
                 }
             }
@@ -1069,6 +1073,7 @@ internal fun errorText(error: ShellError): String = when (error) {
     ShellError.SavedPasswordRejected -> stringResource(Res.string.aviv_biometric_password_rejected)
     ShellError.NoLongForm -> stringResource(Res.string.aviv_workspace_no_long_form)
     ShellError.InvalidLoginLink -> stringResource(Res.string.aviv_error_invalid_login_link)
+    ShellError.LoginLinkFailed -> stringResource(Res.string.aviv_error_login_link_failed)
     is ShellError.Api -> when (val e = error.exception) {
         is TdeiAuthException.InvalidCredentials -> stringResource(Res.string.aviv_error_invalid_credentials)
         is TdeiAuthException.NoConnection -> stringResource(Res.string.aviv_error_no_connection)

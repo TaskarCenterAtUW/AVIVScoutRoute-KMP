@@ -14,6 +14,7 @@ import de.westnordost.streetcomplete.aviv.photos.PendingPhotoUploader
 import de.westnordost.streetcomplete.aviv.shell.AvivShellNavigator
 import de.westnordost.streetcomplete.aviv.shell.AvivShellViewModel
 import de.westnordost.streetcomplete.aviv.shell.isDebuggableBuild
+import de.westnordost.streetcomplete.aviv.update.installedAppVersion
 import org.koin.core.module.dsl.viewModel
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.defaultRequest
@@ -56,6 +57,9 @@ val avivModule = module {
     single { TdeiLoginController(get(), get()) }
     single { BiometricLogin(createBiometricVault(), get(named("avivSettings"))) }
     viewModel { BiometricSwitchViewModel(get(), get()) }
+
+    // force update: a public file, so the client without the TDEI token
+    single { de.westnordost.streetcomplete.aviv.update.AppUpdateChecker(get(named("tdeiAuthClient"))) }
 
     // workspaces API (uses the shared HttpClient, which adds the TDEI token)
     single { WorkspacesApi(get()) }
@@ -115,6 +119,8 @@ val avivModule = module {
         val uploadProgress = get<UploadProgressSource>()
         AvivShellViewModel(
             get(), get(), get(), get(), get(), get(), get(),
+            appUpdateChecker = get(),
+            currentVersion = installedAppVersion(),
             isUploadInProgress = { uploadProgress.isUploadInProgress },
         )
     }

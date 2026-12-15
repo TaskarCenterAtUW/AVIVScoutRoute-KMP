@@ -9,8 +9,10 @@ PRODUCT_BUNDLE_IDENTIFIER=tech.opentoall.aviv.scoutroute
 // AVIV: associated domains (login links of the TDEI portal)
 CODE_SIGN_ENTITLEMENTS=iosApp/iosApp.entitlements
 
-CURRENT_PROJECT_VERSION=6406
-MARKETING_VERSION=64.1.0
+CURRENT_PROJECT_VERSION=1
+// AVIV: the force update compares this version with the "ios" versions of its config, see
+// app/.../aviv/update/AppUpdate.kt. Keep it the same as aviv.versionName in gradle.properties (Android).
+MARKETING_VERSION=2.0.0
 
 // AVIV: PointNMap SDK (iosApp/Frameworks/PointNMap, a git submodule), same settings as GoInfoGame-iOS.
 // The frameworks need iOS 16; the PointNMap Swift interface uses the shader types header.

@@ -45,7 +45,8 @@ enum class Environment(
     }
 }
 
-private const val APP_UPDATE_VERSION_CHECKER_URL =
+/** The force update config (the same for all environments, see aviv/update/AppUpdate.kt) */
+internal const val APP_UPDATE_VERSION_CHECKER_URL =
     "https://raw.githubusercontent.com/TaskarCenterAtUW/asr-config/refs/heads/main/force-update/app-force-update.json"
 private const val FIREBASE_UPDATE_URL =
     "https://appdistribution.firebase.google.com/testerapps"

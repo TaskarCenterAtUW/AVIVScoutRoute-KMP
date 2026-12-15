@@ -65,7 +65,7 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		B99700CA2DC9B8D800C7335B /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
+		B99700CA2DC9B8D800C7335B /* Exceptions for "iosApp" folder in "iosApp" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
@@ -78,21 +78,13 @@
 		B9DA97B32DC1472C00A4DA20 /* iosApp */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
-				B99700CA2DC9B8D800C7335B /* PBXFileSystemSynchronizedBuildFileExceptionSet */,
-			);
-			explicitFileTypes = {
-			};
-			explicitFolders = (
+				B99700CA2DC9B8D800C7335B /* Exceptions for "iosApp" folder in "iosApp" target */,
 			);
 			path = iosApp;
 			sourceTree = "<group>";
 		};
 		B9DA98002DC14AA900A4DA20 /* Configuration */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			explicitFileTypes = {
-			};
-			explicitFolders = (
-			);
 			path = Configuration;
 			sourceTree = "<group>";
 		};
@@ -188,6 +180,61 @@
 			knownRegions = (
 				en,
 				Base,
+				th,
+				sw,
+				"en-AU",
+				ga,
+				ar,
+				pt,
+				tr,
+				ro,
+				kw,
+				ast,
+				nb,
+				ja,
+				bs,
+				da,
+				pl,
+				"en-CA",
+				hr,
+				"pt-BR",
+				it,
+				fa,
+				ca,
+				vi,
+				bg,
+				lv,
+				sk,
+				lt,
+				"zh-Hans",
+				sl,
+				"sr-Latn",
+				ru,
+				be,
+				gl,
+				fr,
+				ml,
+				fi,
+				sv,
+				"en-GB",
+				de,
+				el,
+				cs,
+				id,
+				eo,
+				"es-AR",
+				ko,
+				es,
+				he,
+				nn,
+				hy,
+				"sr-Cyrl",
+				nl,
+				"zh-Hant",
+				et,
+				uk,
+				eu,
+				hu,
 			);
 			mainGroup = B9DA97A82DC1472C00A4DA20;
 			minimizedProjectReferenceProxies = 1;

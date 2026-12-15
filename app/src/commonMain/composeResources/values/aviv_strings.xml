@@ -279,4 +279,11 @@
     <string name="aviv_multi_select_answer">Answer Quests</string>
     <string name="aviv_multi_select_dismiss">Dismiss</string>
     <string name="aviv_multi_select_form_title">%1$s — %2$d selected</string>
+    <!-- force update (texts of GoInfoGame-iOS) -->
+    <string name="aviv_update_required_title">Update required</string>
+    <string name="aviv_update_required_message">A new version of the app is available. Please update to continue using the app.</string>
+    <string name="aviv_update_available_title">Update available</string>
+    <string name="aviv_update_available_message">A new version of the app is available. Would you like to update now?</string>
+    <string name="aviv_update">Update</string>
+    <string name="aviv_update_later">Later</string>
 </resources>

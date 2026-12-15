@@ -100,6 +100,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import de.westnordost.streetcomplete.BuildConfig
@@ -113,6 +114,7 @@ import de.westnordost.streetcomplete.aviv.theme.AvivMaterial3Theme
 import de.westnordost.streetcomplete.aviv.theme.proximaNovaFontFamily
 import de.westnordost.streetcomplete.aviv.ui.AvivProfileScreen
 import de.westnordost.streetcomplete.aviv.ui.InitialsAvatar
+import de.westnordost.streetcomplete.aviv.update.AppUpdate
 import de.westnordost.streetcomplete.aviv.workspace.Environment
 import de.westnordost.streetcomplete.aviv.workspace.Workspace
 import de.westnordost.streetcomplete.resources.*
@@ -158,7 +160,12 @@ fun AvivShell(
     }
 
     // the user may come back from enrolling a fingerprint in the device's settings
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refreshBiometricAvailability() }
+    // and the force update config is checked each time the app comes to the foreground (like
+    // GoInfoGame-iOS), so an update the user left for does not let them go on
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        viewModel.refreshBiometricAvailability()
+        viewModel.checkForAppUpdate()
+    }
 
     val screen by viewModel.screen.collectAsState()
     val isSessionExpiredShown by viewModel.isSessionExpiredShown.collectAsState()
@@ -245,6 +252,52 @@ fun AvivShell(
             text = { Material2Text(stringResource(Res.string.aviv_error_session_expired)) },
         )
     }
+
+    // last, so that it is in front of everything else
+    val appUpdate by viewModel.appUpdate.collectAsState()
+    if (appUpdate != AppUpdate.None) {
+        val uriHandler = LocalUriHandler.current
+        AvivMaterial3Theme {
+            AppUpdateDialog(
+                isRequired = appUpdate == AppUpdate.Required,
+                onUpdate = {
+                    try {
+                        uriHandler.openUri(viewModel.updateUrl)
+                    } catch (e: Exception) {
+                        // no app to open the link with: the dialog stays
+                    }
+                    if (appUpdate == AppUpdate.Optional) viewModel.dismissOptionalUpdate()
+                },
+                onLater = viewModel::dismissOptionalUpdate,
+            )
+        }
+    }
+}
+
+/** The force update (GoInfoGame-iOS' ForceUpdateViewModifier). Only the buttons close it; a
+ *  required update can't be closed at all: it stays while the app is open. */
+@Composable
+private fun AppUpdateDialog(isRequired: Boolean, onUpdate: () -> Unit, onLater: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = {},
+        title = {
+            Text(stringResource(
+                if (isRequired) Res.string.aviv_update_required_title else Res.string.aviv_update_available_title
+            ))
+        },
+        text = {
+            Text(stringResource(
+                if (isRequired) Res.string.aviv_update_required_message else Res.string.aviv_update_available_message
+            ))
+        },
+        confirmButton = {
+            Button(onClick = onUpdate) { Text(stringResource(Res.string.aviv_update)) }
+        },
+        dismissButton = if (isRequired) null else {
+            { TextButton(onClick = onLater) { Text(stringResource(Res.string.aviv_update_later)) } }
+        },
+        properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
+    )
 }
 
 /* ---------------------------------------- login ---------------------------------------------- */

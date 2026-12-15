@@ -2,6 +2,7 @@ package de.westnordost.streetcomplete.aviv.shell
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import de.westnordost.streetcomplete.BuildConfig
 import de.westnordost.streetcomplete.aviv.auth.LoginLink
 import de.westnordost.streetcomplete.aviv.auth.TdeiAuthException
 import de.westnordost.streetcomplete.aviv.auth.TdeiLoginController
@@ -11,6 +12,10 @@ import de.westnordost.streetcomplete.aviv.auth.biometric.BiometricLogin
 import de.westnordost.streetcomplete.aviv.auth.biometric.BiometricResult
 import de.westnordost.streetcomplete.aviv.auth.biometric.SavedLogin
 import de.westnordost.streetcomplete.aviv.auth.parseLoginLink
+import de.westnordost.streetcomplete.aviv.update.AppUpdate
+import de.westnordost.streetcomplete.aviv.update.AppUpdateChecker
+import de.westnordost.streetcomplete.aviv.update.appUpdateFor
+import de.westnordost.streetcomplete.aviv.update.appUpdateUrl
 import de.westnordost.streetcomplete.aviv.workspace.Environment
 import de.westnordost.streetcomplete.aviv.workspace.Workspace
 import de.westnordost.streetcomplete.aviv.workspace.WorkspaceDetailsStore
@@ -87,6 +92,12 @@ internal object AfterAccountSwitch {
     fun takeLoginLink(): String? = loginLink.also { loginLink = null }
 }
 
+/** The optional update the user chose "Later" for. Survives the in-process restarts (opening a
+ *  workspace), so it isn't asked again until the app is started anew. */
+internal object AppUpdateDismissal {
+    var latestVersion: String? = null
+}
+
 sealed interface WorkspacesState {
     data object WaitingForLocation : WorkspacesState
     data object Loading : WorkspacesState
@@ -109,6 +120,9 @@ class AvivShellViewModel(
     private val navigator: AvivShellNavigator,
     private val preferences: AvivPreferences,
     private val biometricLogin: BiometricLogin,
+    /** null: no update check (tests) */
+    private val appUpdateChecker: AppUpdateChecker? = null,
+    private val currentVersion: String = BuildConfig.VERSION_NAME,
     private val now: () -> Long = ::nowAsEpochMilliseconds,
     private val isUploadInProgress: () -> Boolean = { false },
 ) : ViewModel() {
@@ -175,6 +189,29 @@ class AvivShellViewModel(
 
     /** The profile is shown in front of the workspace list (the old app's avatar → UserActivity) */
     val isProfileShown = MutableStateFlow(false)
+
+    // force update: for the environment of the session, or (logged out) the one selected for login
+    private val updateEnvironment: StateFlow<Environment> = combine(session, environment) { session, environment ->
+        session?.environment ?: environment
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, environment.value)
+    private val dismissedOptionalUpdate = MutableStateFlow(AppUpdateDismissal.latestVersion)
+    private var appUpdateCheckJob: Job? = null
+
+    /** Shown in front of everything. [AppUpdate.Required] can't be dismissed, and logging in is not
+     *  possible then. [AppUpdate.Optional] is shown once per app session (per newest version). */
+    val appUpdate: StateFlow<AppUpdate> = combine(
+        appUpdateChecker?.versions ?: MutableStateFlow(null),
+        updateEnvironment,
+        dismissedOptionalUpdate,
+    ) { versions, environment, dismissed ->
+        val environmentVersions = versions?.get(environment)
+        val update = appUpdateFor(currentVersion, environmentVersions)
+        if (update == AppUpdate.Optional && environmentVersions?.latestVersion == dismissed) AppUpdate.None
+        else update
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, AppUpdate.None)
+
+    /** Where "Update" leads to */
+    val updateUrl: String get() = appUpdateUrl(updateEnvironment.value)
 
     private val loginListener = object : UserLoginSource.Listener {
         override fun onLoggedIn() { session.value = loginController.session }
@@ -332,8 +369,25 @@ class AvivShellViewModel(
 
     fun consumeSwitchAccountError() { switchAccountError.value = null }
 
+    /** Fetches the force update config again (the app came to the foreground). The result shows in
+     *  [appUpdate]. */
+    fun checkForAppUpdate() {
+        val checker = appUpdateChecker ?: return
+        if (appUpdateCheckJob?.isActive == true) return
+        appUpdateCheckJob = viewModelScope.launch { checker.check() }
+    }
+
+    /** "Later" on the optional update */
+    fun dismissOptionalUpdate() {
+        val latestVersion = appUpdateChecker?.versions?.value?.get(updateEnvironment.value)?.latestVersion
+        AppUpdateDismissal.latestVersion = latestVersion
+        dismissedOptionalUpdate.value = latestVersion
+    }
+
     private fun logIn(error: MutableStateFlow<ShellError?> = loginError, block: suspend () -> Unit) {
         if (isLoggingIn.value || isRestarting) return
+        // like GoInfoGame-iOS: no login while this version may not be used in the environment
+        if (appUpdate.value == AppUpdate.Required) return
         isLoggingIn.value = true
         viewModelScope.launch {
             error.value = null

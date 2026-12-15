@@ -122,7 +122,8 @@ New package `aviv/icons/`:
   automatic OSM login prompt, menu profile/about/team mode (menu = Settings + Download), stars counter, messages
   button, settings Quests category/language/messages/restore hidden (settings = auto upload; theme, zoom buttons,
   keep screen on; delete cache — same as the old app), the banned-versions request to streetcomplete.app.
-  Kept like the old app: upstream deep links (`streetcomplete.app`, `streetcomplete://`).
+  Kept like the old app: upstream deep link `streetcomplete://`. The `http(s)://streetcomplete.app/s` intent filter was
+  removed 2026-12-15 (user): Play Console flagged it on the old app (autoVerify fails, we don't own the domain).
   Open: statistics from streetcomplete.app (only after OSM login, which is hidden; decide with TDEI login in Phase 2),
   note photos via streetcomplete.app (only from "leave note", decide in F5), map tiles = upstream's JawgMaps setup
   (check whether we may use it / need our own key).

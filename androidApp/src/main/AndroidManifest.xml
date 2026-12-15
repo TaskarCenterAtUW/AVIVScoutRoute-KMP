@@ -65,18 +65,9 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="geo" />
             </intent-filter>
-            <!-- AVIV: no autoVerify here: streetcomplete.app can't be verified for our app id, and up to
-                 Android 11 one host that fails also fails all the others (the portal's below) -->
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-
-                <data android:scheme="http" />
-                <data android:scheme="https" />
-                <data android:host="streetcomplete.app" />
-                <data android:path="/s" />
-            </intent-filter>
+            <!-- AVIV: upstream's http(s)://streetcomplete.app/s filter removed: that domain can't be verified
+                 for our app id (Play Console: "Deep links not working"), and since Android 12 an
+                 unverified web link doesn't open the app anyway. The code that handles these links stays. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />

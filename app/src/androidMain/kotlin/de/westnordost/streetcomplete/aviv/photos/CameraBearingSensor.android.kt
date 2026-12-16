@@ -34,11 +34,7 @@ private class AndroidCameraBearingSensor(private val sensorManager: SensorManage
 
     override suspend fun awaitBearing(position: LatLon?): Float? {
         val bearing = withTimeoutOrNull(TIMEOUT_MILLIS) { awaitMagneticBearing() } ?: return null
-        val declination = position?.let {
-            GeomagneticField(
-                it.latitude.toFloat(), it.longitude.toFloat(), 0f, nowAsEpochMilliseconds()
-            ).declination
-        } ?: 0f
+        val declination = position?.let(::magneticDeclinationAt) ?: 0f
         return (bearing + declination).mod(360f)
     }
 
@@ -108,3 +104,9 @@ private class AndroidCameraBearingSensor(private val sensorManager: SensorManage
         const val MIN_HORIZONTAL = 0.17f
     }
 }
+
+/** How many degrees magnetic north is east of true north at [position], now */
+internal fun magneticDeclinationAt(position: LatLon): Float =
+    GeomagneticField(
+        position.latitude.toFloat(), position.longitude.toFloat(), 0f, nowAsEpochMilliseconds()
+    ).declination

@@ -35,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.westnordost.streetcomplete.aviv.images.RemoteImage
+import de.westnordost.streetcomplete.aviv.images.showQuestImages
 import de.westnordost.streetcomplete.aviv.photos.getPhotoPreviewUrl
 import de.westnordost.streetcomplete.aviv.photos.parsePendingPhotoTagValue
 import de.westnordost.streetcomplete.resources.*
@@ -50,8 +51,9 @@ private val RemovedCardBackground = Color(0xFFFCEEEE)
 private val PrimaryOnWhite = Color(0xFF32006E)
 
 /** Where the image of a photo attachment is: a local file or a URL. [preview] is what to show in
- *  the small thumbnail (a Panoramax thumbnail instead of the HD image), [full] for full screen. */
-data class PhotoImage(val preview: String, val full: String)
+ *  the small thumbnail (a Panoramax thumbnail instead of the HD image), [full] for full screen.
+ *  [isRemote]: an uploaded photo, which has to be downloaded to be shown. */
+data class PhotoImage(val preview: String, val full: String, val isRemote: Boolean = false)
 
 @Composable
 fun rememberPhotoImage(attachment: PhotoAttachment): PhotoImage? {
@@ -60,7 +62,7 @@ fun rememberPhotoImage(attachment: PhotoAttachment): PhotoImage? {
         fun local(fileName: String) = Path(photosDir, fileName).toString().let { PhotoImage(it, it) }
         fun fromTag(tagValue: String) =
             parsePendingPhotoTagValue(tagValue)?.let { local(it.photo.fileName) }
-                ?: PhotoImage(getPhotoPreviewUrl(tagValue), tagValue)
+                ?: PhotoImage(getPhotoPreviewUrl(tagValue), tagValue, isRemote = true)
         when (attachment) {
             is PhotoAttachment.Pending -> local(attachment.photo.fileName)
             is PhotoAttachment.Attached -> fromTag(attachment.tagValue)
@@ -83,6 +85,9 @@ fun LongFormPhotoCard(
     modifier: Modifier = Modifier,
 ) {
     val image = rememberPhotoImage(attachment) ?: return
+    // low bandwidth mode: an uploaded photo is not downloaded just for the thumbnail (like the old
+    // app); tapping it still shows it, the user asks for it then
+    val showThumbnail = !image.isRemote || showQuestImages()
     val isRemoval = attachment is PhotoAttachment.PendingRemoval
     val (title, subtitle) = when (attachment) {
         is PhotoAttachment.Pending -> Res.string.aviv_photo_attached to
@@ -117,13 +122,22 @@ fun LongFormPhotoCard(
                     onClick = { onClickThumbnail(image.full) },
                 )
         ) {
-            RemoteImage(
-                url = thumbnailUrl,
-                contentDescription = stringResource(Res.string.aviv_photo_view_full_screen),
-                contentScale = ContentScale.Crop,
-                onFailure = { if (thumbnailUrl != image.full) thumbnailUrl = image.full },
-                modifier = Modifier.matchParentSize(),
-            )
+            if (showThumbnail) {
+                RemoteImage(
+                    url = thumbnailUrl,
+                    contentDescription = stringResource(Res.string.aviv_photo_view_full_screen),
+                    contentScale = ContentScale.Crop,
+                    onFailure = { if (thumbnailUrl != image.full) thumbnailUrl = image.full },
+                    modifier = Modifier.matchParentSize(),
+                )
+            } else {
+                Icon(
+                    painter = painterResource(Res.drawable.ic_aviv_camera_outlined),
+                    contentDescription = stringResource(Res.string.aviv_photo_view_full_screen),
+                    tint = borderColor,
+                    modifier = Modifier.align(Alignment.Center).size(24.dp),
+                )
+            }
         }
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
             Text(

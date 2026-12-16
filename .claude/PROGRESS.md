@@ -308,7 +308,7 @@ Sidewalks Way #6). Layout taken from the old `cell_long_form_item_image_grid` / 
   `FileKit.compressImage`, capture time + camera bearing (`aviv/photos/PhotoCapture.kt`). Bearing: Android = port of the
   old CameraBearingSensor (+ declination from the element position); iOS = CoreMotion gravity + calibrated magnetic field,
   same math as Android's getRotationMatrix, declination from CLLocationManager heading — NOT verified on an iPhone yet
-  (simulator has no sensors/camera). Old app's EXIF bearing (preferred when the camera app wrote one) not ported.
+  (simulator has no sensors/camera). EXIF bearing: done 2026-12-16, see below.
 - Form (`LongFormPhoto.kt`, `LongFormPhotoCard.kt`): old PhotoState transitions (retake keeps what it replaces, remove →
   undoable "marked for removal", orphan discard when no selected choice asks for a photo), old photo card (thumbnail →
   full screen dialog, retake, remove / UNDO). Discarding the form deletes a photo taken in it.
@@ -325,7 +325,7 @@ Sidewalks Way #6). Layout taken from the old `cell_long_form_item_image_grid` / 
 - Tests: `LongFormPhotoTest` 9 (transitions, submission tag changes, marker round trip, preview URL). AVIV 73/73, upstream
   edits-upload 30/30, iOS compiles.
 - NOT yet: stuck-photo notice, cleanup of orphaned photo files (edit undone before sync, app killed while the camera was
-  open), photos for "Add feature" (ext:image_url1..), low-bandwidth handling of the photo thumbnail.
+  open), photos for "Add feature" (ext:image_url1..). (All done later; low-bandwidth thumbnail 2026-12-16.)
 
 ## Imagery list (F8 part, 2026-12-02): layers button above the download button
 - `aviv/imagery/`: `Imagery` model from the workspace's `imageryListDef` (editor-layer-index format), `availableAt`
@@ -596,6 +596,18 @@ Port of the old app's multi-select (MainActivity `onLongClickedQuest` / `MultiSe
   first quest only (the old app ran none); a 0-selected state ends multi-select.
 - Tests: `MultiSelectControllerTest` (6), `SharedPhotoTest` (3). Tried on the emulator (API 36): long press, add/remove, form title,
   close, back, map menu still on empty map. NOT tried: submitting (would upload real answers to the workspace).
+
+## EXIF camera direction + low-bandwidth photo thumbnail (2026-12-16, user)
+- Camera direction: the camera app's EXIF `GPSImgDirection` (magnetic `M` corrected by the declination at the
+  photo's position) is preferred over our compass reading, like the old app (`aviv/photos/ExifCameraBearing.kt`,
+  Android = androidx.exifinterface 1.4.2; iOS/desktop = null: the iOS camera picker gives no location data).
+  Read BEFORE the photo is scaled down (that drops EXIF): `rememberPhotoCapture` (long form, Add feature) and the
+  note photo recorder (NoteForm calls it before `compressPhotoAndOverwrite`). Panoramax gets it as before via
+  `override_Exif.GPSInfo.GPSImgDirection`.
+- Low bandwidth mode: the long form's "Photo from last visit" card no longer downloads the Panoramax thumbnail
+  (camera icon instead); tapping it still opens the photo (the user asks for it then). Local photos still show.
+- Tests: `ExifCameraBearingTest` 4. NOT verified on a device: no camera app at hand that writes GPSImgDirection,
+  and the emulator's session had expired.
 
 ## Next step (resume here, 2026-11-20)
 Continue the rest of Phase 2 in this order (user, 2026-11-19; Firebase LAST):

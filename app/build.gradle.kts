@@ -281,6 +281,9 @@ kotlin {
                 // AVIV: biometric login
                 implementation(libs.androidx.biometric)
 
+                // AVIV: camera direction from a photo's EXIF data (aviv/photos/ExifCameraBearing)
+                implementation(libs.androidx.exifinterface)
+
                 // AVIV: Firebase Analytics, Crashlytics, Performance (F13, see aviv/telemetry)
                 implementation(project.dependencies.platform(libs.firebase.bom))
                 implementation(libs.firebase.analytics)

@@ -27,8 +27,9 @@ private val json = Json { ignoreUnknownKeys = true }
 
 private fun metadataPath(imagePath: String) = Path("$imagePath.aviv.json")
 
-/** Returns a function to call right after a note photo was taken: records the camera direction
- *  and the time for the photo at the given path. Never throws. */
+/** Returns a function to call right after a note photo was taken, before it is scaled down:
+ *  records the camera direction (from the photo's EXIF data if the camera app wrote it, else the
+ *  compass) and the time for the photo at the given path. Never throws. */
 @Composable
 fun rememberNotePhotoMetadataRecorder(): suspend (imagePath: String) -> Unit {
     val bearingSensor = rememberCameraBearingSensor()
@@ -38,8 +39,11 @@ fun rememberNotePhotoMetadataRecorder(): suspend (imagePath: String) -> Unit {
         { imagePath ->
             val capturedAt = nowAsEpochMilliseconds()
             try {
-                // the map position is close enough to correct magnetic to true north
-                val bearing = bearingSensor.awaitBearing(preferences.mapPosition)
+                // the map position is close enough to correct magnetic to true north. The note form
+                // calls this before it scales the photo down, so the EXIF data is still there
+                val position = preferences.mapPosition
+                val bearing = readExifCameraBearing(imagePath, position)
+                    ?: bearingSensor.awaitBearing(position)
                 fileSystem.sink(metadataPath(imagePath)).buffered().use {
                     it.writeString(json.encodeToString(NotePhotoMetadata(bearing, capturedAt)))
                 }

@@ -1,2 +1,3 @@
-"NSCameraUsageDescription" = "L’autorisation d’accès à l’appareil photo est nécessaire pour joindre des photos aux notes.";
+"NSCameraUsageDescription" = "L’autorisation d’accès à l’appareil photo est nécessaire pour prendre des photos pour les questions sur un lieu.";
 "NSLocationWhenInUseUsageDescription" = "L’autorisation « position exacte » est nécessaire pour afficher votre position sur la carte et télécharger les données à proximité.";
+"NSFaceIDUsageDescription" = "Face ID est utilisé pour vous connecter sans saisir votre mot de passe.";

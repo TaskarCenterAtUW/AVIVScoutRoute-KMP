@@ -127,3 +127,5 @@ Keep this list short and up to date: these are the places to check during each u
 | `iosApp/iosApp/iOSApp.swift` (again) | `FirebaseTelemetry.install()` before Koin | F13 Firebase on iOS | yes |
 | `iosApp/iosApp/GoogleService-Info.plist` (new) | old iOS app's Release plist (`tech.opentoall.aviv.scoutroute`, project `aviv-scoutroute`) | F13 Firebase on iOS | yes |
 | `iosApp/iosApp/Info.plist` (again) | `firebase_performance_instrumentation_enabled = NO` | F13: time only our own requests (no map tiles) | yes |
+| `iosApp/iosApp/*.lproj`, `project.pbxproj` `knownRegions` | only `en.lproj` and `fr.lproj` kept (54 other languages removed), `knownRegions` = en, Base, fr; `InfoPlist.strings` texts match our Info.plist (camera, location, Face ID) | same App Store languages as GoInfoGame; upstream strings overrode our camera text | yes |
+| `iosApp/iosApp/PrivacyInfo.xcprivacy` (new) | privacy manifest: collected data + required-reason APIs | App Store requirement | yes |

@@ -1,2 +1,3 @@
-"NSCameraUsageDescription" = "Camera permission is needed to attach photos to map notes.";
+"NSCameraUsageDescription" = "Camera permission is needed to take photos for the questions about a place.";
 "NSLocationWhenInUseUsageDescription" = "Precise location permission is needed to show your position on the map and download data in your vicinity.";
+"NSFaceIDUsageDescription" = "Face ID is used to log you in without typing your password.";

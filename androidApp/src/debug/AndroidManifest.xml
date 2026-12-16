@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AVIV (F13): debug builds log Firebase Performance metrics to logcat (tag FirebasePerformance) -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <meta-data android:name="firebase_performance_logcat_enabled" android:value="true" />
+    </application>
+</manifest>

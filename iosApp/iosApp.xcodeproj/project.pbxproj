@@ -11,6 +11,9 @@
 		A7A1C0DE000000000000000C /* PointNMapShaderTypes.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = A7A1C0DE0000000000000003 /* PointNMapShaderTypes.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		A7A1C0DE000000000000000D /* PointNMapShared.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A7A1C0DE0000000000000004 /* PointNMapShared.framework */; };
 		A7A1C0DE000000000000000E /* PointNMapShared.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = A7A1C0DE0000000000000004 /* PointNMapShared.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		F13F13F13F13000000000001 /* FirebaseAnalytics in Frameworks */ = {isa = PBXBuildFile; productRef = F13F13F13F13000000000004 /* FirebaseAnalytics */; };
+		F13F13F13F13000000000002 /* FirebaseCrashlytics in Frameworks */ = {isa = PBXBuildFile; productRef = F13F13F13F13000000000005 /* FirebaseCrashlytics */; };
+		F13F13F13F13000000000003 /* FirebasePerformance in Frameworks */ = {isa = PBXBuildFile; productRef = F13F13F13F13000000000006 /* FirebasePerformance */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -97,6 +100,9 @@
 			files = (
 				A7A1C0DE000000000000000B /* PointNMapShaderTypes.framework in Frameworks */,
 				A7A1C0DE000000000000000D /* PointNMapShared.framework in Frameworks */,
+				F13F13F13F13000000000001 /* FirebaseAnalytics in Frameworks */,
+				F13F13F13F13000000000002 /* FirebaseCrashlytics in Frameworks */,
+				F13F13F13F13000000000003 /* FirebasePerformance in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -142,6 +148,7 @@
 				B9DA97AE2DC1472C00A4DA20 /* Frameworks */,
 				B9DA97AF2DC1472C00A4DA20 /* Resources */,
 				A7A1C0DE000000000000000F /* Embed Frameworks */,
+				F13F13F13F13000000000011 /* Crashlytics dSYM upload */,
 			);
 			buildRules = (
 			);
@@ -154,6 +161,9 @@
 			);
 			name = iosApp;
 			packageProductDependencies = (
+				F13F13F13F13000000000004 /* FirebaseAnalytics */,
+				F13F13F13F13000000000005 /* FirebaseCrashlytics */,
+				F13F13F13F13000000000006 /* FirebasePerformance */,
 			);
 			productName = iosApp;
 			productReference = B9DA97B12DC1472C00A4DA20 /* StreetComplete.app */;
@@ -238,6 +248,9 @@
 			);
 			mainGroup = B9DA97A82DC1472C00A4DA20;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				F13F13F13F13000000000010 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = B9DA97B22DC1472C00A4DA20 /* Products */;
 			projectDirPath = "";
@@ -300,6 +313,29 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "if [ \"YES\" = \"$OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED\" ]; then\n  echo \"Skipping Gradle build task invocation due to OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED environment variable set to \\\"YES\\\"\"\n  exit 0\nfi\ncd \"$SRCROOT/..\"\n./gradlew :app:embedAndSignAppleFrameworkForXcode\n# AVIV: the Kotlin framework is autolinked (import StreetComplete), so Xcode does not see it as a linker input\n# and does not relink after Kotlin-only changes. Remove the linked binaries when the framework is newer.\nFW=\"$SRCROOT/../app/build/xcode-frameworks/$CONFIGURATION/$SDK_NAME/StreetComplete.framework/StreetComplete\"\nfor BIN in \"$TARGET_BUILD_DIR/$EXECUTABLE_FOLDER_PATH/$EXECUTABLE_NAME.debug.dylib\" \"$TARGET_BUILD_DIR/$EXECUTABLE_PATH\"; do\n  if [ -f \"$BIN\" ] && [ \"$FW\" -nt \"$BIN\" ]; then echo \"Kotlin framework changed: relinking $BIN\"; rm -f \"$BIN\"; fi\ndone\n";
+		};
+		F13F13F13F13000000000011 /* Crashlytics dSYM upload */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}",
+				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}/Contents/Resources/DWARF/${PRODUCT_NAME}",
+				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}/Contents/Info.plist",
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/GoogleService-Info.plist",
+				"$(TARGET_BUILD_DIR)/$(EXECUTABLE_PATH)",
+			);
+			name = "Crashlytics dSYM upload";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# AVIV (F13): upload the dSYMs of release builds to Crashlytics (debug builds have none)\nif [ \"${CONFIGURATION}\" = \"Release\" ]; then\n  \"${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run\"\nfi\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -570,6 +606,35 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		F13F13F13F13000000000010 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/firebase/firebase-ios-sdk";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 13.3.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		F13F13F13F13000000000004 /* FirebaseAnalytics */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = F13F13F13F13000000000010 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseAnalytics;
+		};
+		F13F13F13F13000000000005 /* FirebaseCrashlytics */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = F13F13F13F13000000000010 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseCrashlytics;
+		};
+		F13F13F13F13000000000006 /* FirebasePerformance */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = F13F13F13F13000000000010 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebasePerformance;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = B9DA97A92DC1472C00A4DA20 /* Project object */;
 }

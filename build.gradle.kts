@@ -9,6 +9,9 @@ plugins {
     alias(libs.plugins.android.multiplatformLibrary) apply false
     alias(libs.plugins.compose.multiplatform) apply false
     alias(libs.plugins.nucleus) apply false
+    // AVIV: Firebase (F13)
+    alias(libs.plugins.google.services) apply false
+    alias(libs.plugins.firebase.crashlytics) apply false
 }
 
 val poEditorProjectId = "97843"

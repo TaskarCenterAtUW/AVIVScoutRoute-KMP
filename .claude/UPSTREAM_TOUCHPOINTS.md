@@ -118,3 +118,12 @@ Keep this list short and up to date: these are the places to check during each u
 | `app/src/commonMain/.../screens/main/MainScreen.kt` (again) | `pinsMode`: a quest selection keeps `PinsMode.Quests` until `shownBottomSheet` has loaded | map view unchanged while the latest quest data is fetched | yes |
 | `app/src/commonMain/.../screens/main/MainScreen.kt` (again) | `pinsMode` also `Quests` while the multi-select form is open; `onMapClick` returns `Pass` then (taps go to the pins, the form stays open) | select more while answering | yes |
 | `app/src/commonMain/.../screens/main/map/MapStateUtils.kt`, `MainMapCameraState.kt` | `animateTo` / `focus` got `zoomIn: Boolean = true` (default = upstream behaviour) | multi-select form: fit without zooming in | yes |
+| `gradle/libs.versions.toml`, `build.gradle.kts`, `app/build.gradle.kts`, `androidApp/build.gradle.kts` | Firebase BoM + analytics / crashlytics / perf (androidMain); plugins `google-services`, `firebase-crashlytics` (androidApp) | F13 Firebase (`aviv/telemetry`) | yes |
+| `androidApp/google-services.json` (new) | the old app's file, project `aviv-scoutroute`, packages `…scoutroute` and `…scoutroute.debug` | F13 Firebase | yes |
+| `androidApp/src/debug/AndroidManifest.xml` (new) | `firebase_performance_logcat_enabled` | debug builds log Performance metrics | yes |
+| `app/src/commonMain/.../CommonModule.kt` (again) | shared `HttpClient`: `installHttpMetrics` before `installTdeiAuth` | F13: Firebase Performance HTTP metrics | yes |
+| `androidApp/.../StreetCompleteApplication.kt` (again) | upstream's `CrashReportsUncaughtExceptionHandler` only installed when `hideUpstreamFeatures` is off | F13: Crashlytics instead of the "StreetComplete crashed" dialog (user, 2026-12-15) | yes |
+| `iosApp/iosApp.xcodeproj/project.pbxproj`, `Package.resolved` | Swift package `firebase-ios-sdk` (13.3.0+, products Analytics / Crashlytics / Performance); build phase "Crashlytics dSYM upload" (Release only) | F13 Firebase on iOS | yes |
+| `iosApp/iosApp/iOSApp.swift` (again) | `FirebaseTelemetry.install()` before Koin | F13 Firebase on iOS | yes |
+| `iosApp/iosApp/GoogleService-Info.plist` (new) | old iOS app's Release plist (`tech.opentoall.aviv.scoutroute`, project `aviv-scoutroute`) | F13 Firebase on iOS | yes |
+| `iosApp/iosApp/Info.plist` (again) | `firebase_performance_instrumentation_enabled = NO` | F13: time only our own requests (no map tiles) | yes |

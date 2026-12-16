@@ -2,6 +2,7 @@ package de.westnordost.streetcomplete.aviv.longform
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import de.westnordost.streetcomplete.aviv.telemetry.AvivTelemetry
 import de.westnordost.streetcomplete.aviv.multiselect.MultiSelectController
 import de.westnordost.streetcomplete.resources.aviv_multi_select_form_title
 import androidx.compose.material.Icon
@@ -285,5 +286,7 @@ class AddLongForm(
         for ((key, value) in answer.tagChanges) {
             if (value == null) tags.remove(key) else tags[key] = value
         }
+        // called once per answered element (also per element of a multi-select)
+        schema.elementType?.let { AvivTelemetry.questAnswered(it) }
     }
 }

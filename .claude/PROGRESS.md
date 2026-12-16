@@ -418,6 +418,8 @@ Sidewalks Way #6). Layout taken from the old `cell_long_form_item_image_grid` / 
   separately. VERIFIED pixel-identical to the old app 1.2.12 on emulator-5554 (screenshots side by side).
 - Debug mode = `AvivPreferences.debugMode` (on by default in debuggable builds, unlike the old app); off → PROD. The
   profile's "Show Quest Forms" now also follows it.
+  (Changed 2026-12-16, user: the Debug section with "Show Quest Forms" is always shown in the main screen's profile;
+  the "Simulate Panoramax unreachable" switch is commented out and not in effect, `AvivModule` passes `{ false }`.)
 - Workspace list: toolbar (avatar → profile, word mark, search), "Please select a workspace to continue", project group
   filter (new `WorkspacesApi.getUserProjectGroups` = old `project-group-roles/{userId}?page_size=100&page_no=1`, that
   was what the call was for), cards "title / Created MMM d, yyyy", pull to refresh, "Loading project groups..." /

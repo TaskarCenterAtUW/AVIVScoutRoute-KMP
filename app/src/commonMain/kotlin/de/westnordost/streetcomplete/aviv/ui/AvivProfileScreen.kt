@@ -87,8 +87,7 @@ fun AvivProfileScreen(
     val showZoomButtons by viewModel.showZoomButtons.collectAsState()
     val avivPreferences: AvivPreferences = koinInject()
     val lowBandwidthMode by avivPreferences.lowBandwidthMode.collectAsState()
-    val simulatePanoramaxUnreachable by avivPreferences.simulatePanoramaxUnreachable.collectAsState()
-    val debugMode by avivPreferences.debugMode.collectAsState()
+    // val simulatePanoramaxUnreachable by avivPreferences.simulatePanoramaxUnreachable.collectAsState()
     var showThemeSelect by remember { mutableStateOf(false) }
     var showDeleteCacheConfirmation by remember { mutableStateOf(false) }
 
@@ -169,21 +168,23 @@ fun AvivProfileScreen(
                             ) { Text(stringResource(it.title)) }
                         }
                     }
-                    if (debugMode) {
+                    // shown whether the debug mode is on or not (user, 2026-12-16). Not on the
+                    // workspace list's profile: there are no quest forms to show there
+                    if (onClickShowQuestForms != null) {
                         Divider()
                         SectionTitle(stringResource(Res.string.aviv_debug))
-                        if (onClickShowQuestForms != null) {
-                            Preference(name = "Show Quest Forms", onClick = onClickShowQuestForms) {
-                                NextScreenIcon()
-                            }
+                        Preference(name = "Show Quest Forms", onClick = onClickShowQuestForms) {
+                            NextScreenIcon()
                         }
-                        // to test answers whose photo can't be uploaded (skipped, "Photo upload failed")
-                        SwitchRow(
-                            title = "Simulate Panoramax unreachable",
-                            description = "Photo uploads fail as if there was no connection to Panoramax. Answers without photos still upload.",
-                            checked = simulatePanoramaxUnreachable,
-                            onCheckedChange = { avivPreferences.setSimulatePanoramaxUnreachable(it) },
-                        )
+                        // Hidden for now (user, 2026-12-16), may be used again: to test answers
+                        // whose photo can't be uploaded (skipped, "Photo upload failed"). While
+                        // hidden, it is not in effect either (AvivModule).
+                        // SwitchRow(
+                        //     title = "Simulate Panoramax unreachable",
+                        //     description = "Photo uploads fail as if there was no connection to Panoramax. Answers without photos still upload.",
+                        //     checked = simulatePanoramaxUnreachable,
+                        //     onCheckedChange = { avivPreferences.setSimulatePanoramaxUnreachable(it) },
+                        // )
                     }
                     DashedDivider(Modifier.padding(horizontal = 16.dp, vertical = 24.dp))
                     Button(

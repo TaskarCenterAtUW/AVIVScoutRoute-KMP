@@ -22,19 +22,24 @@ import org.jetbrains.compose.resources.painterResource
 @Composable
 fun LongPressPin(point: DpOffset, modifier: Modifier = Modifier) {
     Box(modifier.offset(point.x - PIN_SIZE / 2, point.y - PIN_SIZE).size(PIN_SIZE)) {
-        // ground shadow: an ellipse centered on the tip
-        Box(
-            Modifier
-                .align(Alignment.BottomCenter)
-                .offset(y = 4.dp)
-                .size(width = 16.dp, height = 8.dp)
-                .background(
-                    Brush.radialGradient(listOf(Color.Black.copy(alpha = 0.5f), Color.Transparent)),
-                    CircleShape
-                )
-        )
+        PinGroundShadow(Modifier.align(Alignment.BottomCenter))
         Image(painterResource(Res.drawable.ic_aviv_pin_new), contentDescription = null, modifier = Modifier.size(PIN_SIZE))
     }
 }
 
 private val PIN_SIZE = 48.dp
+
+/** The soft ground shadow of the pin: an ellipse centered on the needle tip. Place it at the
+ *  bottom center of the pin's box. */
+@Composable
+fun PinGroundShadow(modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .offset(y = 4.dp)
+            .size(width = 16.dp, height = 8.dp)
+            .background(
+                Brush.radialGradient(listOf(Color.Black.copy(alpha = 0.5f), Color.Transparent)),
+                CircleShape
+            )
+    )
+}

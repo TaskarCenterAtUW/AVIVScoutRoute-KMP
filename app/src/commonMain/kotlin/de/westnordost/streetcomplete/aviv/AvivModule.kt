@@ -79,8 +79,10 @@ val avivModule = module {
         Path(avivFilesDir(), "photos", get<CurrentWorkspaceStore>().photosFolderName)
     }
     single {
-        val preferences = get<AvivPreferences>()
-        PanoramaxApiClient(get(), get()) { preferences.isSimulatingPanoramaxUnreachable }
+        // the "Simulate Panoramax unreachable" switch is hidden in the profile for now: never
+        // simulate, also if a tester left it on. To use it again, show the switch and pass
+        // { preferences.isSimulatingPanoramaxUnreachable }
+        PanoramaxApiClient(get(), get()) { false }
     }
     single { PendingPhotoUploader(get(), get(), get(), get(named("avivPhotosDir")), Path(avivFilesDir(), "photos")) }
     // photos that cannot be uploaded don't stop the other edits; the user is asked after 3 tries

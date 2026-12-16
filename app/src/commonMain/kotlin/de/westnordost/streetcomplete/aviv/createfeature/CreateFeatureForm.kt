@@ -51,6 +51,7 @@ import de.westnordost.streetcomplete.aviv.longform.CustomIcon
 import de.westnordost.streetcomplete.aviv.longform.FeaturePreset
 import de.westnordost.streetcomplete.aviv.photos.CapturedPhoto
 import de.westnordost.streetcomplete.aviv.photos.rememberPhotoCapture
+import de.westnordost.streetcomplete.aviv.ui.PinGroundShadow
 import de.westnordost.streetcomplete.data.osm.mapdata.LatLon
 import de.westnordost.streetcomplete.resources.*
 import de.westnordost.streetcomplete.screens.main.bottom_sheet.note.animateFallDown
@@ -109,17 +110,28 @@ fun CreateFeatureForm(
     }
 
     Box(modifier.fillMaxSize()) {
-        // the old app's red pushpin; its needle tip (bottom center) is where the feature is added
-        Image(
-            painter = painterResource(Res.drawable.ic_aviv_pin_new),
-            contentDescription = null,
-            modifier = Modifier
+        // the old app's red pushpin; its needle tip (bottom center) is where the feature is added.
+        // It drops in; its shadow on the ground stays where it is and only fades in
+        Box(
+            Modifier
                 .padding(openFormPadding)
                 .align(Alignment.Center)
-                .animateFallDown(startDelay = 200.milliseconds)
                 .padding(bottom = PIN_SIZE)
                 .size(PIN_SIZE)
-        )
+        ) {
+            PinGroundShadow(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .animateFallDown(startDelay = 200.milliseconds, startOffsetY = 0.dp)
+            )
+            Image(
+                painter = painterResource(Res.drawable.ic_aviv_pin_new),
+                contentDescription = null,
+                modifier = Modifier
+                    .matchParentSize()
+                    .animateFallDown(startDelay = 200.milliseconds)
+            )
+        }
 
         BottomSheetFormScaffold(
             onDismissRequest = ::back,

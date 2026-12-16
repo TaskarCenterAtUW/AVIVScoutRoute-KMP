@@ -6,6 +6,18 @@
     <key>CFBundleDisplayName</key>
     <string>AVIV ScoutRoute</string>
 
+    <!-- AVIV: launch screen like Android 12+'s splash: round app icon centred on white (black in dark mode).
+         Assets: LaunchLogo (160pt circle), LaunchBackground. INFOPLIST_KEY_UILaunchScreen_Generation is NO. -->
+    <key>UILaunchScreen</key>
+    <dict>
+        <key>UIImageName</key>
+        <string>LaunchLogo</string>
+        <key>UIColorName</key>
+        <string>LaunchBackground</string>
+        <key>UIImageRespectsSafeAreaInsets</key>
+        <true/>
+    </dict>
+
     <key>ITSAppUsesNonExemptEncryption</key>
     <false/>
 

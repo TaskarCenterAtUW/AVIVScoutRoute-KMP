@@ -47,9 +47,9 @@ expect fun rememberCameraBearingSensor(): CameraBearingSensor
 /** Returns a function that opens the camera. Once a photo is taken, it is scaled down, and the
  *  time and the direction of the camera are recorded; then [onCaptured] is called with it.
  *
- *  The direction is where the back camera points right after the shot: the user is usually still
- *  aiming then. (The old app on Android preferred the direction the camera app wrote into the
- *  photo's EXIF data, if any: not done here, few camera apps write it.)
+ *  The direction is the one the camera app wrote into the photo's EXIF data, if any (like the old
+ *  app on Android, see [readExifCameraBearing]), else where the back camera points right after the
+ *  shot: the user is usually still aiming then.
  *
  *  @param position where the photo is taken (roughly), to correct magnetic to true north */
 @Composable
@@ -75,11 +75,13 @@ fun rememberPhotoCapture(
         // control only comes back once the photo is taken, so this is when it was taken
         val capturedAt = nowAsEpochMilliseconds()
         scope.launch {
-            val bearing = async { bearingSensor.awaitBearing(position) }
-            try {
+            val sensorBearing = async { bearingSensor.awaitBearing(position) }
+            val exifBearing = try {
                 // decoding, scaling and re-encoding the full camera photo takes long enough to
                 // freeze the UI visibly when done on the main thread
                 withContext(Dispatchers.IO) {
+                    // before scaling down: the scaled photo has no EXIF data anymore
+                    val exifBearing = readExifCameraBearing(path.toString(), position)
                     val file = PlatformFile(path)
                     file.write(
                         FileKit.compressImage(
@@ -89,6 +91,7 @@ fun rememberPhotoCapture(
                             maxHeight = PHOTO_MAX_SIZE,
                         )
                     )
+                    exifBearing
                 }
             } catch (e: CancellationException) {
                 // the form was closed meanwhile: nobody takes ownership of the file
@@ -96,11 +99,12 @@ fun rememberPhotoCapture(
                 throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Unable to process photo", e)
-                bearing.cancel()
+                sensorBearing.cancel()
                 fileSystem.delete(path, mustExist = false)
                 return@launch
             }
-            onCaptured(CapturedPhoto(fileName, bearing.await(), capturedAt))
+            val bearing = exifBearing?.also { sensorBearing.cancel() } ?: sensorBearing.await()
+            onCaptured(CapturedPhoto(fileName, bearing, capturedAt))
         }
     }
 

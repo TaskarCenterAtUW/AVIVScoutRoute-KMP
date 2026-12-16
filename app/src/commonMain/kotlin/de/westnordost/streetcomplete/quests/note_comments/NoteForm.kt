@@ -65,12 +65,13 @@ fun NoteForm(
     var path by rememberSaveable { mutableStateOf<String?>(null) }
     val coroutineScope = rememberCoroutineScope()
     // AVIV: records where the camera pointed, for Panoramax
-    val avivRecordPhotoMetadata = de.westnordost.streetcomplete.aviv.photos.rememberNotePhotoMetadataRecorder()
+    val avivPhotoMetadata = de.westnordost.streetcomplete.aviv.photos.rememberNotePhotoMetadataRecorder()
     val takePhotoLauncher = rememberTakePhotoLauncher { file ->
+        if (file == null || path == null) avivPhotoMetadata.onCameraCancelled()
         val path2 = path ?: return@rememberTakePhotoLauncher
         coroutineScope.launch(Dispatchers.IO) {
             if (file != null) {
-                if (de.westnordost.streetcomplete.aviv.AvivFeatures.hideUpstreamFeatures) avivRecordPhotoMetadata(path2)
+                avivPhotoMetadata.record(path2)
                 FileKit.compressPhotoAndOverwrite(PlatformFile(path2))
                 onImagePathsChange(imagePaths + path2)
             } else {
@@ -151,6 +152,7 @@ fun NoteForm(
             onTakePhoto = {
                 val file = createPhotoPlatformFile()
                 path = file.path
+                avivPhotoMetadata.onCameraOpening()
                 takePhotoLauncher(file)
             },
             // because otherwise it would overlap with the OK button

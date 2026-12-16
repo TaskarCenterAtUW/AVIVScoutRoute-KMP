@@ -34,10 +34,20 @@ private const val TAG = "PhotoCapture"
 
 /** The direction the back camera faces, see the platform implementations */
 interface CameraBearingSensor {
-    /** Waits shortly for a fresh reading and returns the direction the back camera faces, in
-     *  degrees clockwise from true north, or null if unknown (no sensor, no reading in time, the
-     *  camera pointing (almost) straight up or down). [position] is used to correct magnetic north
-     *  to true north. */
+    /** Call right before the camera opens. Where the platform can tell when the shutter is pressed
+     *  (iOS), the direction is tracked while the camera is open and the one at the shutter press is
+     *  kept for [awaitBearing]: not the one after the user confirmed the photo and lowered the
+     *  device. */
+    fun onCameraOpening() {}
+
+    /** Call when the camera was closed without a photo: stops what [onCameraOpening] started */
+    fun onCameraCancelled() {}
+
+    /** Returns the direction the back camera faced when the shutter was pressed, if known (see
+     *  [onCameraOpening]), else waits shortly for a fresh reading. In degrees clockwise from true
+     *  north, or null if unknown (no sensor, no reading in time, the camera pointing (almost)
+     *  straight up or down). [position] is used to correct magnetic north to true north. Also ends
+     *  what [onCameraOpening] started. */
     suspend fun awaitBearing(position: LatLon?): Float?
 }
 
@@ -48,8 +58,9 @@ expect fun rememberCameraBearingSensor(): CameraBearingSensor
  *  time and the direction of the camera are recorded; then [onCaptured] is called with it.
  *
  *  The direction is the one the camera app wrote into the photo's EXIF data, if any (like the old
- *  app on Android, see [readExifCameraBearing]), else where the back camera points right after the
- *  shot: the user is usually still aiming then.
+ *  app on Android, see [readExifCameraBearing]), else where the back camera pointed when the
+ *  shutter was pressed (iOS, like GoInfoGame-iOS) or right after the shot (Android: the user is
+ *  usually still aiming then), see [CameraBearingSensor].
  *
  *  @param position where the photo is taken (roughly), to correct magnetic to true north */
 @Composable
@@ -65,10 +76,15 @@ fun rememberPhotoCapture(
     var pendingFileName by rememberSaveable { mutableStateOf<String?>(null) }
 
     val launcher = rememberTakePhotoLauncher { result ->
-        val fileName = pendingFileName ?: return@rememberTakePhotoLauncher
+        val fileName = pendingFileName
+        if (fileName == null) {
+            bearingSensor.onCameraCancelled()
+            return@rememberTakePhotoLauncher
+        }
         pendingFileName = null
         val path = Path(photosDir, fileName)
         if (result == null) {
+            bearingSensor.onCameraCancelled()
             fileSystem.delete(path, mustExist = false)
             return@rememberTakePhotoLauncher
         }
@@ -112,6 +128,7 @@ fun rememberPhotoCapture(
         fileSystem.createDirectories(photosDir)
         val fileName = "long_form_photo_${nowAsEpochMilliseconds()}.jpg"
         pendingFileName = fileName
+        bearingSensor.onCameraOpening()
         launcher(PlatformFile(Path(photosDir, fileName)))
     }
 }

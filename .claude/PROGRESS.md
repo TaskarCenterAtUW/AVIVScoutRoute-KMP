@@ -108,7 +108,7 @@ New package `aviv/icons/`:
 ## Phase 1: Foundation (started 2026-11-18)
 - **F1 branding: DONE** (`7e405e57dc`, `3775582d76`). applicationId `net.opentoall.aviv.scoutroute`; debug builds KEEP
   upstream's `.debug` suffix (user decision 2026-11-18: install next to production; the plan's "debug installs over
-  production" no longer applies). Version 2.0.0 / 100 in `gradle.properties` (`aviv.versionName/Code`), also used for
+  production" no longer applies). Version 2.0.0 / 23 in `gradle.properties` (old app ended at 22 / 1.2.12) (`aviv.versionName/Code`), also used for
   `BuildConfig.VERSION_NAME` (user agent). Launcher icon + "AVIV ScoutRoute". Constants like the old app
   (`NAME = "AVIV ScoutRoute Android"` → user agent, changeset `created_by` and `<NAME>:quest_type`; 3 km² max download;
   helpdesk@tdei.us). Brand colors `aviv/theme/AvivColors.kt` (Material 2 versions of the old M3 scheme).

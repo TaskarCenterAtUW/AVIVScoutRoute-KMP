@@ -1,6 +1,7 @@
 *.ignore
 quest-list.csv
 /keystore.properties
+*.jks
 /projectFilesBackup*/
 app/release
 *.iml

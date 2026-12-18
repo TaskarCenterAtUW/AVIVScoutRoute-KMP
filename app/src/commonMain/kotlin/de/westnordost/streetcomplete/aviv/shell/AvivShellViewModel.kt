@@ -63,6 +63,8 @@ enum class ShellScreen { Login, WorkspaceList, Main }
 sealed interface ShellError {
     data class Api(val exception: TdeiAuthException) : ShellError
     data object NoLongForm : ShellError
+    /** The workspace of a login link is not one the app can open (the list doesn't show those) */
+    data object WorkspaceNotAvailable : ShellError
     /** The login link is not valid (any more) */
     data object InvalidLoginLink : ShellError
     /** The server didn't accept the login link: it expired, or the server has a problem (TDEI
@@ -80,16 +82,19 @@ sealed interface ShellError {
 data class BiometricOffer(val environment: Environment, val login: SavedLogin, val kind: BiometricKind)
 
 /** What the next [AvivShellViewModel] has to go on with after the app restarted in-process because
- *  another account took over. Only in memory: both are secrets. */
+ *  another account took over. Only in memory: the offer and the link are secrets. */
 internal object AfterAccountSwitch {
     private var biometricOffer: BiometricOffer? = null
     private var loginLink: String? = null
+    private var workspace: WorkspaceRef? = null
 
     fun setBiometricOffer(offer: BiometricOffer?) { biometricOffer = offer }
     fun setLoginLink(uri: String) { loginLink = uri }
+    fun setWorkspace(ref: WorkspaceRef?) { workspace = ref }
 
     fun takeBiometricOffer(): BiometricOffer? = biometricOffer.also { biometricOffer = null }
     fun takeLoginLink(): String? = loginLink.also { loginLink = null }
+    fun takeWorkspace(): WorkspaceRef? = workspace.also { workspace = null }
 }
 
 /** The optional update the user chose "Later" for. Survives the in-process restarts (opening a
@@ -186,6 +191,8 @@ class AvivShellViewModel(
     private var lastPosition: Pair<Double, Double>? = null
     private var loadWorkspacesJob: Job? = null
     private var openWorkspaceJob: Job? = null
+    /** tries again to open the workspace that was opened last */
+    private var retryOpenWorkspace: (() -> Unit)? = null
 
     /** The profile is shown in front of the workspace list (the old app's avatar → UserActivity) */
     val isProfileShown = MutableStateFlow(false)
@@ -235,6 +242,10 @@ class AvivShellViewModel(
         }
         biometricOffer.value = AfterAccountSwitch.takeBiometricOffer()
             ?.takeIf { it.environment == session.value?.environment && it.login.email == session.value?.email }
+        AfterAccountSwitch.takeWorkspace()
+            ?.takeIf { it.environment == session.value?.environment }
+            ?.let { openWorkspaceOfLink(it.id) }
+        // after the above: a newer link wins
         AfterAccountSwitch.takeLoginLink()?.let { openLoginLink(it) }
     }
 
@@ -257,8 +268,12 @@ class AvivShellViewModel(
     /** Logs in with [newSession]. If that is another user than the one whose workspace is open (also
      *  when that user has logged out), the workspace is closed and the app restarts in-process: the
      *  unsynced edits in it must not be uploaded as the new user. They stay in the previous user's
-     *  database. */
-    private suspend fun startSession(newSession: TdeiSession, offer: BiometricOffer? = null) {
+     *  database. [workspaceId]: the workspace to open after such a restart. */
+    private suspend fun startSession(
+        newSession: TdeiSession,
+        offer: BiometricOffer? = null,
+        workspaceId: Long? = null,
+    ) {
         val isOtherUsersDataOpen = workspaceSwitcher.current != null && !workspaceSwitcher.isOpenFor(newSession)
         if (!loginController.isLoggedIn && !isOtherUsersDataOpen) {
             loginController.startSession(newSession)
@@ -274,6 +289,7 @@ class AvivShellViewModel(
             withTimeoutOrNull(UPLOAD_STOP_TIMEOUT) { while (isUploadInProgress()) delay(50) }
                 ?: Log.w(TAG, "The upload is still running, switching the account anyway")
             AfterAccountSwitch.setBiometricOffer(offer)
+            AfterAccountSwitch.setWorkspace(workspaceId?.let { WorkspaceRef(newSession.environment, it) })
             isRestarting = true
             workspaceSwitcher.closeForAccountSwitch { loginController.replaceSession(newSession) }
         }
@@ -321,7 +337,8 @@ class AvivShellViewModel(
 
     /** The app was opened with the login link [uri]. If a user is logged in already: a link of the same
      *  account only renews its tokens, one of another account switches to it right away (user,
-     *  2026-12-15): its unsynced edits stay in the previous user's database, see [startSession]. If the link doesn't work, the current login stays as it is. */
+     *  2026-12-15): its unsynced edits stay in the previous user's database, see [startSession]. If the link doesn't work, the current login stays as it is.
+     *  If the link has a workspace, that one is opened then. */
     fun openLoginLink(uri: String) {
         if (isRestarting) {
             AfterAccountSwitch.setLoginLink(uri)
@@ -343,16 +360,18 @@ class AvivShellViewModel(
         logIn(error) {
             isCheckingLoginLink.value = wasLoggedIn
             try {
-                val newSession = loginController.getSessionForRefreshToken(link.environment, link.code)
+                val newSession = loginController.getSessionForRefreshToken(link.environment, link.code, link.client)
                 val current = loginController.session
                 when {
-                    current == null -> startSession(newSession)
+                    current == null -> startSession(newSession, workspaceId = link.workspaceId)
                     current.userId == newSession.userId && current.environment == newSession.environment -> {
                         loginController.renewSession(newSession)
                         session.value = newSession
                     }
-                    else -> startSession(newSession)
+                    else -> startSession(newSession, workspaceId = link.workspaceId)
                 }
+                // otherwise it is opened after the restart
+                if (!isRestarting) link.workspaceId?.let { openWorkspaceOfLink(it) }
             } catch (e: TdeiAuthException) {
                 Log.w(TAG, "Login link didn't work: ${e.message}")
                 error.value = when {
@@ -449,7 +468,7 @@ class AvivShellViewModel(
                 onSuccess = { all ->
                     WorkspacesState.Loaded(
                         workspaces = all
-                            .filter { it.externalAppAccess == 1 && it.type == "osw" }
+                            .filter { isOpenableInApp(it.type, it.externalAppAccess) }
                             .sortedByDescending { it.createdAt.orEmpty() },
                         projectGroupNames = groupsResult.getOrNull().orEmpty()
                             .associate { it.tdeiProjectGroupId to it.projectGroupName },
@@ -472,6 +491,7 @@ class AvivShellViewModel(
         workspaces.value = WorkspacesState.WaitingForLocation
         projectGroupsError.value = null
         openWorkspaceError.value = null
+        retryOpenWorkspace = null
     }
 
     /** Loads the workspaces again at the last position (pull to refresh, retry). Returns false if
@@ -498,14 +518,38 @@ class AvivShellViewModel(
      *  Also for the workspace that is open (user, 2026-12-14): its long form is fetched again
      *  first, and if it changed, the workspace is opened anew with it. */
     fun openWorkspace(workspace: Workspace) {
+        openWorkspace(workspace.id, isFromLink = false)
+    }
+
+    /** Opens the workspace a login link leads to. The workspace list is shown meanwhile: it has the
+     *  progress and the error, and if it fails, the user can select another one there. */
+    private fun openWorkspaceOfLink(id: Long) {
+        val s = session.value ?: return
+        val isOnMap = workspaceSwitcher.isOpenFor(s) && !workspaceListRequested.value
+        // don't close what the user is doing there
+        if (isOnMap && workspaceSwitcher.current == WorkspaceRef(s.environment, id)) return
+        hideProfile()
+        showWorkspaceList()
+        openWorkspace(id, isFromLink = true)
+    }
+
+    fun retryOpenWorkspace() { retryOpenWorkspace?.invoke() }
+
+    private fun openWorkspace(id: Long, isFromLink: Boolean) {
         val s = session.value ?: return
         if (openingWorkspaceId.value != null) return
-        val ref = WorkspaceRef(s.environment, workspace.id)
+        retryOpenWorkspace = { openWorkspace(id, isFromLink) }
+        val ref = WorkspaceRef(s.environment, id)
         openWorkspaceJob = viewModelScope.launch {
-            openingWorkspaceId.value = workspace.id
+            openingWorkspaceId.value = id
             openWorkspaceError.value = null
             try {
-                val (details, body) = workspacesApi.getWorkspaceDetails(s.environment, workspace.id)
+                val (details, body) = workspacesApi.getWorkspaceDetails(s.environment, id)
+                // the list only has those the app can open
+                if (isFromLink && !isOpenableInApp(details.type, details.externalAppAccess)) {
+                    openWorkspaceError.value = ShellError.WorkspaceNotAvailable
+                    return@launch
+                }
                 if (details.parseLongForm() == null) {
                     openWorkspaceError.value = ShellError.NoLongForm
                     return@launch
@@ -532,6 +576,9 @@ class AvivShellViewModel(
             }
         }
     }
+
+    private fun isOpenableInApp(type: String?, externalAppAccess: Int): Boolean =
+        externalAppAccess == 1 && type == "osw"
 
     private fun refreshIfAccessTokenExpiresSoon() {
         val s = loginController.session ?: return

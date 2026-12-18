@@ -660,3 +660,10 @@ emulator-5556) was also running and the machine load was ~50: close it if builds
   retired: its requests to TDEI are cancelled, so a running upload (Android: WorkManager) can't go on as the new user.
 - Checked on an API 36 emulator with a mock server: switch during an upload, edits stay with their user. iOS: only compiled.
 - Open: the portals don't serve `/.well-known/assetlinks.json` yet, so on Android the https links open the browser.
+- Links of the Workspaces website (2026-12-18): `https://workspaces[-dev|-stage].sidewalks.washington.edu/app-link/` (iOS)
+  and `avivscr://` (Android), with `client` and `workspace_id` in addition. `client` is stored in `TdeiSession` and every
+  refresh then sends `{"refreshToken","clientId"}` in the body instead of the `refresh_token` header. The workspace is
+  opened after the login (also after the restart of an account switch); if it can't be, the workspace list is shown with
+  the error. Opening the workspace works with a real portal-dev link (user, 2026-12-18, without
+  `client`); `client` is only unit tested (it must be the one that issued the token, its `azp`). Open: prod doesn't serve its apple-app-site-association; unknown whether a refresh in the
+  app ends the browser's session.

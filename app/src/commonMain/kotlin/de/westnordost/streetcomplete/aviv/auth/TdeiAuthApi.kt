@@ -53,14 +53,23 @@ class TdeiAuthApi(
 
     /** Gets new tokens. Short transient failures are retried. Throws
      *  [TdeiAuthException.Rejected] only if the server actually rejected the refresh token
-     *  (a non-transient 4xx): only that means the session is over. */
-    suspend fun refresh(environment: Environment, refreshToken: String): TdeiTokenResponse {
+     *  (a non-transient 4xx): only that means the session is over.
+     *
+     *  [client]: the client the token was issued to, if it isn't the portal's (see
+     *  [LoginLink.Valid.client]). Without it, TDEI rejects the token with 401. */
+    suspend fun refresh(environment: Environment, refreshToken: String, client: String? = null): TdeiTokenResponse {
         val response = call {
             retryOnTransientHttpFailure(initialDelayMillis = retryInitialDelayMillis) {
                 httpClient.post(environment.tdeiBaseUrl + "/refresh-token") {
                     // deliberately no bearer token: this runs exactly when the access token is
-                    // (nearly) expired. The API takes the refresh token in this header, body empty.
-                    header("refresh_token", refreshToken)
+                    // (nearly) expired. The API takes the refresh token in this header (body
+                    // empty), or together with the client in the body.
+                    if (client == null) {
+                        header("refresh_token", refreshToken)
+                    } else {
+                        contentType(ContentType.Application.Json)
+                        setBody(json.encodeToString(RefreshRequest.serializer(), RefreshRequest(refreshToken, client)))
+                    }
                 }
             }
         }
@@ -117,6 +126,9 @@ class TdeiAuthApi(
 
     @Serializable
     private class Credentials(val username: String, val password: String)
+
+    @Serializable
+    private class RefreshRequest(val refreshToken: String, val clientId: String)
 }
 
 /** Why a TDEI auth call failed */

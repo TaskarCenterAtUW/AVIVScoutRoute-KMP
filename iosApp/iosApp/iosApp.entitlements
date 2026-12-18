@@ -7,6 +7,9 @@
 		<string>applinks:portal-dev.tdei.us</string>
 		<string>applinks:portal-stage.tdei.us</string>
 		<string>applinks:portal.tdei.us</string>
+		<string>applinks:workspaces-dev.sidewalks.washington.edu</string>
+		<string>applinks:workspaces-stage.sidewalks.washington.edu</string>
+		<string>applinks:workspaces.sidewalks.washington.edu</string>
 	</array>
 </dict>
 </plist>

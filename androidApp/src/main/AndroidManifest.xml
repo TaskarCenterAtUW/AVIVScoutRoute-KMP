@@ -74,7 +74,7 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="streetcomplete" />
             </intent-filter>
-            <!-- AVIV: login links of the TDEI portal, same domains as in iosApp.entitlements. Verified with
+            <!-- AVIV: login links of the TDEI portal (Workspaces uses avivscr:// on Android). Verified with
                  https://<host>/.well-known/assetlinks.json; see aviv/auth/LoginLink.kt -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
@@ -86,7 +86,7 @@
                 <data android:host="portal.tdei.us" />
                 <data android:pathPrefix="/app-link/" />
             </intent-filter>
-            <!-- AVIV: the portal's /app-link page opens the app with this, like the old app -->
+            <!-- AVIV: the portal's /app-link page and the Workspaces website open the app with this -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />

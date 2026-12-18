@@ -96,6 +96,18 @@ class TdeiAuthApiTest {
         assertNull(request.headers[HttpHeaders.Authorization])
     }
 
+    @Test fun `refresh with a client sends both in the body`() = runBlocking {
+        val server = Server { json(tokensJson(refresh = "refresh2")) }
+        assertEquals("refresh2", server.api.refresh(ENV, "refresh1", "tdei-workspaces").refreshToken)
+        val request = server.requests.single()
+        assertEquals(ENV.tdeiBaseUrl + "/refresh-token", request.url.toString())
+        val body = request.body as OutgoingContent.ByteArrayContent
+        assertEquals("""{"refreshToken":"refresh1","clientId":"tdei-workspaces"}""", body.bytes().decodeToString())
+        assertEquals("application/json", body.contentType?.toString())
+        assertNull(request.headers["refresh_token"])
+        assertNull(request.headers[HttpHeaders.Authorization])
+    }
+
     @Test fun `refresh rejected only on non-transient 4xx`() = runBlocking {
         for (status in listOf(HttpStatusCode.BadRequest, HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden)) {
             val server = Server { respondError(status) }
@@ -219,6 +231,28 @@ class TdeiLoginControllerTest {
         assertEquals("ann@example.org", session.email)
         assertEquals("refresh1", session.refreshToken) // the new one, not the link's
         assertEquals(listOf("in"), listener.events)
+    }
+
+    @Test fun `the client of a login link is kept and sent with every refresh`() = runBlocking {
+        val server = Server { request ->
+            if (request.url.encodedPath.endsWith("/refresh-token")) json(tokensJson()) else json(PROFILE_JSON)
+        }
+        val store = MemoryStore()
+        val controller = controller(store, server)
+        controller.startSession(controller.getSessionForRefreshToken(ENV, "link-code", "tdei-workspaces"))
+        assertTrue(controller.refreshProactively())
+        assertNotNull(controller.refreshAfterUnauthorized(store.session?.accessToken))
+
+        assertEquals("tdei-workspaces", store.session?.client)
+        val bodies = server.requests.filter { it.url.encodedPath.endsWith("/refresh-token") }
+            .map { (it.body as OutgoingContent.ByteArrayContent).bytes().decodeToString() }
+        assertEquals(listOf("link-code", "refresh1", "refresh1").map {
+            """{"refreshToken":"$it","clientId":"tdei-workspaces"}"""
+        }, bodies)
+
+        // another login without a client replaces it
+        controller.renewSession(controller.getSessionForRefreshToken(ENV, "portal-code"))
+        assertNull(store.session?.client)
     }
 
     @Test fun `rejected login link stores nothing and isn't a session expiry`() = runBlocking {

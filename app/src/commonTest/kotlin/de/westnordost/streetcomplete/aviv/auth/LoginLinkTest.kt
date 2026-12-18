@@ -36,6 +36,32 @@ class LoginLinkTest {
         assertEquals(LoginLink.Valid(Environment.PROD, "abc"), parseLoginLink("avivscr://?code=abc"))
     }
 
+    @Test fun `links of the Workspaces website`() {
+        for ((host, environment) in listOf(
+            "workspaces-dev" to Environment.DEV,
+            "workspaces-stage" to Environment.STAGE,
+            "workspaces" to Environment.PROD,
+        )) {
+            val env = environment.name.lowercase()
+            val query = "?env=$env&code=abc&client=tdei-workspaces&workspace_id=42"
+            val expected = LoginLink.Valid(environment, "abc", "tdei-workspaces", 42)
+            assertEquals(expected, parseLoginLink("https://$host.sidewalks.washington.edu/app-link/$query"))
+            assertEquals(expected, parseLoginLink("avivscr://$query"))
+        }
+        assertEquals(
+            LoginLink.Invalid,
+            parseLoginLink("https://workspaces-dev.sidewalks.washington.edu/app-link/?code=abc&env=prod")
+        )
+        assertNull(parseLoginLink("https://workspaces.sidewalks.washington.edu/join/42?team=1&code=abc"))
+    }
+
+    @Test fun `empty client and unreadable workspace are ignored`() {
+        assertEquals(
+            LoginLink.Valid(Environment.DEV, "abc"),
+            parseLoginLink("avivscr://?env=dev&code=abc&client=&workspace_id=x")
+        )
+    }
+
     @Test fun `code is decoded`() {
         assertEquals(
             LoginLink.Valid(Environment.PROD, "a.b-c_d+e/f="),

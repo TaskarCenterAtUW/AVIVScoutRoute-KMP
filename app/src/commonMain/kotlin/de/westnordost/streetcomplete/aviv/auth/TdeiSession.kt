@@ -18,6 +18,9 @@ data class TdeiSession(
     val userId: String,
     val userName: String?,
     val email: String,
+    /** The client the tokens were issued to, sent with every refresh (see [TdeiAuthApi.refresh]).
+     *  null for a login with a password or a link of the portal. */
+    val client: String? = null,
 )
 
 /** Where the current [TdeiSession] is kept */

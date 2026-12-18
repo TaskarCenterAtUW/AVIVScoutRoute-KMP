@@ -9,6 +9,8 @@ enum class Environment(
     val tdeiBaseUrl: String,
     val osmUrl: String,
     val tdeiWebUrl: String,
+    /** The Workspaces website: its login links open the app, see aviv/auth/LoginLink.kt */
+    val workspacesWebUrl: String,
     /** Panoramax instance photos are uploaded to, with trailing slash */
     val panoramaxBaseUrl: String,
     val appUpdateVersionCheckUrl: String = APP_UPDATE_VERSION_CHECKER_URL,
@@ -19,6 +21,7 @@ enum class Environment(
         "https://portal-api-stage.tdei.us/api/v1",
         "https://osm-workspaces-proxy.azurewebsites.net/stage/api/0.6/",
         "https://portal-stage.tdei.us",
+        "https://workspaces-stage.sidewalks.washington.edu",
         panoramaxBaseUrl = PANORAMAX_STAGE_BASE_URL,
     ),
     DEV(
@@ -26,6 +29,7 @@ enum class Environment(
         "https://portal-api-dev.tdei.us/api/v1",
         "https://osm-workspaces-proxy.azurewebsites.net/dev/api/0.6/",
         "https://portal-dev.tdei.us",
+        "https://workspaces-dev.sidewalks.washington.edu",
         panoramaxBaseUrl = PANORAMAX_DEV_BASE_URL,
     ),
     PROD(
@@ -33,6 +37,7 @@ enum class Environment(
         "https://portal-api.tdei.us/api/v1",
         "https://osm-workspaces-proxy.azurewebsites.net/prod/api/0.6/",
         "https://portal.tdei.us",
+        "https://workspaces.sidewalks.washington.edu",
         panoramaxBaseUrl = PANORAMAX_PROD_BASE_URL,
     );
 

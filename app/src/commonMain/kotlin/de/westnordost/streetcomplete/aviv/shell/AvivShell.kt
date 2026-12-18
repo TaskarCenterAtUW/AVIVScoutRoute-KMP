@@ -693,7 +693,6 @@ private fun WorkspaceListScreen(viewModel: AvivShellViewModel) {
     val permission by locationProvider.permission.collectAsState()
     var locationRequest by remember { mutableIntStateOf(0) }
     val snackbarHostState = remember { SnackbarHostState() }
-    var lastOpened by remember { mutableStateOf<Workspace?>(null) }
 
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var selectedProjectGroup by rememberSaveable { mutableStateOf<String?>(null) }
@@ -758,10 +757,7 @@ private fun WorkspaceListScreen(viewModel: AvivShellViewModel) {
                                     Column(Modifier.fillMaxSize().padding(16.dp)) {
                                         WorkspaceList(
                                             items = visible,
-                                            onClick = {
-                                                lastOpened = it
-                                                viewModel.openWorkspace(it)
-                                            },
+                                            onClick = viewModel::openWorkspace,
                                             onRefresh = refresh,
                                             projectGroups = projectGroups,
                                             projectGroupNames = s.projectGroupNames,
@@ -796,7 +792,7 @@ private fun WorkspaceListScreen(viewModel: AvivShellViewModel) {
                     val result = snackbarHostState.showSnackbar(message, actionLabel = retryLabel)
                     if (openError != null) {
                         viewModel.consumeOpenWorkspaceError()
-                        if (result == SnackbarResult.ActionPerformed) lastOpened?.let { viewModel.openWorkspace(it) }
+                        if (result == SnackbarResult.ActionPerformed) viewModel.retryOpenWorkspace()
                     } else {
                         viewModel.consumeProjectGroupsError()
                         if (result == SnackbarResult.ActionPerformed) refresh()
@@ -1125,6 +1121,7 @@ internal fun errorText(error: ShellError): String = when (error) {
     ShellError.BiometricInvalidated -> stringResource(Res.string.aviv_biometric_invalidated)
     ShellError.SavedPasswordRejected -> stringResource(Res.string.aviv_biometric_password_rejected)
     ShellError.NoLongForm -> stringResource(Res.string.aviv_workspace_no_long_form)
+    ShellError.WorkspaceNotAvailable -> stringResource(Res.string.aviv_workspace_not_available)
     ShellError.InvalidLoginLink -> stringResource(Res.string.aviv_error_invalid_login_link)
     ShellError.LoginLinkFailed -> stringResource(Res.string.aviv_error_login_link_failed)
     is ShellError.Api -> when (val e = error.exception) {

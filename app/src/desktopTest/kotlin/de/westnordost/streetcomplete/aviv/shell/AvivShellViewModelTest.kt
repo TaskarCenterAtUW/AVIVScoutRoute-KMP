@@ -28,14 +28,18 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
+import java.nio.file.Files
 import java.util.Properties
 import kotlin.io.encoding.Base64
+import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+
+private const val LONG_FORM = """[{"element_type":"Sidewalks"}]"""
 
 /* No request leaves the test: the HttpClient runs on a MockEngine. */
 class AvivShellViewModelTest {
@@ -49,7 +53,9 @@ class AvivShellViewModelTest {
         respond(when {
             path.endsWith("/refresh-token") -> {
                 refreshes++
-                when (val code = request.headers["refresh_token"]!!) {
+                val sentCode = request.headers["refresh_token"]
+                    ?: request.body.toByteArray().decodeToString().substringAfter("\"refreshToken\":\"").substringBefore('"')
+                when (val code = sentCode) {
                     "failing" -> return@MockEngine respondError(HttpStatusCode.InternalServerError)
                     "rejected" -> return@MockEngine respondError(HttpStatusCode.Unauthorized)
                     else -> tokensOf(if (code == "bob") "bob" else "ann")
@@ -65,6 +71,12 @@ class AvivShellViewModelTest {
                 val environment = Environment.entries.first { request.url.toString().startsWith(it.workspaceBaseUrl + "/") }
                 """[{"id":1,"title":"${environment.name}","type":"osw","externalAppAccess":1}]"""
             }
+            path.substringBeforeLast('/').endsWith("/workspaces") -> {
+                val id = path.substringAfterLast('/')
+                if (id == "404") return@MockEngine respondError(HttpStatusCode.NotFound)
+                val access = if (id == "5") 0 else 1
+                """{"id":$id,"title":"w","type":"osw","externalAppAccess":$access,"longFormQuestDef":$LONG_FORM}"""
+            }
             else -> "[]"
         })
     })
@@ -73,6 +85,10 @@ class AvivShellViewModelTest {
         val payload = Base64.UrlSafe.encode("""{"email":"$name@example.org"}""".encodeToByteArray())
         return """{"access_token":"h.$payload.s","expires_in":3000,"refresh_expires_in":3000,"refresh_token":"r$refreshes"}"""
     }
+
+    private val detailsDir = Files.createTempDirectory("aviv-test").toFile()
+
+    @AfterTest fun cleanUp() { detailsDir.deleteRecursively() }
 
     private var refreshes = 0
     private var logins = 0
@@ -86,7 +102,7 @@ class AvivShellViewModelTest {
     private fun createViewModel() = AvivShellViewModel(
         loginController,
         WorkspacesApi(client),
-        WorkspaceDetailsStore(SystemFileSystem, Path("unused")),
+        WorkspaceDetailsStore(SystemFileSystem, Path(detailsDir.path)),
         WorkspaceSwitcher(workspaceStore) { restarts++ },
         AvivShellNavigator(workspaceStore),
         AvivPreferences(settings),
@@ -248,6 +264,61 @@ class AvivShellViewModelTest {
         createViewModel()
         while (loginController.session?.userId != "user-ann") delay(20)
         assertEquals(2, restarts)
+    }
+
+    private val workspacesLink = "avivscr://?env=dev&client=tdei-workspaces"
+
+    private suspend fun awaitWorkspace(id: Long) {
+        while (workspaceStore.current?.id != id || restarts == 0) delay(20)
+    }
+
+    @Test fun `a link with a workspace opens it after logging in`() = test {
+        openLink("$workspacesLink&code=ann&workspace_id=42")
+        awaitWorkspace(42)
+        assertEquals("tdei-workspaces", loginController.session?.client)
+        assertEquals("user-ann", workspaceStore.currentUserId)
+        assertEquals(1, restarts)
+        assertTrue(workspaceStore.consumeJustOpened()) // so the map is shown, not the list
+    }
+
+    @Test fun `a link of the same account opens another workspace`() = test {
+        annHasOpenWorkspace()
+        openLink("$workspacesLink&code=ann&workspace_id=42")
+        awaitWorkspace(42)
+        assertFalse(loginController.isRetired)
+    }
+
+    @Test fun `a link to the workspace on the map stays there`() = test {
+        annHasOpenWorkspace()
+        viewModel.dismissWorkspaceList()
+        openLink("$workspacesLink&code=ann&workspace_id=1")
+        delay(200)
+        assertEquals(ShellScreen.Main, viewModel.screen.value)
+        assertEquals(0, restarts)
+    }
+
+    @Test fun `a link of another account opens its workspace after the restart`() = test {
+        annHasOpenWorkspace()
+        openLink("$workspacesLink&code=bob&workspace_id=42")
+        assertSwitchedTo("user-bob")
+
+        createViewModel()
+        awaitWorkspace(42)
+        assertEquals("user-bob", workspaceStore.currentUserId)
+        assertEquals(2, restarts)
+    }
+
+    @Test fun `a workspace of a link that can't be opened leads to the list`() = test {
+        annHasOpenWorkspace()
+        viewModel.dismissWorkspaceList()
+        openLink("$workspacesLink&code=ann&workspace_id=5") // no access for apps
+        assertEquals(ShellError.WorkspaceNotAvailable, viewModel.openWorkspaceError.first { it != null })
+        viewModel.consumeOpenWorkspaceError()
+        openLink("$workspacesLink&code=ann&workspace_id=404")
+        assertTrue(viewModel.openWorkspaceError.first { it != null } is ShellError.Api)
+        viewModel.screen.first { it == ShellScreen.WorkspaceList }
+        assertEquals(1, workspaceStore.current?.id)
+        assertEquals(0, restarts)
     }
 
     @Test fun `a list that is still loading at logout is dropped`(): Unit = runBlocking {

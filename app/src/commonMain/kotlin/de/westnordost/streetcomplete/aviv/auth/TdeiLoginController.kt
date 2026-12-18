@@ -62,13 +62,18 @@ class TdeiLoginController(
         api.authenticate(session.environment, session.email, password)
     }
 
-    /** Gets the session for the code of a [LoginLink] (a refresh token) without logging in yet. The
-     *  current session (if any) is not touched, so it is still there if this fails. */
-    suspend fun getSessionForRefreshToken(environment: Environment, refreshToken: String): TdeiSession {
-        val tokens = api.refresh(environment, refreshToken)
+    /** Gets the session for the code of a [LoginLink] (a refresh token, issued to [client]) without
+     *  logging in yet. The current session (if any) is not touched, so it is still there if this
+     *  fails. */
+    suspend fun getSessionForRefreshToken(
+        environment: Environment,
+        refreshToken: String,
+        client: String? = null,
+    ): TdeiSession {
+        val tokens = api.refresh(environment, refreshToken, client)
         // no user name was entered, so only the token tells who this is
         val email = jwtEmail(tokens.accessToken) ?: throw TdeiAuthException.UnexpectedResponse()
-        return createSession(environment, tokens, email)
+        return createSession(environment, tokens, email, client)
     }
 
     /** Another account is about to take over, and the app restarts after that: from now on, requests
@@ -98,7 +103,12 @@ class TdeiLoginController(
         listeners.forEach { it.onLoggedIn() }
     }
 
-    private suspend fun createSession(environment: Environment, tokens: TdeiTokenResponse, email: String): TdeiSession {
+    private suspend fun createSession(
+        environment: Environment,
+        tokens: TdeiTokenResponse,
+        email: String,
+        client: String? = null,
+    ): TdeiSession {
         val profile = api.getUserProfile(environment, email, tokens.accessToken)
         val loginTime = now()
         return TdeiSession(
@@ -112,6 +122,7 @@ class TdeiLoginController(
             userName = listOfNotNull(profile.firstName, profile.lastName).joinToString(" ")
                 .takeIf { it.isNotBlank() } ?: profile.username,
             email = email,
+            client = client,
         )
     }
 
@@ -136,7 +147,7 @@ class TdeiLoginController(
     suspend fun refreshProactively(): Boolean {
         val session = store.session ?: return false
         return try {
-            update(session, api.refresh(session.environment, session.refreshToken)) ?: return false
+            update(session, api.refresh(session.environment, session.refreshToken, session.client)) ?: return false
             Log.d(LOG_TAG, "Proactive refresh succeeded")
             true
         } catch (e: TdeiAuthException) {
@@ -161,7 +172,7 @@ class TdeiLoginController(
             return session.accessToken
         }
         return try {
-            val newSession = update(session, api.refresh(session.environment, session.refreshToken))
+            val newSession = update(session, api.refresh(session.environment, session.refreshToken, session.client))
                 ?: return store.session?.accessToken
             Log.d(LOG_TAG, "Reactive refresh (after 401) succeeded")
             newSession.accessToken

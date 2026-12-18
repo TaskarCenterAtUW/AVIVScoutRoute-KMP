@@ -140,6 +140,7 @@
     <string name="aviv_getting_location">Getting your location…</string>
     <string name="aviv_retry">Retry</string>
     <string name="aviv_workspace_no_long_form">No long form quests are configured for this workspace. Please contact the admin of the workspace.</string>
+    <string name="aviv_workspace_not_available">This workspace can’t be opened in the app. Please contact the admin of the workspace.</string>
     <string name="aviv_workspace_invalid">The workspace is not configured properly. Please contact the admin of the workspace.</string>
 
     <!-- main screen top bar, profile (F9, F12): like the old app -->
